@@ -263,13 +263,13 @@ export function start(/** @type {import('../types/coop.js').CoopContext} */ ctx)
     if (!state.joined || !w.mover || !s) return;
     w.acts?.frame(dt); // whose the story's step is this frame, and cat two's perch
     const cat = s.cat;
-    const area = s.areaData;
+    const area = s.areaData, walls = /** @type {{ x: number, z: number, r: number }[]} */ (w.acts?.walls ?? area.colliders);
     const fightAny = fights.on, fightTwo = fights.twoFights;
     w.carried = false;
     if (fightTwo) ctx.player.halt?.(); // cat one watches: the fight is cat two's
     else if (!rides.frame(dt, s, w.mover)) {
       w.carried = !!w.seat?.carry(dt, w.mover.body, w.mover.player); // a seal or Dot carries it: the stick does not walk it
-      if (!w.carried) w.mover.player.update(dt, area.colliders, area.bounds, area.waters, s.fair?.show?.bumps ?? s.critters?.bumps);
+      if (!w.carried) w.mover.player.update(dt, walls, area.bounds, area.waters, s.fair?.show?.bumps ?? s.critters?.bumps);
     }
     const body = w.mover.body;
     lens.fov = ctx.camera.fov;
@@ -293,7 +293,7 @@ export function start(/** @type {import('../types/coop.js').CoopContext} */ ctx)
       stop(body.position, prev.b, prev.a, limit);
     } else if (!fightAny && boarding(s) && !w.carried) stop(body.position, prev.b, prev.a, limit); // cat one on a skateboard: the leash still holds cat two
     const towed = !fightAny && keepUp(dt, s, wide); // cat two behind cat one's skateboard
-    if (!w.carried && !w.mover.player.perchY) for (let n = 0; n < 7; n++) pushOutOfColliders(body.position, /** @type {{ x: number, z: number, r: number }[]} */ (area.colliders)); // one push a frame (and the leash after it) can leave it a few cm inside the notch of two round walls
+    if (!w.carried && !w.mover.player.perchY && !w.acts?.busy) for (let n = 0; n < 7; n++) pushOutOfColliders(body.position, walls); // one push a frame (and the leash after it) can leave it a few cm inside the notch of two round walls
     vel.a.set((cat.position.x - prev.a.x) / Math.max(dt, 1e-3), (cat.position.z - prev.a.y) / Math.max(dt, 1e-3));
     vel.b.set((body.position.x - prev.b.x) / Math.max(dt, 1e-3), (body.position.z - prev.b.y) / Math.max(dt, 1e-3));
     prev.a.set(cat.position.x, cat.position.z);

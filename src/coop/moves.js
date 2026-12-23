@@ -10,7 +10,6 @@ import { applyDeadZone } from '../gamepadinput.js';
 const HOP_COOLDOWN = 0.8; // seconds between cat two's hops: a press in the air does not start another
 const START_APART = 1.6; // metres: where cat two appears, to cat one's right
 const TIGHT_FOLLOW = Object.freeze({ far: 1.9, stop: 1.2 }); // follow-when-idle in a tight place (metres)
-const TOW = Object.freeze({ keep: 4, speed: 10 }); // cat two behind a skateboard: the metres it may trail, and how fast it is drawn up (m/s)
 const STICK = (/** @type {import('../types/coop.js').PadSnapshot | undefined} */ pad) => (pad ? applyDeadZone(pad.axes?.[0] || 0, pad.axes?.[1] || 0).mag : 0);
 
 export function createMoves(/** @type {CoopKit} */ kit) {
@@ -96,18 +95,9 @@ export function createMoves(/** @type {CoopKit} */ kit) {
   /** ... and the board is on the move (over 1 m/s since the last frame). A cat one who only stands on it calls nobody. */
   const rolling = (/** @type {number} */ dt, /** @type {import('../types/coop.js').CoopSession} */ s) => boarding(s) && Math.hypot(s.cat.position.x - prev.a.x, s.cat.position.z - prev.a.y) > dt;
 
-  // The board outruns any trot, and no leash can hold it mid-ride: cat two is drawn along behind, so both stay in the picture. What it cannot cross, it hops past. True when it moved.
+  // Behind a skateboard cat two is drawn along (src/coop/tow.js). True when it moved.
   function keepUp(/** @type {number} */ dt, /** @type {import('../types/coop.js').CoopSession} */ s, /** @type {number} */ wide) {
-    if (!rolling(dt, s) || !w.mover || w.carried || rides.busy) return false;
-    const a = s.cat.position, b = w.mover.body.position;
-    const gap = Math.hypot(a.x - b.x, a.z - b.z);
-    const keep = Math.min(wide, TOW.keep); // (well inside the picture whichever way the ride heads, and where a building pulls the camera in)
-    if (gap <= keep) return false;
-    const k = Math.min(gap - keep, TOW.speed * dt) / gap;
-    const x = b.x + (a.x - b.x) * k, z = b.z + (a.z - b.z) * k;
-    if (landsAt(s, b, x, z)) b.set(x, b.y + s.ground.y(x, z) - s.ground.y(b.x, b.z), z);
-    else hopFriend(1);
-    return true;
+    return rolling(dt, s) && !!w.mover && !w.carried && !rides.busy && !!w.acts?.tow(dt, s, w.mover.body.position, wide, landsAt, hopFriend);
   }
 
   /** Trot cat `slot` toward its friend, or give its stick back. */

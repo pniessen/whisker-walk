@@ -23,6 +23,7 @@ import { SECOND_ID } from './second.js';
 import { lendPlayer } from './lendplayer.js';
 import { createLead } from './lead.js';
 import { createFightMate } from './fightmate.js';
+import { tow } from './tow.js';
 import { phrase } from '../clanphrases.js';
 /** @typedef {ReturnType<typeof JSON.parse>} Loose the session is loose by nature here: every place hangs its own things on it */
 /** @typedef {{ kind: string, data?: Loose, text: string, line: string, blocked: boolean }} Offer */
@@ -63,7 +64,7 @@ export function createActs(/** @type {import('../types/coop.js').CoopKit} */ kit
   const save = { x: 0, y: 0, z: 0, yaw: 0 };
   let last = { who: 0, at: -Infinity };
 
-  const drawn = () => s?.remotes?.list.find((/** @type {Loose} */ e) => e.playerId === SECOND_ID)?.group;
+  const drawn = () => (on ? own : s)?.remotes?.list.find((/** @type {Loose} */ e) => e.playerId === SECOND_ID)?.group;
   const mouth = () => w.finds?.mouth ?? spareMouth;
 
   function swap() { for (const k of keys) { const t = s[k]; s[k] = own[k]; own[k] = t; } }
@@ -109,6 +110,13 @@ export function createActs(/** @type {import('../types/coop.js').CoopKit} */ kit
   const view = (/** @type {Loose} */ of, /** @type {PropertyDescriptorMap} */ props) => (of ? Object.create(of, props) : of);
   const val = (/** @type {unknown} */ value) => ({ value, writable: true, configurable: true });
 
+  let mate = /** @type {Loose} */ (null);
+  function standIn(/** @type {Loose} */ e) {
+    if (mate?.of !== e) mate = Object.assign(Object.create(e), { of: e, group: { position: s.cat.position.clone(), rotation: { y: 0 }, scale: s.cat.scale, userData: s.cat.userData, visible: true } });
+    mate.group.position.set(save.x, save.y, save.z); mate.group.rotation.y = save.yaw;
+    return mate;
+  }
+
   let fair = /** @type {Loose} */ (null), farm = /** @type {Loose} */ (null);
   function views() { // (the walk may hang a place's life a moment after it starts)
     fair = s.fair; farm = s.farm;
@@ -118,7 +126,14 @@ export function createActs(/** @type {import('../types/coop.js').CoopKit} */ kit
         return fair?.show?.games?.actionFor({ x: b.x, y: b.y, z: b.z, perched: !!s.perched, inWater: !!w.mover?.player.inWater, mouthFull: !!mouth().held }) ?? null;
       }) });
     own.farm = view(s.farm, { actionFor: val(() => null) }); // the Farm's offers to cat two are finds.js's
-    own.remotes = view(s.remotes, { nearest: val(() => null) }); // (the nearest cat to cat two would be cat two)
+    // The other cat, for a place stepped for cat two, is cat one: a stand-in where she stands takes cat two's place in the list (the Old House draws its walls for both).
+    const list = /** @type {Loose[]} */ ([]);
+    own.remotes = view(s.remotes, { nearest: val(() => null), list: { get() {
+      const all = Object.getPrototypeOf(this).list;
+      list.length = 0;
+      for (const e of all) list.push(e.playerId === SECOND_ID ? standIn(e) : e);
+      return list;
+    } } });
   }
 
   let life = /** @type {Loose} */ (null), unhear = /** @type {(() => void) | null} */ (null);
@@ -205,7 +220,7 @@ export function createActs(/** @type {import('../types/coop.js').CoopKit} */ kit
     pl.speedFactor = own.perched || own.freezeTime > 0 || s.glimpseHold ? 0 : 1;
     if (s.carry) { tidy(s.carry.mouth); tidy(mouth()); }
     lead.frame();
-    if (moves() !== still) as(() => moves().update(dt, w.clock, ctxMove())); // (before cat two's own step, as the walk does it for cat one)
+    if (moves() !== still) as(() => s.traversal.update(dt, w.clock, ctxMove())); // (before cat two's own step, as the walk does it for cat one)
     if (moves().busy) w.idle = 0;
   }
 
@@ -281,17 +296,20 @@ export function createActs(/** @type {import('../types/coop.js').CoopKit} */ kit
     return false;
   }
 
-  const climbs = () => { hopped = false; return !!as(() => /** @type {Loose} */ (coop.hands).hop()); };
+  const climbs = () => { hopped = false; return !!as(() => /** @type {Loose} */ (coop.hands)?.hop()); };
 
   /** Cat two's Circle: it asks the open step for help, and a story hears it. */
   function meow() { if (s) as(() => { s.cueAsk?.(); s.story?.meow?.(s.cat.position); }); }
 
   return {
     mate: createFightMate(), // the tag-team's pads in a flow fight (it rides in this chunk)
+    tow,
     as, attach, detach, frame, late, scan, press, take, wins, square, line, jump, meow, first, lead,
     get offer() { return offer; },
     get perched() { return own.perched; },
     set perched(v) { own.perched = v; if (!v && w.mover) w.mover.player.perchY = 0; },
+    /** What pushes cat two, where a place's colliders depend on how high a cat stands (the Old House), or undefined. */
+    get walls() { return s?.areaLife?.wallsFor?.(w.mover?.body.position); },
     /** On a crossing or in a leap: nothing else moves it. */
     get busy() { return moves().busy; },
     /** ... or up on a perch: it is not called away. */
