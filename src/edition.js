@@ -133,7 +133,7 @@ export function areaShown(entry) {
   if (entry && entry.flag === 'redwoodfog' && !redwoodfogOn()) return false; // The Redwood Hollow: behind ?redwoodfog=1 (src/redwoodfogflag.js)
   if (entry && entry.flag === 'starobservatory' && !starobservatoryOn()) return false; // The Star Observatory: behind ?starobservatory=1 (src/starobservatoryflag.js)
   if (entry && entry.flag === 'mangroveboardwalk' && !mangroveboardwalkOn()) return false; // Mangrove Boardwalk: behind ?mangroveboardwalk=1 (src/mangroveboardwalkflag.js)
-  if (entry && entry.flag === 'tidepoolcove' && !tidepoolcoveOn()) return false; // Tidepool Cove: behind ?tidepoolcove=1 (src/tidepoolcoveflag.js)
+  if (entry && entry.flag === 'tidepoolcove' && !tidepoolcoveOn()) return false; // Tidepool Cove: on for everyone; ?tidepoolcove=0 turns it off (src/tidepoolcoveflag.js)
   if (entry && entry.flag === 'tumbleford' && !tumblefordOn()) return false; // Tumbleford: behind ?tumbleford=1 (src/tumblefordflag.js)
   if (entry && entry.flag === 'steppe' && !steppeOn()) return false; // The Steppe: behind ?steppe=1 (src/steppeflag.js)
   if (entry && entry.flag === 'scottishhighlands' && !scottishhighlandsOn()) return false; // Scottish Highlands: behind ?scottishhighlands=1 (src/scottishhighlandsflag.js)

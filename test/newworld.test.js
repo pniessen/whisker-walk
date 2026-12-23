@@ -81,7 +81,7 @@ describe('scripts/newworld.mjs: the golden fixture world', () => {
     expect(result.creates[CARD]).toBe(cardText(card));
     expect(card.row.id).toBe(FIXTURE.id);
     expect(card.edition).toMatchObject({ id: `world-${FIXTURE.id}`, switches: [`?${FIXTURE.id}`] });
-    expect(card).toMatchObject({ coop: false, life: true, staged: { stages: [[`${FIXTURE.id}b`, 'b', [`src/world/${FIXTURE.id}stageb.js`], expect.any(String)]] } });
+    expect(card).toMatchObject({ coop: true, life: true, staged: { stages: [[`${FIXTURE.id}b`, 'b', [`src/world/${FIXTURE.id}stageb.js`], expect.any(String)]] } });
   });
   it('is never a save change: no walks key, no story record, no catalog row', () => {
     expect(cardOf(result).row).toMatchObject({ budget: 'staged', flag: null, gate: null, map: null, storyPlace: false, storyRecord: null, walksKey: null });

@@ -8,7 +8,7 @@ import * as P from './soukplan.js';
 import * as K from './hollowkit.js';
 import { litMaterial } from '../render/materials.js';
 import { hash01 } from './hashmath.js';
-import { addSoukWalls } from './soukwalls.js';
+import { addSoukWalls, END_H } from './soukwalls.js';
 import { addSoukFirstView } from './soukfirst.js';
 import { addSoukShade } from './soukshade.js';
 import { createSoukLife } from './souklife.js'; import { addRockAndBark } from './soukrock.js'; import { addSoukGround } from './soukground.js'; import { addSoukWind } from './soukwind.js'; import { addSoukCorners } from './soukcorners.js'; import { addSoukWater } from './soukwater.js'; // addSoukWind: the breeze (soukwind.js); addRockAndBark: the walls' rubble footing and plaster skin (soukrock.js)
@@ -17,6 +17,7 @@ import { livelyStage } from './lively/plan.js'; import { PLAN as LIVELY } from '
 
 const WALL = [0xb9783f, 0xb06c3a, 0xc08a50], TERRA = 0xc4683a, CREAM = 0xefd9b0, BLUE = 0x2f6f9f, TILE = 0xe6d3a8, WOOD = 0x7a5430, BRASS = 0xc9a23a;
 const FAR = [0xb98a5a, 0xa87a4c, 0xc29668];
+export const GATE_END_H = END_H; // the gate's end, 2 m in front of the arrival camera: at 1.1 m it filled the lower half of the arrival and phone views (world score 2026-12-22)
 const SHADE = 0xb9a98e, SUN = 0xf0d9a2; // the lane's floor: cool shade and warm bands (a painted stand-in for the stripes of sun; the real function is the next slice)
 const SPICE = [0xe0a21c, 0xb8402a, 0x8a5a2a, 0x6f8f3a, 0xd9792b];
 
@@ -45,7 +46,7 @@ function drawLane(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   for (let z = 26; z > -8; z -= 0.95) box(kit, M, 'bands', 6.4, 0.012, 0.95 * 0.46, 0, 0.04, z - 0.2, SUN); // ...and its warm bands (46 per cent, 0.95 m apart)
   for (const [z0, z1] of [[12.2, 26.2], [-8, -2.7], [-1.3, 9.8]]) box(kit, M, 'walls', 0.8, 4, z1 - z0, -3.6, 2, (z0 + z1) / 2, WALL[0]); // the west wall, open at the side alley and at the plank's doorway (the plank is above the wall's top)
   box(kit, M, 'walls', 0.8, 4, 34.2, 3.6, 2, 9.1, WALL[1]); // the east wall
-  box(kit, M, 'walls', 7.2, 1.1, 0.8, 0, 0.55, 26.2, WALL[2]); // the gate's end: low, so the follow camera behind her sees over it
+  box(kit, M, 'walls', 7.2, GATE_END_H, 0.8, 0, GATE_END_H / 2, 26.2, WALL[2]); // the gate's end: a kerb, so the follow camera behind her (2 m off it at the arrival) sees over it
   for (let k = 0; k < 9; k++) { // beams across the lane, and between them the slats of the roof, 3.6 m up (they cast nothing)
     const z = 25.2 - k * 4;
     box(kit, M, 'slats', 7.2, 0.18, 0.22, 0, 3.7, z, WOOD, { jit: ((k * 3) % 5) - 2 }); // each beam its own weathering

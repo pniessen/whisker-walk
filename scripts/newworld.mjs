@@ -93,7 +93,7 @@ export function generate({ id, name, desc = `${name} (a new world, behind a dev 
       status: { web: 'flag', ios: 'flag', android: 'flag', board: 'flag', family: 'flag', swift: 'missing' }, note: 'swift: not built' },
     // the tables a dev-switch world has no line in (test/worldmanifest.test.js: 'devswitch' is its DEVSWITCH reason)
     gaps: Object.fromEntries(['catalog', 'walks', 'region', 'map', 'layout', 'land', 'icon', 'jobplaces', 'jobloader', 'picture', 'thumb'].filter((k) => !(reserved && k === 'walks')).map((k) => [k, 'devswitch'])),
-    coop: false, // a solo place (src/coop/table.js: no line)
+    coop: true, // two-player from the start (src/coop/table.js holds only the solo ones; test/coopworlds*.test.js runs the couch checks over it)
     life: true, // the bare world hands the walk a life (test/gorgelife.test.js); set it false if a slice takes it away
     staged: { label: `${id} stages`.padEnd(14), stageCeiling: 65, totalCeiling: 150, stages: [[`${id}b`, 'b', [`src/world/${id}stageb.js`], 'the drawn pieces: out of the landing']] },
   };

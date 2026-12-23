@@ -12,7 +12,7 @@ Since 2026-12-20 a new world adds **new files only**: no line in any file anothe
 |---|---|---|
 | `src/world/registry/<id>.js` | the loader: its world and its stages, in parallel | `src/world/areas.js` (`AREA_LOADERS`, `AREA_ENTRY_MODULES`: the builder module alone), through Vite's `import.meta.glob`; `src/devworlds.js`: every world in the registry is a `?<id>=1` dev switch |
 | `src/world/winter/<id>.js` | `STRINGS` (its Winter Lights), and `TREE_LIGHTS_NONE` when it has no tree for bulbs | `src/world/holidayspots.js`, through the glob (the files are data, no imports) |
-| `features/worlds/<id>.json`, the **card** | `row` (the manifest row), `edition` (its `features/editions.json` line), `gaps` (its `KNOWN_GAPS`: `"devswitch"`, `"mapstep"` or a reason), `coop` (couch play: `false` is solo and has no line in `src/coop/table.js`; `true` keeps its line there too), `life` (whether its build hands the walk a life, `test/gorgelife.test.js`), `staged` (its `STAGED_AREAS` row, `scripts/buildjson.mjs`), `budget` (its build ceilings, `test/budget.test.js`; `scripts/recordbudgets.mjs` writes it) | the build scripts and the tests, through `scripts/worldcards.mjs`; never the game |
+| `features/worlds/<id>.json`, the **card** | `row` (the manifest row), `edition` (its `features/editions.json` line), `gaps` (its `KNOWN_GAPS`: `"devswitch"`, `"mapstep"` or a reason), `coop` (couch play: `true` needs no line in `src/coop/table.js`; `false` is solo and keeps its `false` line there), `life` (whether its build hands the walk a life, `test/gorgelife.test.js`), `staged` (its `STAGED_AREAS` row, `scripts/buildjson.mjs`), `budget` (its build ceilings, `test/budget.test.js`; `scripts/recordbudgets.mjs` writes it) | the build scripts and the tests, through `scripts/worldcards.mjs`; never the game |
 | `test/budgetworlds/<id>.js` | the builder `test/budget.test.js` measures (it loads the world's stage and exports `build`; #1883) | `test/budget.test.js`, through the glob |
 | `test/fixtures/solidsoft/<id>.json` | when a mesh is soft on purpose (the cat walks through it): `{ "names": ["<id>:<part>"], "reason": "..." }` (#1883) | `test/solidprops.test.js` |
 
@@ -42,7 +42,7 @@ The manifest is only a checklist the test can read:
 `node scripts/newworld.mjs --id <id> --name "<Name>" [--desc "..."] [--root DIR] [--dry]` does the steps below that are the same for every new world, for a world reached only
 with `?<id>=1` (no catalog row, map place, gate or save change; no walks key unless the id is reserved, below). It **edits no file**: it writes the world's own
 files only (the table at the top): `src/world/registry/<id>.js` (the loader, which also makes the switch: `src/devworlds.js`, which `walk.js` reads, so `walk.js` is never edited again),
-`src/world/winter/<id>.js` (a Winter Lights string), the card `features/worlds/<id>.json` (the manifest row, the editions line, the `devswitch` gaps, `coop: false`, `life: true`
+`src/world/winter/<id>.js` (a Winter Lights string), the card `features/worlds/<id>.json` (the manifest row, the editions line, the `devswitch` gaps, `coop: true`, `life: true`
 and the `STAGED_AREAS` row), `test/budgetworlds/<id>.js` (its builder for the budget test; its row goes on the card with `scripts/recordbudgets.mjs` once measured), and `src/world/<id>.js` (a bare walkable place), `<id>plan.js`, `<id>stages.js`, `<id>stageb.js` and `test/<id>.contract.test.js`.
 It refuses an id that is already a world or a `?switch` name in `features/editions.json`, and a name with a quote, apostrophe or backslash, and writes nothing if a file it leans on has lost its anchor. `test/newworld.test.js` builds a fixture world
 with it and compares the golden file `test/fixtures/newworld-golden.json` (regenerate with `--write-golden`, see the test's header, and read the diff); it also fails if the generator ever edits a file.
@@ -223,9 +223,10 @@ ceilings from `scripts/buildjson.mjs`; never raise one). A new world must add no
   `allrows.js` is its own lazy chunk, so its new line grows no ceilinged chunk. Do **not** import the jobs file from the recipes file `places/<id>.js`: that would count its bytes
   against the place's own ceiling (`JOBS_PLACE_GZIP_CEILING_KB`), which Rooftops and the Seaside are already near. Tests get every place's rows and words through `test/setup/jobrows.js`.
 - **Re-pin the place's jobs** when a recipe changes or a place gets jobs: `JOBPINS_WRITE=1 npx vitest run test/jobskey.test.js` writes `src/jobs/pins/<place>.json`; `JOBS_KEY` follows from the pins by itself (no shared line to edit, so job pull requests in different places do not conflict).
-- **The co-op table (`src/coop/table.js`) holds no solo world in the registry**: a solo world says `"coop": false` on its card and costs the co-op chunk nothing
-  (no line is "not ready"). A world made ready for couch play adds its `true` line there and sets `"coop": true` on its card (the manifest test holds the two equal).
-  If `npm run headroom` ever shows the chunk TIGHT (under 3 kB spare is `TIGHT`), tell the owner before adding a `true` line.
+- **A new world is two-player from the start.** Its card says `"coop": true` and it has no line in `src/coop/table.js`; `test/coopworlds*.test.js`
+  runs the couch place checks (`test/helpers/couchplace.js`) over every world in the registry, so give the place room to join beside her
+  and no spot where the second cat is boxed in or lands a level away. A world that cannot pass yet says `"coop": false` on its card AND
+  `<id>: false` in the table, with the reason.
 - Check the three rows of `npm run headroom` in the world's pull request text.
 
 ## `scripts/manifest-from-today.mjs`
