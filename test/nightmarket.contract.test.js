@@ -968,3 +968,15 @@ describe('Night Market: the three jobs (the light kit, docs/light-jobs.md)', asy
     }
   });
 });
+
+describe('nightmarket: the parcel lies big enough to see (the look pass, 2026-12-23)', () => {
+  it('draws the carried parcel larger than the usual size, so it shows from 8 m', async () => {
+    const { BIG } = await import('../src/jobs/showcues.js');
+    const { loadPlace, RECIPES_BY_PLACE } = await import('../src/jobs/places/registry.js');
+    await loadPlace('nightmarket');
+    const job = RECIPES_BY_PLACE.nightmarket.find((/** @type {{ id: string }} */ r) => r.id === 'nightmarket-parcel');
+    const carry = job.steps.find((/** @type {{ grab?: boolean }} */ st) => st.grab);
+    expect(carry.big).toBeGreaterThanOrEqual(4);
+    expect(carry.big).toBeGreaterThan(BIG);
+  });
+});

@@ -488,3 +488,15 @@ describe('Pirate Cove: the play-test 2026-12-22 clear-steps pass (cross three)',
     expect(m.name).toBe('piratecove-story:boardwalk-mark');
   });
 });
+
+describe('piratecove: the kite lies big enough to see (the look pass, 2026-12-23)', () => {
+  it('draws the carried kite larger than the usual size, so it shows from 8 m', async () => {
+    const { BIG } = await import('../src/jobs/showcues.js');
+    const { loadPlace, RECIPES_BY_PLACE } = await import('../src/jobs/places/registry.js');
+    await loadPlace('piratecove');
+    const job = RECIPES_BY_PLACE.piratecove.find((/** @type {{ id: string }} */ r) => r.id === 'piratecove-kite');
+    const carry = job.steps.find((/** @type {{ grab?: boolean }} */ st) => st.grab);
+    expect(carry.big).toBeGreaterThanOrEqual(6);
+    expect(carry.big).toBeGreaterThan(BIG);
+  });
+});

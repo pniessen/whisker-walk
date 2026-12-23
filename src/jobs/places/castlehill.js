@@ -15,7 +15,7 @@ const BRAMBLE = { who: 'bramble', name: 'Bramble', coat: { eyes: 'tabby', base: 
 const DAISY = { who: 'daisy', name: 'Daisy', coat: { eyes: 'green', base: 0xd9d4cc, belly: 0xffffff, accent: 0xe09a4a, scale: 1 }, at: { x: -20, z: 27 }, faces: { x: -18, z: 21 } };
 
 export const FLAG_JOB = carryJob({
-  place: 'castlehill', short: 'flag', icon: '🚩', asker: CLOVER, itemKind: 'flag', itemAt: { x: -36, z: 18 }, thing: 'flag',
+  place: 'castlehill', short: 'flag', icon: '🚩', asker: CLOVER, itemKind: 'flag', itemAt: { x: -36, z: 18 }, thing: 'flag', big: 6,
   askSight: 'Clover, a cream cat in the west meadow, calls; a column of light stands on a little flag in the grass',
 });
 export const APPLES_JOB = findJob({

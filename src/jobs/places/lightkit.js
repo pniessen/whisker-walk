@@ -112,7 +112,7 @@ function scene(ctx, opts) {
       const m = buildItemMesh(String(p.itemKind));
       if (!m) continue;
       const w = new THREE.Group();
-      m.scale.setScalar(BIGGER);
+      m.scale.setScalar(Number(p.big) || BIGGER);
       w.add(m, column(5, 0xfff2b0));
       w.position.set(pt.x, ground(pt.x, pt.z), pt.z);
       group.add(w);
@@ -188,12 +188,12 @@ function backStep(a, more) {
 
 /**
  * Carry a big thing back to the cat who asks.
- * @param {{ place: string, short: string, icon: string, asker: Asker, itemKind: string, itemAt: XZ, thing: string, askSight: string }} o
+ * @param {{ place: string, short: string, icon: string, asker: Asker, itemKind: string, itemAt: XZ, thing: string, askSight: string, big?: number }} o
  */
 export function carryJob(o) {
   const a = o.asker, item = `${o.place}-${o.short}`;
   return Object.freeze({
-    ...head(o.place, o.short, a.at), icon: o.icon, noCritter: true, trouble: troubleOf(a, [{ type: 'item', itemKind: o.itemKind, at: at2(o.itemAt) }], beside(a)), cast: [askerCast(a)], glimpse: [view(a.at), view(o.itemAt, -4, 6)],
+    ...head(o.place, o.short, a.at), icon: o.icon, noCritter: true, trouble: troubleOf(a, [{ type: 'item', itemKind: o.itemKind, at: at2(o.itemAt), big: o.big }], beside(a)), cast: [askerCast(a)], glimpse: [view(a.at), view(o.itemAt, -4, 6)],
     steps: [
       askStep(a, o.itemAt, o.askSight),
       {
@@ -201,7 +201,7 @@ export function carryJob(o) {
         handoff: { sight: `A big ${o.thing} lies under a column of light`, at: at2(o.itemAt), shaft: at2(o.itemAt), sound: 'chime' },
         beacon: { sight: `a big ${o.thing} bobbing under a column of light`, at: at2(o.itemAt), spot: [{ ...at2(o.itemAt), h: 5 }] },
         notice: { x: o.itemAt.x, y: 0.3, z: o.itemAt.z }, state: `the ${o.thing} is in her mouth`, stamp: '✨',
-        kidSays: `Go to the ${o.thing} and {act} to pick it up.`, fx: ['big', 'spot', 'clearzone'],
+        kidSays: `Go to the ${o.thing} and {act} to pick it up.`, fx: ['big', 'spot', 'clearzone'], ...(o.big ? { big: o.big } : {}),
       },
       { kind: 'carry', item, itemKind: o.itemKind, itemAt: at2(o.itemAt), autoDrop: true, ...backStep(a, { state: `the ${o.thing} is back with ${a.name}`, kidSays: `Carry the ${o.thing} back to ${a.name}.` }) },
     ],

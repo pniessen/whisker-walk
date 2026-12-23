@@ -1524,3 +1524,15 @@ describe('Castle Hill: the three jobs (the light kit, docs/light-jobs.md)', asyn
     }
   });
 });
+
+describe('castlehill: the flag lies big enough to see (the look pass, 2026-12-23)', () => {
+  it('draws the carried flag larger than the usual size, so it shows from 8 m', async () => {
+    const { BIG } = await import('../src/jobs/showcues.js');
+    const { loadPlace, RECIPES_BY_PLACE } = await import('../src/jobs/places/registry.js');
+    await loadPlace('castlehill');
+    const job = RECIPES_BY_PLACE.castlehill.find((/** @type {{ id: string }} */ r) => r.id === 'castlehill-flag');
+    const carry = job.steps.find((/** @type {{ grab?: boolean }} */ st) => st.grab);
+    expect(carry.big).toBeGreaterThanOrEqual(5);
+    expect(carry.big).toBeGreaterThan(BIG);
+  });
+});

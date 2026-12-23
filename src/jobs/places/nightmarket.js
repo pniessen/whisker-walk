@@ -15,7 +15,7 @@ const LYCHEE = { who: 'lychee', name: 'Lychee', coat: { eyes: 'tabby', base: 0xe
 const PLUM = { who: 'plum', name: 'Plum', coat: { eyes: 'green', base: 0x9aa0aa, belly: 0xe8eaee, accent: 0x6a707a, scale: 1 }, at: { x: -14, z: -25 }, faces: { x: -14, z: -18 } };
 
 export const PARCEL_JOB = carryJob({
-  place: 'nightmarket', short: 'parcel', icon: '📦', asker: SESAME, itemKind: 'parcel', itemAt: { x: 16, z: -10 }, thing: 'parcel',
+  place: 'nightmarket', short: 'parcel', icon: '📦', asker: SESAME, itemKind: 'parcel', itemAt: { x: 16, z: -10 }, thing: 'parcel', big: 4.5,
   askSight: 'Sesame, a black and white cat at the lane\'s east end, calls; a column of light stands on a little parcel',
 });
 export const BEADS_JOB = findJob({

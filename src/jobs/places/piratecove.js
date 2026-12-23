@@ -15,7 +15,7 @@ const SANDY = { who: 'sandy', name: 'Sandy', coat: { eyes: 'tabby', base: 0xe0b7
 const BUBBLES = { who: 'bubbles', name: 'Bubbles', coat: { eyes: 'green', base: 0x2e2a2a, belly: 0xf4f1ea, accent: 0x1a1717, scale: 1 }, at: { x: 8, z: 22 }, faces: { x: 10, z: 16 } };
 
 export const KITE_JOB = carryJob({
-  place: 'piratecove', short: 'kite', icon: '🪁', asker: PEBBLE, itemKind: 'kite', itemAt: { x: -28, z: -6 }, thing: 'kite',
+  place: 'piratecove', short: 'kite', icon: '🪁', asker: PEBBLE, itemKind: 'kite', itemAt: { x: -28, z: -6 }, thing: 'kite', big: 9,
   askSight: 'Pebble, a grey cat on the west beach, calls; a column of light stands on a kite far up the sand',
 });
 export const SHELLS_JOB = findJob({
