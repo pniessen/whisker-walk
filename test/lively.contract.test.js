@@ -69,6 +69,15 @@ const WORLDS = {
     },
     water: async () => { const { POOL } = await import('../src/world/terracesplan.js'); return (/** @type {number} */ x, /** @type {number} */ z) => Math.hypot(x - POOL.x, z - POOL.z) < POOL.r; }, // the one pool (the terraces' only water)
   },
+  granite: {
+    build: async () => {
+      const { loadGraniteStages } = await import('../src/world/granitestages.js');
+      await loadGraniteStages();
+      const { build } = await import('../src/world/granite.js');
+      return build(new THREE.Scene());
+    },
+    water: async () => { const { POOL, riverGap } = await import('../src/world/graniteplan.js'); return (/** @type {number} */ x, /** @type {number} */ z) => riverGap(x, z) < 0.3 || Math.hypot(x - POOL.x, z - POOL.z) < POOL.r; }, // the shallow river and the falls pool (no swimming, but nothing is set in them)
+  },
 };
 
 const files = readdirSync(new URL('../src/world/lively/plans/', import.meta.url)).filter((f) => f.endsWith('.js'));
