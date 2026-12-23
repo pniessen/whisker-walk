@@ -3,7 +3,7 @@ import { createSpin } from './spin.js';
 import { SIZE } from '../customcats.js';
 import { animateCat } from '../cat/animator.js';
 import { note } from '../diagnostics.js';
-import { pagePoint } from '../touchinput.js';
+import { pagePoint } from '../touchinput.js'; import { onShopKit } from '../shophook.js';
 // A drag's x in the page's frame: mirrored while the page is turned around (html.flipped, the Board console).
 const dragX = (e) => pagePoint(e.clientX, 0, globalThis.innerWidth ?? 0, 0, globalThis.document?.documentElement?.classList?.contains('flipped') === true).x;
 
@@ -540,13 +540,15 @@ export function createCatStage({
   // it again (a standing cat is longer and lower than a sitting one); the spin
   // angle and any turn are kept. { redraw: false } only records the pose, for
   // a caller about to show() a new cat anyway. true = the pose changed.
+  const redrawShown = () => { if (lastShow && !disposed && !stage.failed) stage.show(...lastShow); }; // the shown cat again, as last shown
   stage.setPose = function setPose(next, /** @type {{ redraw?: boolean }} */ { redraw = true } = {}) {
     const p = normalizePose(next);
     if (p === pose) return false;
     pose = p;
-    if (redraw && lastShow && !disposed && !stage.failed) stage.show(...lastShow);
+    if (redraw) redrawShown();
     return true;
   };
+  const unheard = onShopKit(() => redrawShown()); // the bigger shop's kit landed: draw her pieces
   Object.defineProperty(stage, 'pose', { get: () => pose, enumerable: true });
 
   // The pad's right stick turns the cat the way a drag does (true when there is a live cat on show).
@@ -562,7 +564,7 @@ export function createCatStage({
   };
 
   stage.dispose = function dispose() {
-    disposed = true;
+    disposed = true; unheard();
     cancel();
     if (ro) { ro.disconnect(); ro = null; }
     activeId = null;
