@@ -1,7 +1,11 @@
 // The game pads on the world map as one: every standard pad plugged in (both players', and one plugged in while the map is open)
 // drives it, a button held on any of them is held, and each stick's strongest push wins. A pad the browser cannot read the
 // standard way (no 'standard' mapping) is not used; the map says so in one friendly line rather than ignoring it in silence.
-import { phrase } from '../clanphrases.js';
+import { phrase, addPhrases } from '../clanphrases.js';
+
+/** The line's words: here, not in words.js, so the map's own chunk does not carry them before a pad is seen. */
+export const PAD_LINES = Object.freeze({ 'wwm.hint.padodd': 'This browser cannot read your controller here. Try another browser, or use the keys.' });
+addPhrases(PAD_LINES);
 
 /** @typedef {{ connected?: boolean, mapping?: string, buttons: ArrayLike<{ pressed?: boolean, value?: number }>, axes: ArrayLike<number> }} PadLike */
 

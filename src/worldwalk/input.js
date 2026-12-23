@@ -6,12 +6,17 @@ import { stickToMove } from '../gamepadinput.js';
 import { tripToPoint } from './model.js';
 import { TAP_SNAP } from './graph.js';
 import { createArrows } from './arrows.js';
-import { standardPads, oddPadLine } from './padjoin.js';
-
 /** @typedef {import('./gestures.js').Intent} Intent */
 
-/** Every standard game pad plugged in, as one (padjoin.js), or null. */
-const standardPad = () => standardPads().pad;
+let lazy = /** @type {typeof import('./padmap.js') | null} */ (null), asked = false; // the pad's own map (padmap.js, padjoin.js), fetched when any pad is first seen: the map's own chunk stays small
+const padsIn = () => { try { return [...(globalThis.navigator?.getGamepads?.() ?? [])].filter((p) => p?.connected); } catch { return []; } };
+/** Every standard game pad plugged in, as one (padjoin.js), or null; `odd` when only a pad the map cannot read is. Until that file is here, the first standard pad. */
+function standardPads() {
+  if (lazy) return lazy.standardPads();
+  const all = padsIn();
+  if (all.length && !asked) { asked = true; import('./padmap.js').then((m) => { lazy = m; }, () => { asked = false; }); }
+  return { pad: all.find((p) => p?.mapping === 'standard') ?? null, odd: false };
+}
 
 const FIRM = 0.6; // with a card up, the stick must mean it: a thumb letting go (the stick springs past its middle) does not walk her off and shut the card
 
@@ -24,7 +29,7 @@ function handPush(/** @type {ReturnType<typeof createArrows>} */ arrows, /** @ty
   let mag = dx || dz ? 1 : 0;
   if (mag) { const n = Math.hypot(dx, dz); dx /= n; dz /= n; }
   if (drag && drag.mag > mag) { ({ x: dx, z: dz, mag } = drag); secs = dt; }
-  const pad = padOwns ? null : standardPad(); // (a pad that owns the map goes place to place: padmap.js)
+  const pad = padOwns ? null : standardPads().pad; // (a pad that owns the map goes place to place: padmap.js)
   if (pad) { const s = stickToMove(pad.axes[0], pad.axes[1]); if (s.mag > mag && s.mag >= least) { ({ x: dx, z: dz, mag } = s); secs = dt; } }
   return { dx, dz, mag, secs };
 }
@@ -80,7 +85,7 @@ export function createMapInput({ root, view, doc, getScene, getModel, walker, at
   let focused = /** @type {string | null} */ (null); // the place's name that had the focus last
   let grab = false, over = false; // Space is held (a left drag looks around); the mouse is over the map
   const setGrab = (/** @type {boolean} */ on) => { grab = on; view.classList?.toggle('grab', on); };
-  let padmap = /** @type {ReturnType<typeof import('./padmap.js').createPadMap> | null} */ (null), padAsked = false; // the pad's own map, fetched when a pad is first seen
+  let padmap = /** @type {ReturnType<typeof import('./padmap.js').createPadMap> | null} */ (null); // the pad's own map, made when a standard pad is first seen
   const padOwns = () => !!padmap && root.hasAttribute('data-pad-own');
 
   /** Carry out what a hand means (gestures.js): walk her, tap to travel, or move the camera. */
@@ -116,8 +121,8 @@ export function createMapInput({ root, view, doc, getScene, getModel, walker, at
   /** The pad's camera (right stick, triggers, shoulders), and her walking pulling the view back to her. */
   function lookAround(/** @type {number} */ dt) {
     const { pad, odd } = standardPads();
-    oddPadLine(root.querySelector?.('.wwm-hint'), odd); // (a pad the browser cannot read: one friendly line, not silence)
-    if (pad && !padAsked) { padAsked = true; import('./padmap.js').then((m) => { padmap = m.createPadMap({ root, doc, getScene, getModel, walker, listOpen, cardOpen, closeCard, go, visit, apply }); }, () => { padAsked = false; }).catch(() => {}); } // (a map without a page to draw on keeps the pad as before)
+    lazy?.oddHint(root, odd); // (a pad the browser cannot read: one friendly line, not silence)
+    if (pad && lazy && !padmap) try { padmap = lazy.createPadMap({ root, doc, getScene, getModel, walker, listOpen, cardOpen, closeCard, go, visit, apply }); } catch { lazy = null; } // (a map without a page to draw on keeps the pad as before)
     const looking = (pad && padmap?.frame(pad, dt)) || ['mouse', 'pan', 'pinch', 'tilt'].includes(gestures.mode); // a hand is moving the view, so her walking does not pull it back yet
     const scene = getScene();
     if (scene && walker.moving && !looking && (scene.cam.pan.x || scene.cam.pan.z)) scene.cam.backToCat();

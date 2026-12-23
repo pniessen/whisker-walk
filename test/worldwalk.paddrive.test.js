@@ -6,7 +6,7 @@ import { CATALOG } from '../src/progression.js';
 import { walkMapModel } from '../src/worldwalk/model.js';
 import { BUTTONS, STRIP, createPadMap } from '../src/worldwalk/padmap.js';
 import { pickToward, groupsOf } from '../src/worldwalk/padpick.js';
-import { joinPads, standardPads, oddPadLine } from '../src/worldwalk/padjoin.js';
+import { joinPads, standardPads, oddPadLine, PAD_LINES } from '../src/worldwalk/padjoin.js';
 import { LINES } from '../src/worldwalk/words.js';
 import { addPhrases } from '../src/clanphrases.js';
 
@@ -162,7 +162,7 @@ describe('every pad plugged in drives the map (padjoin.js)', () => {
     expect(r.odd).toBe(true);
     const hint = { textContent: 'Click a place' };
     oddPadLine(/** @type {any} */ (hint), true);
-    expect(hint.textContent).toBe(LINES['wwm.hint.padodd']);
+    expect(hint.textContent).toBe(PAD_LINES['wwm.hint.padodd']);
     oddPadLine(/** @type {any} */ (hint), false);
     expect(hint.textContent).toBe('Click a place');
   });

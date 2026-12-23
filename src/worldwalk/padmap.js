@@ -10,6 +10,10 @@ import { tripTo, tripToPoint, targetNode } from './model.js';
 import { pickToward, slideGap, GROUP_GAP, SHUT, groupsOf, groupStep, groupLanding, groupName, groupKey } from './padpick.js';
 import { landscapeOn } from '../landscapeflag.js';
 import './padmap.css';
+import { oddPadLine } from './padjoin.js';
+export { standardPads } from './padjoin.js'; // (input.js reaches the pad's joining through this one lazy file)
+/** The map's hint line while only an unreadable pad is plugged in (padjoin.js). */
+export const oddHint = (/** @type {Element} */ root, /** @type {boolean} */ odd) => oddPadLine(root.querySelector?.('.wwm-hint'), odd);
 
 /** @typedef {ReturnType<typeof import('./model.js').walkMapModel>} WalkModel */
 /** @typedef {{ x: number, y: number }} Pt */

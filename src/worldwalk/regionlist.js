@@ -13,6 +13,13 @@ addPhrases(REGION_LINES);
 
 /** @typedef {import('./listrow.js').Stop} Stop */
 
+/** Paint the list anew; the row that had the focus gets it back (a pad's ring stays on the list). */
+export function repaintKeepingFocus(/** @type {Element} */ slot, /** @type {Document} */ doc, /** @type {() => void} */ paint) {
+  const had = slot.contains(doc.activeElement);
+  paint();
+  if (had) /** @type {HTMLElement | null} */ (slot.querySelector('.wwm-row.here, .wwm-row'))?.focus?.({ preventScroll: true });
+}
+
 /** The World Tour stops on offer as rows ([] unless the door is installed; the practice stop is not a place). */
 export function tourRows(search = globalThis.location?.search ?? '') {
   if (!tourSeam.open) return [];
