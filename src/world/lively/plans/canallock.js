@@ -6,17 +6,16 @@
 /** @type {import('../plan.js').Plan} */
 export const PLAN = {
   id: 'canallock',
-  clusters: [
-    { x: -56, z: 14, pieces: [['crate', 0, 0], ['plank', 0.8, 0.1], ['tool', -0.7, 0.2]] },
-    { x: -44, z: 8, yaw: 0.4, pieces: [['bale', 0, 0], ['tool', 0.9, 0.2], ['plank', -0.8, 0]] },
-    { x: -28, z: 7, pieces: [['crate', 0, 0], ['plank', 0.7, 0.2], ['broom', -0.8, 0.1]] },
-    { x: -16, z: 8, yaw: -0.3, pieces: [['bale', 0, 0], ['bale', 0.6, 0.3], ['net', -0.7, 0]] },
-    { x: -38, z: 34, yaw: 0.2, pieces: [['crate', 0, 0], ['tool', 0.7, 0.1], ['broom', -0.7, 0.3]] },
-    { x: 14, z: 36, pieces: [['plank', 0, 0], ['plank', 0.2, 0.6], ['tool', 0.9, 0]] },
-    { x: 36, z: 34, yaw: 0.5, pieces: [['crate', 0, 0], ['crate', 0.7, 0.1, { s: 0.8 }], ['broom', -0.6, 0.1]] },
-    { x: 30, z: 12, pieces: [['bale', 0, 0], ['tool', 0.8, 0.1], ['net', -0.7, 0.3]] },
-    { x: 20, z: 4.6, yaw: 0.2, pieces: [['plank', 0, 0], ['crate', 0.8, 0.2, { s: 0.7 }], ['tool', -0.7, 0]] },
-    { x: 34, z: -18, pieces: [['bale', 0, 0], ['net', 0.7, 0.1], ['tool', -0.7, 0.2]] },
+  family: 'harbour',
+  clusters: [ // baked by scripts/livelyplace.mjs: each leans on an anchor (docs/lively.md)
+    { x: 35.86, z: 34.15, yaw: -0.78, pieces: [['crate', -0.3, -0.05, { s: 1.03, yaw: -0.11 }], ['bollard', 0.55, 0.05, { s: 0.91, yaw: -0.11 }], ['net', -0.9, 0.45, { s: 0.8, yaw: -0.76 }], ['float', 0.2, 0.75, { s: 0.77, yaw: 0.09 }]] },
+    { x: 28.39, z: 10.23, yaw: 0.52, pieces: [['crate', -0.3, -0.05, { s: 0.98, yaw: -0.28 }], ['bollard', 0.55, 0.05, { s: 0.81, yaw: -0.21 }], ['net', -0.9, 0.45, { s: 0.84, yaw: -0.42 }], ['stone', 0.2, 0.75, { s: 0.73, yaw: 0.63 }]] },
+    { x: 31.4, z: -16.48, yaw: 2.04, pieces: [['crate', -0.3, -0.05, { s: 1.07, yaw: -0.6 }], ['sack', 0.55, 0.05, { s: 0.9, yaw: 0.78 }], ['bollard', -0.9, 0.45, { s: 0.84, yaw: 0.03 }], ['rope', 0.2, 0.75, { s: 0.88, yaw: -0.05 }]] },
+    { x: 24.98, z: 16.4, yaw: 0.73, pieces: [['barrel', -0.3, -0.05, { s: 1.04, yaw: -0.6 }], ['bollard', 0.55, 0.05, { s: 0.9, yaw: -0.35 }], ['sack', -0.9, 0.45, { s: 0.9, yaw: -0.79 }], ['rope', 0.2, 0.75, { s: 0.78, yaw: 0.72 }]] },
+    { x: 7.35, z: 37.77, yaw: 1.74, pieces: [['crate', -0.3, -0.05, { s: 1.03, yaw: 0.69 }], ['sack', 0.55, 0.05, { s: 0.77, yaw: 0.4 }], ['bollard', -0.9, 0.45, { s: 0.77, yaw: 0.35 }], ['rope', 0.2, 0.75, { s: 0.89, yaw: -0.69 }]] },
+    { x: 39.69, z: 40.06, yaw: -2.61, pieces: [['crate', -0.3, -0.05, { s: 0.94, yaw: -0.69 }], ['bollard', 0.55, 0.05, { s: 0.87, yaw: -0.61 }], ['sack', -0.9, 0.45, { s: 0.81, yaw: -0.67 }], ['stone', 0.2, 0.75, { s: 0.71, yaw: 0.18 }]] },
+    { x: -8.87, z: 6.5, yaw: -1.05, pieces: [['barrel', -0.3, -0.05, { s: 1.09, yaw: 0.44 }], ['net', 0.55, 0.05, { s: 0.85, yaw: -0.16 }], ['sack', -0.9, 0.45, { s: 0.91, yaw: -0.29 }], ['rope', 0.2, 0.75, { s: 0.87, yaw: 0.02 }]] },
+    { x: 8.23, z: 30.19, yaw: -0.79, pieces: [['barrel', -0.3, -0.05, { s: 0.94, yaw: -0.18 }], ['net', 0.55, 0.05, { s: 0.94, yaw: -0.54 }], ['sack', -0.9, 0.45, { s: 0.82, yaw: 0.64 }], ['float', 0.2, 0.75, { s: 0.76, yaw: -0.32 }]] },
   ],
   stacks: [
     { id: 'w-bales', x: -44, z: 24, kind: 'bales' },

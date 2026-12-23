@@ -14,6 +14,10 @@ const WORLDS = {
   bamboo: { stages: ['bamboostages', 'loadBambooStages'], plan: 'bamboomistplan', water: 'inWater', ceiling: 7416, was: 16 },
   cenote: { stages: ['cenotestages', 'loadCenoteStages'], plan: 'cenotepuebloplan', water: 'inWater', ceiling: 8540, was: 19 },
   fjord: { stages: ['fjordstages', 'loadFjordStages'], plan: 'fjordharbourplan', water: 'inWater', ceiling: 6300, was: 12 },
+  canallock: { stages: ['canallockstages', 'loadCanallockStages'], plan: 'canallockplan', water: 'inWater', ceiling: 2280, was: 10 },
+  chimneyvale: { stages: ['chimneyvalestages', 'loadChimneyvaleStages'], plan: 'chimneyvaleplan', water: null, ceiling: 4396, was: 12 },
+  lakefen: { stages: ['lakefenstages', 'loadLakefenStages'], plan: 'lakefenplan', water: 'waters', ceiling: 3240, was: 12 },
+  polder: { stages: ['polderstages', 'loadPolderStages'], plan: 'polderplan', water: 'inWater', ceiling: 3692, was: 12 },
   souk: { stages: ['soukstages', 'loadSoukStages'], plan: 'marrakechsoukplan', water: 'inWater', ceiling: 9850, was: 12 },
 };
 const id = process.argv[2], dry = process.argv.includes('--dry');
@@ -43,7 +47,9 @@ try {
   const { SOLID_R } = await load('/src/world/lively/pieces.js');
   const { anchorSpots, composeCluster } = await load('/src/world/lively/anchor.js');
 
-  const water = w.water === 'brook' ? (x, z) => wp.brookGap(x, z) < 0.4 : w.water ? wp.inWater : () => false;
+  const fenIn = w.water === 'waters' ? (await load('/src/world/water.js')).inWater : null; // lakefen's water is a list of shapes, not one function
+  const inWaterOf = fenIn ? (x, z) => fenIn(wp.lakefenWaters(), x, z) : wp.inWater;
+  const water = w.water === 'brook' ? (x, z) => wp.brookGap(x, z) < 0.4 : w.water ? inWaterOf : () => false;
   const pathGap = wp.pathGap;
   const gy = (x, z) => area.ground?.y?.(x, z) ?? 0;
   const B = area.bounds;
@@ -72,7 +78,7 @@ try {
   const blocked = new Uint8Array(nx * nz);
   for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
     const x = cx(i), z = cz(j);
-    if (water === wp.inWater && water(x, z)) blocked[i * nz + j] = 1; // (bonebrook's brook is waded, so it blocks no walk)
+    if (water === inWaterOf && water(x, z)) blocked[i * nz + j] = 1; // (bonebrook's brook is waded, so it blocks no walk)
     else if (fixed.some((c) => Math.hypot(x - c.x, z - c.z) < c.r + CAT_R)) blocked[i * nz + j] = 1;
   }
   const H = new Float32Array(nx * nz);
