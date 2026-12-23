@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { hash01 } from './hashmath.js';
 import * as P from './lavenderplan.js';
 import { farLevel } from './lavenderfar.js';
-import { makeStones } from './naturewater.js';
+import { makeStones } from './naturewaterbed.js';
 
 /** @typedef {Parameters<typeof farLevel>[0]} Tier */
 export const CAPS = Object.freeze({ cobbles: 66, reeds: 0, stones: 9 }); // reed clumps taken out in round two (HQ); the reed code stays dormant

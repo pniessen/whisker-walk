@@ -3,7 +3,7 @@
 // decimetres apart so they read as one bank of leaf; ferns really grow in the damp shade of palms beside a warm wet canal. The green plain breaks into banks of leaf at three distances and leads the eye along the walk to the bridge. Nothing is hand modelled: the kit's makeFern only
 // (no kit shrub or vine). One merged mesh (one draw call), no collider, no light, no shadow pass, nothing see-through; same seed, same clumps (hash01 only, no Math.random, no clock read: the walk's time comes in through update); reduced motion holds the still frame;
 // LOW draws about half; LITE none. Part of the lazy stage (floatingmarketstageb.js wraps the life slot with addFirstView); nothing here runs at start-up.
-import { makeFern } from './natureplant.js';
+import { makeFern } from './natureplantflora.js';
 import { hash01 } from './hashmath.js';
 import * as P from './floatingmarketplan.js';
 import { birdsLevel } from './floatingmarketbirds.js';

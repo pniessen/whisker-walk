@@ -3,7 +3,8 @@
 // damp round the spring and along the channel (ferns really grow in a wadi's seeps). Nothing grows on the path. Built from the nature kit (docs/nature-kit/plants.md): ONE makeMeadow (the
 // tussocks and their flowers, kit size) and ONE makeFern (kit size or smaller), so two draw calls, no collider, no light. Spots are seeded (the kit's own stream and hash01; the ferns are data),
 // kept off the paths, the water, the colliders, the story's spots and the animals. LOW draws about half, a LITE tier none. Part of the lazy stage (canyonlife.js owns it).
-import { makeMeadow, makeFern } from './natureplant.js';
+import { makeMeadow } from './natureplantmeadow.js';
+import { makeFern } from './natureplantflora.js';
 import { meadowPlacements } from './natureplantmeadow.js';
 import * as P from './canyonplan.js';
 import { stoneRoom } from './canyonstones.js';

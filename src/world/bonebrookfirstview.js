@@ -3,7 +3,8 @@
 // They come from the shared nature kit (docs/nature-kit/plants.md, makeFern): two clumps that share a root (a large fern with a small one) beside the first stretch of the trail, and three single ferns
 // on the south bank round the stepping stones. One instanced draw. Seeded only (hash01 of the spot); no random number; the wind is the kit's clock-driven one, reduced motion holds the kit's still
 // frame. LOW draws 3 of the 7, LITE none. Nothing is solid (soft, under a metre: no collider). Part of the lazy stage (bonebrookstageb.js loads it and hands the life's group in).
-import { makeFern, tierName } from './natureplant.js';
+import { makeFern } from './natureplantflora.js';
+import { tierName } from './natureplantbase.js';
 import { hash01 } from './hashmath.js';
 
 /** @typedef {import('./natureplantbase.js').TierLike} TierLike */
