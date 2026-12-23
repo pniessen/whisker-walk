@@ -10,6 +10,7 @@ const cap = (/** @type {string} */ v, /** @type {string} */ s) => (v[0] === v[0]
 export function touchWords(text) {
   if (typeof text !== 'string' || text === '') return text;
   return text
+    .replace(/\bThe arrow keys are\b/, 'The circle is')
     .replace(/^E\s+—\s+(\S)/, (_, c) => c.toUpperCase())
     .replace(/\b(Press|press|Hit|hit|Hold|hold)\s+the arrow keys\b/g, (_, v) => (/^[Hh]/.test(v) ? cap(v, 'hold') : cap(v, 'push')) + ' the circle')
     .replace(/\b([Uu]se) the arrows?\b/g, (_, v) => `${v} the circle`)

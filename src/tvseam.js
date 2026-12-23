@@ -4,6 +4,7 @@
 // start-up (scripts/buildjson.mjs). With TV mode off every function is
 // identity or a no-op, so touch, mouse and keyboard play is unchanged.
 import { touchWords, touchNow } from './touchwords.js';
+import { coop } from './coopseam.js';
 export const tvState = { on: false, pending: false, input: 'keys', text: /** @type {((s: string) => string) | null} */ (null), html: /** @type {((s: string) => string) | null} */ (null), padLine: /** @type {((k: string, slots?: Record<string, unknown>) => string | null) | null} */ (null), fix: /** @type {((s: string) => string) | null} */ (null), toastTiming: /** @type {{ cap: number, ripe: number, life: (text: string | null, waiting?: number) => number } | null} */ (null) };
 
 // Pad events from gamepad.js; the chunk fills these in (null = nobody listens).
@@ -19,7 +20,7 @@ export const padText = (s) => (tvState.text ? tvState.text(s) : s);
 
 /** A plain line that names a key ("E — pet Mochi", "click Save") in the pad's words (tokens) while the pad is the input; the same line otherwise. */
 /** @param {string} s */
-export const padFix = (s) => (tvState.input === 'pad' && tvState.fix ? tvState.fix(s) : tvState.input !== 'pad' && touchNow() ? touchWords(s) : s);
+export const padFix = (s) => { const pad = tvState.input === 'pad' && !coop.oneOwn; return pad && tvState.fix ? tvState.fix(s) : !pad && touchNow() ? touchWords(s) : s; }; // (two cats, cat one on keys or touch: the other cat's pad does not change cat one's words)
 
 /** A button picture for a card's button (" ⟦back⟧" -> a space and the picture) while the pad is the input on a TV; '' otherwise, so every other label is untouched. */
 /** @param {string} tok */

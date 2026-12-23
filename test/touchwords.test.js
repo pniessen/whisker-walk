@@ -7,7 +7,7 @@ import { padFix, tvState, resetTv } from '../src/tvseam.js';
 
 const SKIP = /touchwords\.js$|\/tv\/|coop\/padtext/; // (the rule itself, the pad's words, the second cat's pad words)
 // lines a phone is never given: the keyboard form of a line that has its own touch form (skate.tricks, TOUCH_HINT)
-const KEYBOARD_ONLY = /^Shift creep$|^Try a trick: Space or A/;
+const KEYBOARD_ONLY = /^Shift creep$|^Try a trick: Space or A|^Arrows\/WASD move$|^Space jump\/climb\/pounce$|^Esc pause$|^E or Enter: first button|^Click a place or path, or use the arrows/; // (the walk's keys list, the trials' and the world map's keyboard footers: each is chosen only when there is no touch)
 /** @param {string} dir @returns {string[]} */
 const walk = (dir) => readdirSync(dir).flatMap((f) => { const p = join(dir, f); return statSync(p).isDirectory() ? walk(p) : p.endsWith('.js') && !SKIP.test(p) ? [p] : []; });
 const NAMED = /\b(?:[Pp]ress|[Hh]old|[Hh]it)\s+(?:E|Enter|Space|Esc|V|C|M)\b|^E\s+—|\bEsc\b|\bSpace\b|[Aa]rrow keys|\bWASD\b|\b(?:[Uu]se|[Pp]ress) the arrows?\b|\bShift\b/;
