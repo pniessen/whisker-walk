@@ -8,6 +8,7 @@ import { readSource } from './helpers/readsrc.js';
 import * as P from '../src/world/canyonplan.js';
 import * as R from '../src/world/rockcanyonplan.js';
 import { createCanyonGround } from '../src/world/canyonground.js';
+import { PLAN as LIVELY } from '../src/world/lively/plans/canyon.js';
 
 stubCanvasDocument();
 const { loadCanyonStages } = await import('../src/world/canyonstages.js');
@@ -154,13 +155,13 @@ describe('Rock Canyon: the built place', () => {
     expect(area.name).toBe('Rock Canyon');
     expect(area.bounds).toEqual(P.CANYON_BOUNDS);
     expect(area.spawn).toEqual(P.CANYON_SPAWN);
-    expect(area.colliders).toEqual(colliders);
+    expect(area.colliders.slice(0, colliders.length)).toEqual(colliders); // (the lively plan's small things follow the plan's)
     expect(area.pois).toHaveLength(P.CANYON_POIS.length);
     expect(area.ground.flat).toBe(false);
     expect(area.ground.y(P.CANYON_SPAWN.x, P.CANYON_SPAWN.z)).toBe(P.relief(P.CANYON_SPAWN.x, P.CANYON_SPAWN.z));
     expect(area.evening).toBe(true);
-    expect(area.strayCap).toBe(0);
-    for (const k of ['collectibles', 'scenics', 'critterSpawns', 'moments', 'waters', 'perches']) expect(area[k], k).toHaveLength(0);
+    expect(area.strayCap).toBe(LIVELY.strayCap);
+    for (const k of ['waters']) expect(area[k], k).toHaveLength(0);
   });
   it('draws the land, the walls, the facades and the water in a handful of meshes under a triangle ceiling', () => {
     const names = scene.children.map((c) => c.name);

@@ -294,6 +294,42 @@ const WORLDS = {
     },
     water: async () => () => false, // the pond is a collider ring, not a water area
   },
+  dunes: {
+    build: async () => {
+      const { loadDunesStages } = await import('../src/world/dunesstages.js');
+      await loadDunesStages();
+      const { build } = await import('../src/world/dunes.js');
+      return build(new THREE.Scene());
+    },
+    water: async () => (await import('../src/world/dunesplan.js')).inPool,
+  },
+  savanna: {
+    build: async () => {
+      const { loadSavannaStages } = await import('../src/world/savannastages.js');
+      await loadSavannaStages();
+      const { build } = await import('../src/world/savanna.js');
+      return build(new THREE.Scene());
+    },
+    water: async () => { const { HOLE } = await import('../src/world/savannaplan.js'); return (x, z) => Math.hypot(x - HOLE.cx, z - HOLE.cz) < HOLE.r; },
+  },
+  canyon: {
+    build: async () => {
+      const { loadCanyonStages } = await import('../src/world/canyonstages.js');
+      await loadCanyonStages();
+      const { build } = await import('../src/world/canyon.js');
+      return build(new THREE.Scene());
+    },
+    water: async () => () => false, // the channel and the spring are painted ribbons she steps over
+  },
+  sunreed: {
+    build: async () => {
+      const { loadSunreedStages } = await import('../src/world/sunreedstages.js');
+      await loadSunreedStages();
+      const { build } = await import('../src/world/sunreed.js');
+      return build(new THREE.Scene());
+    },
+    water: async () => (await import('../src/world/sunreedplan.js')).inWater,
+  },
   hollow: {
     build: async () => {
       const { loadHollowStages } = await import('../src/world/hollowstages.js');

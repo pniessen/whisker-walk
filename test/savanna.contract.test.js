@@ -5,6 +5,9 @@ import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
 import { readSource } from './helpers/readsrc.js';
 import * as P from '../src/world/savannaplan.js';
+import { applyPlan } from '../src/world/lively/plan.js';
+import { PLAN as LIVELY } from '../src/world/lively/plans/savanna.js';
+const LIVELY_EXTRA = applyPlan({ colliders: [] }, LIVELY).colliders.length;
 
 stubCanvasDocument();
 const { loadSavannaStages } = await import('../src/world/savannastages.js');
@@ -86,7 +89,7 @@ describe('Sunset Savanna: the built place', () => {
     expect(area.spawn).toEqual(P.SAVANNA_SPAWN);
     expect(area.colliders.slice(0, P.savannaColliders().length)).toEqual(P.savannaColliders()); // (the decoration's colliders follow the plan's)
     expect(area.evening).toBe(true);
-    expect(area.strayCap).toBe(0);
+    expect(area.strayCap).toBe(LIVELY.strayCap);
   });
 
   it('has the watering hole as a water footprint with a wading rim, and draws its water from that record', () => {
@@ -95,14 +98,14 @@ describe('Sunset Savanna: the built place', () => {
   });
 
   it('has the kopje as three perches, one hop each, the top a lookout for the photo job', () => {
-    expect(area.perches.map((p) => p.y)).toEqual([0.8, 1.6, 2.4]);
+    expect(area.perches.slice(0, 3).map((p) => p.y)).toEqual([0.8, 1.6, 2.4]);
     expect(area.perches[2]).toMatchObject({ x: P.KOPJE_TOP.x, z: P.KOPJE_TOP.z, vantage: true });
   });
 
   it('climbs the kopje: an ordinary cat (one hop at most 1.4 m up, no skill) reaches all three rocks, the top last', async () => {
     const { flood, reachablePerches } = await import('./helpers/errandflood.js');
     const got = reachablePerches(area, flood(area).cells(), 'savanna');
-    expect(got.map((p) => p.y).sort()).toEqual([0.8, 1.6, 2.4]);
+    expect(got.filter((p) => Math.hypot(p.x - P.KOPJE_TOP.x, p.z - P.KOPJE_TOP.z) < 6).map((p) => p.y).sort()).toEqual([0.8, 1.6, 2.4]);
     expect(got.find((p) => p.vantage)).toMatchObject({ x: P.KOPJE_TOP.x, z: P.KOPJE_TOP.z, y: 2.4 });
   });
 
@@ -216,9 +219,9 @@ describe('Sunset Savanna: the seams', () => {
 });
 
 describe('Sunset Savanna: today\'s errands', () => {
-  it('offers only errands that can be finished here (no scenics, yarn ball, finds, boxes or villagers yet)', () => {
+  it('offers errands that can be finished here (the critter and photo ones among them)', () => {
     const area = build(new THREE.Scene());
-    expect(GOAL_POOL.filter((g) => goalFits(g, area)).map((g) => g.type).sort()).toEqual(['critter', 'photo']);
+    expect(GOAL_POOL.filter((g) => goalFits(g, area)).map((g) => g.type).sort()).toEqual(expect.arrayContaining(['critter', 'photo']));
   });
 });
 
@@ -930,7 +933,7 @@ describe('Sunset Savanna: decoration (data from savannadecor2plan.js, drawn by s
     const w = build(scene);
     expect(scene.getObjectByName('savanna:decor')).toBeTruthy();
     expect(scene.getObjectByName('savanna:decorsoft')).toBeTruthy();
-    expect(w.colliders.length - P.savannaColliders().length - 7).toBe(27); // (and the nature corners' seven: a log in five circles, two lumps of granite)
+    expect(w.colliders.length - P.savannaColliders().length - 7 - LIVELY_EXTRA).toBe(27); // (and the nature corners' seven: a log in five circles, two lumps of granite)
   });
 });
 
@@ -1116,8 +1119,8 @@ describe('Sunset Savanna: wind and motion (savannawind.js)', () => {
     for (const n of ['bark', 'rock', 'den', 'decor']) expect(scene.getObjectByName(`savanna:${n}`)?.userData.wind, n).toBeUndefined();
     const again = build(new THREE.Scene(), {});
     expect(area.colliders).toEqual(again.colliders);
-    expect(area.colliders.length).toBe(P.savannaColliders().length + 27 + 7); // as before the pass (and the nature corners' seven)
-    expect(area.perches).toEqual(P.savannaPerches());
+    expect(area.colliders.length).toBe(P.savannaColliders().length + 27 + 7 + LIVELY_EXTRA); // as before the pass (and the nature corners' seven)
+    expect(area.perches.slice(0, P.savannaPerches().length)).toEqual(P.savannaPerches());
     // a trunk, the ground and a pole's band are fixed; a crown's rim and a tuft's tip are free
     const a = P.ACACIAS[0];
     expect(W.swayWeight('savanna:bark', a.x, 1, a.z)).toBe(0);
@@ -1400,7 +1403,7 @@ describe('Sunset Savanna: the first view (savannafirst.js: rebuilt fallen logs; 
     for (const tier of ['high', 'low']) expect((await drawn(tier)).meshes.map((m) => m.name)).toContain('f:decor');
     for (const d of logs) expect(skipDecor(d.kind)).toBe(true);
     const w = build(new THREE.Scene());
-    expect(w.colliders.length - P.savannaColliders().length - 7).toBe(27); // (and the nature corners' seven: a log in five circles, two lumps of granite)
+    expect(w.colliders.length - P.savannaColliders().length - 7 - LIVELY_EXTRA).toBe(27); // (and the nature corners' seven: a log in five circles, two lumps of granite)
   });
 });
 

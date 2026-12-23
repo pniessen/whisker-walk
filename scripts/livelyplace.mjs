@@ -18,6 +18,10 @@ const WORLDS = {
   chimneyvale: { stages: ['chimneyvalestages', 'loadChimneyvaleStages'], plan: 'chimneyvaleplan', water: null, ceiling: 4396, was: 12 },
   lakefen: { stages: ['lakefenstages', 'loadLakefenStages'], plan: 'lakefenplan', water: 'waters', ceiling: 3240, was: 12 },
   polder: { stages: ['polderstages', 'loadPolderStages'], plan: 'polderplan', water: 'inWater', ceiling: 3692, was: 12 },
+  dunes: { stages: ['dunesstages', 'loadDunesStages'], plan: 'dunesplan', water: 'inPool', ceiling: 5900, was: 14 },
+  savanna: { stages: ['savannastages', 'loadSavannaStages'], plan: 'savannaplan', water: 'hole', ceiling: 5804, was: 14 },
+  canyon: { stages: ['canyonstages', 'loadCanyonStages'], plan: 'canyonplan', water: null, ceiling: 4424, was: 12, min: 8, gap: 3 },
+  sunreed: { stages: ['sunreedstages', 'loadSunreedStages'], plan: 'sunreedplan', water: 'inWater', ceiling: 4696, was: 12, min: 8 },
   souk: { stages: ['soukstages', 'loadSoukStages'], plan: 'marrakechsoukplan', water: 'inWater', ceiling: 9850, was: 12 },
   piratecove: { stages: ['piratecovestages', 'loadPiratecoveStages'], plan: 'piratecoveplan', water: 'inWater', ceiling: 4244, was: 8 },
   castlehill: { stages: ['castlehillstages', 'loadCastlehillStages'], plan: 'castlehillplan', water: 'inWater', ceiling: 5484, was: 10 },
@@ -54,7 +58,7 @@ const ctx = () => new Proxy({}, { get: (_t, k) => k === 'getImageData' ? (_x, _y
 globalThis.document = { createElement: () => ({ width: 0, height: 0, getContext: ctx, style: {} }) };
 const vite = await createServer({ mode: 'test', server: { middlewareMode: true, hmr: false, watch: null }, appType: 'custom', logLevel: 'error', optimizeDeps: { noDiscovery: true, include: [] } });
 
-const CAT_R = 0.35, STEP = 0.5, GAP = 7, NEAR_STACK = 2;
+const CAT_R = 0.35, STEP = 0.5, GAP = w.gap ?? 7, NEAR_STACK = 2;
 const tris = (meshes) => meshes.reduce((n, m) => n + (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3, 0);
 const r2 = (v) => Math.round(v * 100) / 100;
 
@@ -79,11 +83,15 @@ try {
   const water = w.water === 'brook' ? (x, z) => wp.brookGap(x, z) < 0.4
     : w.water === 'granite' ? (x, z) => wp.riverGap(x, z) < 0.3 || Math.hypot(x - wp.POOL.x, z - wp.POOL.z) < wp.POOL.r // the shallow river and the falls pool
     : w.water === 'terraces' ? (x, z) => !inSlab(x, z, 1.8) || Math.hypot(x - wp.POOL.x, z - wp.POOL.z) < wp.POOL.r + 0.5 || (x > wp.GAP.x0 - 1 && x < wp.GAP.x1 + 1 && z > wp.GAP.z0 - 1 && z < wp.GAP.z1 + 1) // the terraces' edges, the pool and the pit are not ground to dress
-    : w.water ? inWaterOf : () => false;
+    : w.water === 'hole' ? (x, z) => Math.hypot(x - wp.HOLE.cx, z - wp.HOLE.cz) < wp.HOLE.r
+    : w.water === 'waters' || w.water === 'inWater' ? inWaterOf : w.water ? wp[w.water] : () => false;
   // The Great Wall has no path function: its walks are the deck, the Gate's stair and the three tower stairs (bands, measured edge to edge).
   const band = (x, z, cx, bw, z0, z1) => Math.max(Math.abs(x - cx) - bw / 2, z0 - z, z - z1);
   const deckGap = (x, z) => Math.min(Math.abs(z - wp.DECK.z) - wp.DECK.w / 2, band(x, z, wp.GATE.x, wp.GATE.w, wp.GATE.zHead, wp.GATE.zFoot), ...wp.TOWER_XS.map((cx) => band(x, z, cx, wp.TOWER.stairW, wp.TOWER.zFoot, wp.TOWER.platZ1))); // a deck with stairs and towers
-  const pathGap = wp.pathGap ?? (wp.DECK ? deckGap : stairGap); // the terraces have no paths, only the four flights of stairs
+  // dunes: the slide's runs; savanna: the trail (a trail is about 2 m wide); canyon: anywhere off the walkable floor counts as "path" (refused)
+  const pathGap = wp.pathGap ?? (wp.DECK ? deckGap : wp.STAIRS && wp.SLABS ? stairGap // the Wall's walks; the terraces have no paths, only the four flights of stairs
+    : id === 'dunes' ? (await load('/src/world/dunesboardplan.js')).runDist
+    : id === 'savanna' ? (x, z) => wp.trailDistance(x, z) - 1.5 : (x, z) => (wp.canWalk(x, z) ? 99 : -1));
   const gy = (x, z) => area.ground?.y?.(x, z) ?? 0;
   const B = area.bounds;
   const stacks = PLAN.stacks ?? [];
@@ -93,7 +101,7 @@ try {
   const theirs = area.colliders.filter((c) => c.r != null && !isStack(c) && !mineOld.some((k) => k.x === c.x && k.z === c.z));
   const kept = old.filter((cl) => cl.y != null); // a cluster up on a roof stays where its plan put it
   const ni = process.argv.indexOf('--n');
-  const N = ni > 0 ? Number(process.argv[ni + 1]) : Math.max(8, Math.round(((w.was ?? old.length) * 2) / 3)) - kept.length; // `--n` sets the count by hand (a world whose area budget cannot hold the usual one) // `was`: the count before the first bake, so a re-bake does not cut again
+  const N = ni > 0 ? Number(process.argv[ni + 1]) : Math.max(w.min ?? 8, Math.round(((w.was ?? old.length) * 2) / 3)) - kept.length; // `--n` sets the count by hand (a world whose area budget cannot hold the usual one) // `was`: the count before the first bake, so a re-bake does not cut again
 
   // The things a cluster keeps its distance from, each [x, z, gap].
   const avoid = [

@@ -7,6 +7,7 @@ import { stubCanvasDocument } from './helpers/canvas.js';
 import { readSource } from './helpers/readsrc.js';
 import * as P from '../src/world/sunreedplan.js';
 import * as PP from '../src/world/pyramidsplan.js';
+import { PLAN as LIVELY } from '../src/world/lively/plans/sunreed.js';
 
 stubCanvasDocument();
 const { loadSunreedStages } = await import('../src/world/sunreedstages.js');
@@ -49,12 +50,12 @@ describe('Sunreed: the built place', () => {
     expect(area.name).toBe('Sunreed');
     expect(area.bounds).toEqual(P.SUNREED_BOUNDS);
     expect(area.spawn).toEqual(P.SUNREED_SPAWN);
-    expect(area.colliders).toEqual(P.pyramidsColliders());
+    expect(area.colliders.slice(0, P.pyramidsColliders().length)).toEqual(P.pyramidsColliders()); // the lively plan's small things follow
     expect(area.pois).toHaveLength(P.SUNREED_POIS.length);
     expect(area.evening).toBe(true);
-    expect(area.strayCap).toBe(0);
+    expect(area.strayCap).toBe(LIVELY.strayCap);
     expect(area.waters).toEqual([]);
-    expect(area.collectibles).toEqual([]);
+    expect(area.collectibles.length).toBe(LIVELY.finds.length); // only the lively plan's finds
     expect(area.duskLight.sunColor).toBeGreaterThan(0xf00000); // warm gold, not a night
   });
   it('draws the ground, the village and the monuments in a handful of meshes under a triangle ceiling', () => {
@@ -158,7 +159,7 @@ describe('Sunreed: the life (slice 2)', async () => {
     expect(life.group.children.length).toBe(9);
     const area = build(new THREE.Scene());
     expect(typeof area.life).toBe('function');
-    expect(area.strayCap).toBe(0);
+    expect(area.strayCap).toBe(LIVELY.strayCap);
     expect(readSource('src/world/sunreedstageb.js')).toMatch(/life: .*createSunreedLife/);
     life.dispose();
   });
@@ -591,7 +592,7 @@ describe('Sunreed: beauty pass, the far view and the air', async () => {
     let lights = 0;
     scene.traverse((o) => { if (/** @type {THREE.Light} */ (o).isLight) lights++; });
     expect(lights).toBe(0);
-    expect(build(new THREE.Scene()).colliders.length).toBe(PP.pyramidsColliders().length);
+    expect(build(new THREE.Scene()).colliders.length).toBeGreaterThanOrEqual(PP.pyramidsColliders().length) // the lively plan adds its small things after;
     expect(readSource('src/world/sunreedfar.js')).not.toMatch(/Math\.random|Date\.now|performance\.now|colliders/);
     far.dispose();
   });
@@ -1119,14 +1120,14 @@ describe('Sunreed: the landmark and the walls (a beauty pass: courses of stone, 
     const b = makeSunreedBuilt();
     expect(b.stats.triangles - gone).toBeLessThanOrEqual(1500);
     expect(b.stats.draws).toBeLessThanOrEqual(2);
-    expect(meshes).toBeLessThanOrEqual(7); // the plain pieces stay inside the meshes they were in: no new mesh in the area's own scene
+    expect(meshes).toBeLessThanOrEqual(8); // 7 and the lively plan's one mesh of small things; the plain pieces stay inside the meshes they were in: no new mesh in the area's own scene
     b.dispose();
   });
   it('keeps clear of every path and every collider: nothing walkable is raised, no collider is added, the wall stays low', async () => {
     const { makeSunreedBuilt } = await import('../src/world/sunreedbuilt.js');
     const b = makeSunreedBuilt();
     const area = build(new THREE.Scene());
-    expect(area.colliders).toEqual(PP.pyramidsColliders());
+    expect(area.colliders.slice(0, PP.pyramidsColliders().length)).toEqual(PP.pyramidsColliders());
     let wallTop = 0;
     b.object.traverse((o) => {
       const m = /** @type {THREE.Mesh} */ (o);
