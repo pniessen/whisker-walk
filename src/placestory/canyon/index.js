@@ -181,7 +181,7 @@ export function start(host) {
       bub.show(icon);
       bub.group.position.set(k.x, gy(k) + 1.0 + (reduced ? 0 : 0.06 * Math.sin(clock * 2.2)), k.z);
       const near = goals().reduce((/** @type {Pt | null} */ a, g) => (!a || dist(p, g) < dist(p, a) ? g : a), null); // (play-fix 17: the light over the nearest place wanted)
-      placeColumn(column, near, near ? gy(near) : 0, p, beat === BEAT.ECHO ? 7 : 5);
+      placeColumn(column, host.marks ? null : near, near ? gy(near) : 0, p, beat === BEAT.ECHO ? 7 : 5); // (with the cue marks here, their light stands on the thing: goalmark.js)
     },
     prompt: (/** @type {Pt} */ p) => { lastAct = act(p); return lastAct?.text ?? null; },
     interact() { lastAct?.run(); lastAct = null; },

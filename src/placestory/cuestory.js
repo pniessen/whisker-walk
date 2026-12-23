@@ -12,7 +12,7 @@
 //     cueText the step's words (action, thing, where), kept on screen while the step is open: every step has them (test/storycuetext.contract.test.js)
 //     via     { x, z } or [{ x, z }, ...]: way-points on the way to the goal ("over the red bridge"). The pin, the rings and the Pillar go to the first
 //             one not yet reached (she comes within 3 m), then the next, then the goal. A world adds one beside its goal: `goal: at(G), via: at(BRIDGE)`.
-// With no caller the Call rings stand on the goal (or the way-point), so every open step marks its place; the Pillar never fades out near it.
+// The Call rings stand on the thing itself (the goal, else the nearest take, else the caller) under a tall light, so every open step marks its place.
 //   A point may carry `level` (the world height it stands at: a roof, a floor above) and a thing to take `id` (a moving one keeps its Twinkle).
 // A story kept in a world area (not placestory/list.js) hooks up through areacues.js.
 import { openStep } from '../cueladder.js';
@@ -27,6 +27,8 @@ import { createGlimpseLive } from '../jobs/glimpselive.js';
 import { GLANCE_HOLD } from '../jobs/glimpse.js';
 import { cardsNow } from './cards.js';
 import { createCueRoute, cueRouteOn } from '../cueroute.js';
+import { goalBeacon } from './goalmark.js';
+import { edgePointer } from '../edgepointer.js';
 
 /** @typedef {{ x: number, z: number, level?: number, id?: string, up?: number }} Pt */
 /** @typedef {{ key: string, goal?: Pt | null, caller?: Pt | null, take?: readonly Pt[] | null, n?: number, line?: (() => void) | null, beat?: boolean, paused?: boolean, cueText?: string | null, via?: Pt | readonly Pt[] | null }} Cue */
@@ -45,6 +47,7 @@ const viaCount = (/** @type {Cue['via']} */ v) => (!v ? 0 : 'x' in v ? 1 : v.len
 const viaAt = (/** @type {Pt | readonly Pt[]} */ v, /** @type {number} */ i) => ('x' in v ? v : v[i]);
 
 /** @type {readonly Pt[]} */ const NONE = [];
+const nearestOf = (/** @type {readonly Pt[] | null | undefined} */ list, /** @type {Pt} */ cat) => { let b = /** @type {Pt | null} */ (null), bd = Infinity; for (const p of list ?? NONE) { const d = Math.hypot(p.x - cat.x, p.z - cat.z); if (d < bd) { bd = d; b = p; } } return b; };
 
 /** @param {StoryHost} host */
 export function createStoryCues(host) {
@@ -55,17 +58,21 @@ export function createStoryCues(host) {
   const at = (/** @type {Pt} */ p) => ({ x: p.x, z: p.z, level: p.level }); // a copy: a story's point may be a live thing
   const reduced = stillMotion(host.reducedMotion); // (the marks and the camera beat)
   let age = 0, now = 0, broken = false;
-  /** @type {{ key: string, n: number, goal: Pt | null, setAt: Pt | null, caller: Pt | null, line: (() => void) | null, h: ReturnType<typeof openStep>, col: ReturnType<typeof pillar> | null, trail: ReturnType<typeof pawTrail> | null, trailLeft: number, beatIn: number, via: number, way: Pt | null, shown?: Pt | null } | null} */
+  /** @type {{ key: string, n: number, goal: Pt | null, setAt: Pt | null, caller: Pt | null, line: (() => void) | null, h: ReturnType<typeof openStep>, col: ReturnType<typeof pillar> | null, trail: ReturnType<typeof pawTrail> | null, trailLeft: number, beatIn: number, via: number, way: Pt | null, shown?: Pt | null, thing?: Pt | null } | null} */
   let cur = null;
   const ringAt = { x: 0, y: 0, z: 0 }; // (reused each frame: the rings copy it at once)
-  // the one who wants her; with no one, the spot the step wants (the way-point first): every open step is marked in the world
+  // THE MARK AT THE THING (story-findable, 2026-12-23): the rings stand on the thing the step wants (the goal, else the nearest thing to take, else the
+  // one who wants her), with the tall light over it (goalmark.js) and, only while it is off screen, one quiet pointer at the screen's edge (edgepointer.js)
   const callerAt = () => {
-    const p = cur?.caller ?? cur?.way ?? cur?.goal;
+    const p = cur?.way ?? cur?.thing ?? cur?.caller;
     if (!p || near(p, host.cat.position, p === cur?.caller ? 3.5 : 1.5)) return null;
     ringAt.x = p.x; ringAt.y = gy(p); ringAt.z = p.z; return ringAt;
   };
   const rings = callRings(callerAt, { reduced, job: true, max: 4.5, tag: { cls: 0 } });
   scene.add(rings.obj);
+  const beacon = goalBeacon(/** @type {never} */ (scene)); scene.add(beacon.obj);
+  /** @type {ReturnType<typeof edgePointer> | null} */ let pointer = null;
+  const thingAt = { x: 0, y: 0, z: 0 }; // (reused: where the pointer points)
   let cueCard = /** @type {HTMLElement | null} */ (null);
   let cueMarker = /** @type {HTMLElement | null} */ (null);
   let cueShown = ''; // the words on screen now: a step's words stay up until the step is over, whatever the camera does (play-test 2026-12-22)
@@ -115,6 +122,7 @@ export function createStoryCues(host) {
     if (!cur) return;
     cur.h.close();
     cur.col?.dispose();
+    beacon.hide(); pointer?.hide();
     dropTrail();
     closeCueCard();
     cur = null;
@@ -130,7 +138,7 @@ export function createStoryCues(host) {
   function breakMarks(/** @type {string} */ what, /** @type {unknown} */ err) {
     broken = true;
     try { stopBeat(); closeStep(); syncStars(NONE, null); } catch { /* going anyway: the marks are off */ }
-    rings.obj.visible = false;
+    rings.obj.visible = false; beacon.hide(); pointer?.dispose();
     console.warn(what, err);
   }
   function showCueCard(/** @type {string} */ text) {
@@ -266,6 +274,7 @@ export function createStoryCues(host) {
     me.caller = c.caller ?? null; me.line = c.line ?? me.line; me.goal = c.goal ?? null;
     const way = nextWay(c, me.via, cat), passed = way.i !== me.via;
     me.via = way.i; me.way = way.at;
+    me.thing = me.way ?? me.goal ?? nearestOf(c.take, cat) ?? me.caller; // (a moving goal, the jay: its mark moves with it)
     const goalAt = me.way ?? me.goal ?? me.caller ?? c.take?.[0];
     routeGoal = !me.way && goalAt ? goalAt : null; // (a hand-written way-point stays in force: no way round while one leads)
     const aim = routeGoal ? routed(routeGoal, cat) : goalAt;
@@ -287,9 +296,21 @@ export function createStoryCues(host) {
       me.beatIn -= dt;
       if (me.beatIn <= 0 && aim && !beat && c.beat !== false) startBeat(goalAt ?? aim, cat, c.cueText ?? null); // (the camera beat looks at the goal itself)
     }
+    markThing(me, cat, cardUp || jobOpen || !!beat);
     syncStars(c.take ?? NONE, cat);
     for (let i = 0; i < stars.length; i++) stars[i].t.update(dt, cat);
     rings.update(dt);
+  }
+  // the tall light on the thing (none while the gold Pillar stands: one tall mark), and the edge pointer while it is off screen (none in a split
+  // screen: each half draws its own, coop/splithud.js; none under a card, a job or the camera beat)
+  function markThing(/** @type {NonNullable<typeof cur>} */ me, /** @type {Pt} */ cat, /** @type {boolean} */ hush) {
+    const t = me.thing;
+    beacon.place(t && !me.col ? t : null, t ? gy(t) : 0, cat);
+    const doc = globalThis.document;
+    if (!t || hush || !doc || doc.documentElement?.classList?.contains?.('coop-split')) { pointer?.hide(); return; }
+    if (!pointer) { const hud = doc.getElementById?.('hud'); if (!hud) return; pointer = edgePointer(hud); }
+    thingAt.x = t.x; thingAt.z = t.z; thingAt.y = gy(t) + 1;
+    pointer.update(/** @type {never} */ (walk.camera), cat, thingAt);
   }
 
   return {
@@ -309,7 +330,7 @@ export function createStoryCues(host) {
     get open() { return cur?.key ?? null; },
     dispose() {
       closeStep(); syncStars(NONE, null); stopBeat(); closeCueCard();
-      rings.dispose();
+      rings.dispose(); beacon.dispose(); pointer?.dispose();
       if (route && ses2.cueRoute) ses2.cueRoute = null;
     },
   };
