@@ -7,6 +7,9 @@ import { stubCanvasDocument } from './helpers/canvas.js';
 import { readSource } from './helpers/readsrc.js';
 import * as P from '../src/world/bonebrookplan.js';
 import * as H from '../src/world/bonebrookherd.js';
+import { PLAN as LIVELY } from '../src/world/lively/plans/bonebrook.js';
+import { stackPerch, clusterColliders, LIVELY_GOALS } from '../src/world/lively/plan.js';
+const WITH_PLAN = () => [...P.bonebrookColliders(), ...LIVELY.stacks.map((k) => stackPerch(k).collider), ...clusterColliders(LIVELY)]; // the place's colliders, then the lively plan's stacks and solid pieces
 
 stubCanvasDocument();
 const { loadBonebrookStages } = await import('../src/world/bonebrookstages.js');
@@ -90,7 +93,7 @@ describe('Bonebrook Valley: the built place', () => {
     expect(area.name).toBe('Bonebrook Valley');
     expect(area.bounds).toEqual(P.BONEBROOK_BOUNDS);
     expect(area.spawn).toEqual(P.BONEBROOK_SPAWN);
-    expect(area.colliders).toEqual(P.bonebrookColliders());
+    expect(area.colliders).toEqual(WITH_PLAN());
     expect(area.pois).toHaveLength(6);
     expect(area.waters).toEqual([]); // the brook is shallow: no swimming
   });
@@ -108,7 +111,8 @@ describe('Bonebrook Valley: the built place', () => {
     expect(() => { life.update(0.016, 0); life.dispose(); }).not.toThrow();
   });
   it('offers only errands that can be finished here', () => {
-    expect(GOAL_POOL.filter((g) => goalFits(g, area)).map((g) => g.type).sort()).toEqual(['critter', 'friend', 'photo', 'treasure']);
+    expect(GOAL_POOL.filter((g) => goalFits(g, area)).map((g) => g.type).sort()).toEqual([...LIVELY_GOALS].filter((t) => GOAL_POOL.some((g) => g.type === t && goalFits(g, area))).sort());
+    expect(GOAL_POOL.filter((g) => goalFits(g, area)).map((g) => g.type)).toEqual(expect.arrayContaining(['critter', 'friend', 'photo', 'treasure']));
     for (const r of [0, 0.3, 0.6, 0.99]) expect(createGoals(() => r, area).goals).toHaveLength(3);
   });
 });
@@ -208,8 +212,8 @@ describe('Bonebrook Valley: the life (slice 2)', () => {
     life.update(0.016, 0, { x: 0, z: 25 });
     expect(() => { life.dispose(); life.dispose(); }).not.toThrow();
     expect(scene.children.length).toBe(before);
-    expect(a.colliders).toEqual(P.bonebrookColliders());
-    expect(a.collectibles).toEqual([]);
+    expect(a.colliders).toEqual(WITH_PLAN());
+    expect(a.collectibles.map((/** @type {{ id: string }} */ c) => c.id)).toEqual(LIVELY.finds.map((f) => f.id)); // (the lively plan's finds are the only ones)
   });
 });
 
@@ -792,7 +796,7 @@ describe('Bonebrook Valley beauty pass: rock and bark (bonebrookrock.js)', () =>
     expect(tris(low)).toBeLessThanOrEqual(tris(full) * 0.55);
     expect(tris(low)).toBeGreaterThan(tris(full) * 0.3);
     expect(lite.children).toHaveLength(0);
-    const colliders = JSON.stringify(P.bonebrookColliders());
+    const colliders = JSON.stringify(WITH_PLAN());
     const scene = new THREE.Scene(), area = build(scene);
     expect(JSON.stringify(area.colliders)).toBe(colliders);
     const before = scene.children.length, life = area.life({ reducedMotion: false });

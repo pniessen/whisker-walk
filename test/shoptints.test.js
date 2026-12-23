@@ -33,10 +33,15 @@ beforeEach(() => { store = memoryStorage(); useTintStore(store); });
 afterAll(() => { useTintStore(null); setTintsForced(null); registerShopKit(null); });
 
 describe('the colours: the switch and the store', () => {
-  it('is off unless asked for, and ?tints=0 / ?tints=1 are honoured', () => {
-    expect(TINTS_DEFAULT_ON).toBe(false);
+  it('is on unless ?tints=0, and the address is honoured', () => {
+    expect(TINTS_DEFAULT_ON).toBe(true);
     setTintsForced(null);
-    expect(tintsOn()).toBe(false);
+    expect(tintsOn()).toBe(true);
+    const was = globalThis.location;
+    try {
+      globalThis.location = { search: '?tints=0' };
+      expect(tintsOn()).toBe(false);
+    } finally { globalThis.location = was; }
     setTintsForced(true); expect(tintsOn()).toBe(true);
     setTintsForced(false); expect(tintsOn()).toBe(false);
     setTintsForced(null);
