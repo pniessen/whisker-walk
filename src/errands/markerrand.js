@@ -87,7 +87,7 @@ export function createMarkErrand(
     cue: () => (state === 'idle' ? (parts.startTake && cuesOn() ? { to: spot, take: blocked() ? undefined : { x: spot.x, y: ground.y(spot.x, spot.z), z: spot.z } } : { to: spot }) : state === 'running' ? parts.cue?.() ?? {} : {}),
     abandon() { if (state === 'running') reset(); },
     update(/** @type {number} */ dt) {
-      if (mark.visible) { clock += dt; mark.userData.pulse?.(ctx.reducedMotion ? 0 : clock); }
+      if (mark.visible) { clock += dt; mark.userData.pulse?.(ctx.reducedMotion ? 0 : clock); mark.userData.face?.(cat.position); }
       if (state === 'idle') {
         const d = flat(cat.position, spot);
         if (d > REARM_R) answer.away();

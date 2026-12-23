@@ -50,6 +50,12 @@ describe('the marks', () => {
   it('each stands up over grass', () => {
     for (const make of [chalkMark, pawMark, scentMark]) expect(new THREE.Box3().setFromObject(make()).max.y, make.name).toBeGreaterThan(0.9);
   });
+  it('turns its upright thing to the cat, so it is never seen edge-on', () => {
+    const mark = chalkMark();
+    mark.rotation.y = 0.4;
+    mark.userData.face({ x: 9, z: 0 });
+    expect(mark.getObjectByName('errand:mark:hoop').rotation.y).toBeCloseTo(Math.PI / 2 - 0.4);
+  });
   it('breathes, and is held still with reduced motion', () => {
     const mark = chalkMark();
     const glow = () => mark.children.filter((c) => c.userData.glow).map((c) => c.material.opacity);

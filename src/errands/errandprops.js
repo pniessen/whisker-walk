@@ -1,6 +1,6 @@
 // What Hop course, Sniff out, Stalk and Brave it put in the world: the start marks, the trail's prints, the hidden thing, the glint or floating thing she
 // is brave enough to reach, and the dark that closes in. A lazy file (the errands chunk). Each returns an Object3D for the scene; none casts a shadow.
-import { BoxGeometry, CircleGeometry, ConeGeometry, Group, Mesh, MeshBasicMaterial, OctahedronGeometry, PlaneGeometry, RingGeometry, ShaderMaterial, SphereGeometry, TorusGeometry } from 'three';
+import { BoxGeometry, CircleGeometry, ConeGeometry, Group, Mesh, MeshBasicMaterial, OctahedronGeometry, PlaneGeometry, ShaderMaterial, SphereGeometry, TorusGeometry } from 'three';
 import { litMaterial } from '../render/materials.js';
 import { cuesOn } from '../cues.js';
 import { pawDecal } from '../cuemarks.js';

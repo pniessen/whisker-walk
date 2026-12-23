@@ -78,7 +78,7 @@ function drape(/** @type {Group} */ g, /** @type {(x: number, z: number) => numb
   }
 }
 
-/** The group every mark is: its flat layers, its upright thing, and its two hooks. */
+/** The group every mark is: its flat layers, its upright thing (turned to the cat, so it is never seen edge-on), and its two hooks. */
 function mark(/** @type {string} */ name, /** @type {Mesh[]} */ layers, /** @type {import('three').Object3D} */ upright, /** @type {(t: number) => void} */ move) {
   const g = new Group();
   g.name = name;
@@ -91,6 +91,7 @@ function mark(/** @type {string} */ name, /** @type {Mesh[]} */ layers, /** @typ
     for (const m of glow) m.opacity = 0.86 + 0.14 * k;
     move(t);
   };
+  g.userData.face = (/** @type {{ x: number, z: number }} */ at) => { upright.rotation.y = Math.atan2(at.x - g.position.x, at.z - g.position.z) - g.rotation.y; };
   return g;
 }
 const glowing = (/** @type {Mesh} */ m) => { m.userData.glow = true; return m; };
@@ -124,7 +125,7 @@ export function chalkMark() {
   return mark('errand:mark:hop', [flat(edge, EDGE, 0.75, 1), glowing(flat(warm, CHALK_WARM, 1, 2)), glowing(flat(white, CHALK, 1, 3))], hoop, () => {});
 }
 
-/** Brave it's start: a wide paw ring, and a paw on a stick that turns slowly. */
+/** Brave it's start: a wide paw ring, and a paw on a stick that bobs. */
 export function pawMark() {
   const edge = /** @type {Tris} */ ([]), white = /** @type {Tris} */ ([]), warm = /** @type {Tris} */ ([]);
   ring(0, 0, 0.8, 1.06, edge);
@@ -140,7 +141,7 @@ export function pawMark() {
   const toe = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ r, /** @type {number} */ colour) => { const m = solid(ball.clone(), colour, x, y, 0); m.scale.set(r, r, r * 0.65); return m; };
   post.add(solid(new CylinderGeometry(0.03, 0.03, 0.6, 6), 0x6a4a30, 0, 0.3, 0), toe(0, 0.72, 0.19, PAW), toe(-0.22, 0.93, 0.085, CHALK), toe(-0.08, 1.02, 0.085, CHALK), toe(0.08, 1.02, 0.085, CHALK), toe(0.22, 0.93, 0.085, CHALK));
   ball.dispose();
-  return mark('errand:mark:brave', [flat(edge, EDGE, 0.75, 1), glowing(flat(warm, PAW, 1, 2)), glowing(flat(white, CHALK, 1, 3))], post, (t) => { post.rotation.y = t * 0.6; });
+  return mark('errand:mark:brave', [flat(edge, EDGE, 0.75, 1), glowing(flat(warm, PAW, 1, 2)), glowing(flat(white, CHALK, 1, 3))], post, (t) => { post.position.y = t ? Math.max(0, Math.sin((t / PULSE_S) * Math.PI * 2)) * 0.06 : 0; });
 }
 
 /** A scent to follow: two wide rings on the ground and puffs rising over them. */
