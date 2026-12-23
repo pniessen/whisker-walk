@@ -6,7 +6,7 @@
 // (the kit's wind), reduced motion holds the kit's one still frame. LOW draws about half the tufts, LITE none.
 // =============================================================================
 import { Group } from 'three';
-import { makeMeadow, meadowPlacements } from './natureplant.js';
+import { makeMeadow, meadowPlacements } from './natureplantmeadow.js';
 import { greeceY } from './silverleafheight.js';
 import { isPaved } from './silverleafgroundtex.js';
 import { clearAt } from './silverleafflowers.js';

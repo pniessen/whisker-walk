@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { litMaterial } from '../render/materials.js';
-import { makeShrub, makeTreeCrown } from './natureplant.js';
+import { makeShrub, makeTreeCrown } from './natureplantwoody.js';
 import * as P from './canyonplan.js';
 
 /** The plan, as data. Trees: the trunk stands half a metre past the floor edge, on the wall side. The oleanders are the plan's own four (canyonplan's oleanders()), drawn at `shrubScale` of their size. */

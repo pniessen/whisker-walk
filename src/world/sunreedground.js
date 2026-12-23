@@ -4,7 +4,8 @@
 // fields a fresher green and the two paths trodden calm (the paths are painted here, so the old flat path strips are gone). Then one merged mesh of half-sunk sandstone, pebbles and dry tufts in the life.
 // The paint is made at build (no tier is known yet, so HIGH); the life sets the tier (LOW: one grain sample; LITE: the colours only, no dressing).
 import * as P from './sunreedplan.js';
-import { makePaintedGround, makeGroundDressing, dressingPlacements } from './natureground.js';
+import { makePaintedGround } from './naturegroundmat.js';
+import { makeGroundDressing, dressingPlacements } from './naturegrounddress.js';
 
 /** @typedef {import('./naturegroundpaint.js').Zone} Zone */
 const rectGap = (/** @type {{ minX: number, maxX: number, minZ: number, maxZ: number }} */ r, /** @type {number} */ x, /** @type {number} */ z) => Math.hypot(Math.max(r.minX - x, 0, x - r.maxX), Math.max(r.minZ - z, 0, z - r.maxZ));

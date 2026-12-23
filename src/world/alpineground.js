@@ -4,7 +4,8 @@
 // the chalets' feet and the paths' worn, dry verges. Then one merged mesh of tufts, half-sunk stones and pebbles (thicker at the path edges, the wall foot and the tree feet) in the life.
 // The paint is made at build (no tier is known yet, so HIGH); the life sets the tier (LOW: one grain sample; LITE: the colours only, no dressing).
 import * as P from './alpineplan.js';
-import { makePaintedGround, makeGroundDressing, dressingPlacements } from './natureground.js';
+import { makePaintedGround } from './naturegroundmat.js';
+import { makeGroundDressing, dressingPlacements } from './naturegrounddress.js';
 import { LIGHT_ZONES, treeShadeZone } from './alpinelight.js';
 
 /** @typedef {import('./naturegroundpaint.js').Zone} Zone */

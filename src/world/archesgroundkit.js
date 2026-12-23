@@ -4,7 +4,8 @@
 // Then a sprinkle of half-sunk sandstone stones, pebbles and a few dry bunch-grass tufts (galleta, ricegrass) in the life. No light, no collider, no see-through layer, nothing moves (reduced motion is the same picture).
 // Made at build (HIGH: no tier is known yet); the life sets the tier (LOW: less grain and half the dressing; LITE: the colours only, no dressing).
 import * as P from './archesplan.js';
-import { makePaintedGround, makeGroundDressing, dressingPlacements } from './natureground.js';
+import { makePaintedGround } from './naturegroundmat.js';
+import { makeGroundDressing, dressingPlacements } from './naturegrounddress.js';
 
 /** @typedef {import('./naturegroundpaint.js').Zone} Zone */
 const B = P.ARCHES_BOUNDS, H = 60; // the drawn plane is 120 m square
