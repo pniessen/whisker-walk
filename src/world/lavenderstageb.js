@@ -1,6 +1,8 @@
 // Lavender Valley, stage b (the drawn pieces): fills ST.b when it loads (lavenderstages.js). The plan's numbers are lavenderplan.js (lavendervalleyplan.js); the terraces, risers, ramps, bed, bridge, paths
 // and rows are lavenderland.js; the farmhouse, barn, hive, bench, trees and village are lavenderparts.js.
 import { ST } from './lavenderstages.js';
+import { livelyStage } from './lively/plan.js';
+import { PLAN as LIVELY } from './lively/plans/lavender.js';
 import { createKit } from './hollowkit.js';
 import * as K from './lavenderland.js';
 import * as S from './lavenderparts.js';
@@ -15,6 +17,7 @@ import { paintLavenderGround, withLavenderGround } from './lavenderground.js';
 const BUCKET = /** @type {Record<string, string>} */ ({ top: 'earthflat', ramp: 'earthflat', bed: 'earthflat', path: 'earthflat', stone: 'earth', bloom: 'rows', leaf: 'rows' });
 
 ST.b = Object.freeze({
+  lively: livelyStage(LIVELY),
   draw(/** @type {import('three').Scene} */ scene, /** @type {{ quality?: unknown, reducedMotion?: boolean } | undefined} */ water) {
     const M = K.lavenderMaterials();
     const lawn = /** @type {import('three').Mesh | undefined} */ (scene.children.find((c) => /** @type {import('three').Mesh} */ (c).isMesh && c.userData.ground)); // the outer lawn (lavender.js), painted with the terraces

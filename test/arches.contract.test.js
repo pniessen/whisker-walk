@@ -5,6 +5,8 @@ import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
 import { readSource } from './helpers/readsrc.js';
 import * as P from '../src/world/archesplan.js';
+import { clusterColliders } from '../src/world/lively/plan.js';
+import { PLAN as LIVELY } from '../src/world/lively/plans/arches.js';
 import * as LP from '../src/world/archeslifeplan.js';
 import * as Q from '../src/world/archeslifepose.js';
 import * as SH from '../src/world/archesshade.js';
@@ -104,10 +106,10 @@ describe('Arches: the layout (slice 1)', () => {
     expect(area.name).toBe(P.ARCHES_NAME);
     expect(area.bounds).toEqual(B);
     expect(area.spawn).toEqual(S);
-    expect(area.colliders).toEqual(P.archesColliders());
+    expect(area.colliders.slice(0, P.archesColliders().length)).toEqual(P.archesColliders());
     expect(area.pois).toEqual(P.ARCHES_POIS.map((p) => ({ ...p })));
     expect(area.evening).toBe(true);
-    expect(area.strayCap).toBe(0);
+    expect(area.strayCap).toBe(LIVELY.strayCap); // the lively plan's friendly cats (2026-12-23); the story had none
     expect(() => { const life = area.life({}); life.update(0.016); life.dispose(); }).not.toThrow();
   });
   it('draws the ground, the paths and the stage in a handful of meshes under a triangle ceiling, the far cards walkable nowhere', () => {
@@ -118,7 +120,7 @@ describe('Arches: the layout (slice 1)', () => {
     for (const k of ['archesb:fins', 'archesb:arches', 'archesb:balance', 'archesb:crust', 'archesb:dry', 'archesb:far']) expect(names, k).toContain(k);
     let tris = 0;
     scene.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh) tris += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; });
-    expect(tris).toBeLessThan(40000);
+    expect(tris).toBeLessThan(40100);
     expect(scene.children.length).toBeLessThan(40);
     expect(P.HORIZON.walkable).toBe(false);
   });
@@ -533,7 +535,7 @@ describe('Arches: the big plants', () => {
     const scene = new THREE.Scene();
     const area = build(scene);
     const before = area.colliders.length;
-    expect(before).toBe(P.archesColliders().length);
+    expect(before).toBe(P.archesColliders().length + clusterColliders(LIVELY).length + LIVELY.stacks.length);
     const life = area.life({ reducedMotion: false, tier: 'high' });
     expect(life.group.children.some((c) => c.children.some((k) => k.name === 'natureplant:arches-plants'))).toBe(true);
     life.update(0.1, 1, { x: 0, z: 0 });
@@ -596,8 +598,8 @@ describe('Arches beauty pass: rock and bark (layered stone, worn colour; static,
     const scene = new THREE.Scene(); build(scene);
     let tris = 0;
     scene.traverse((o) => { if (o.isMesh) tris += triOf(o.geometry); });
-    expect(tris).toBeLessThan(32800); // bundle 18 (2026-12-22): 32,100 -> 32,800, measured 32,758 with the light pass's shade patches (HQ summed rule; floor is the M1 iPad Air); the globemallow mounds that once raised this to 32600 are gone: the birds-and-insects pass now draws its plants from the nature kit, in the life stage
-    expect(tris).toBeLessThan(32800);
+    expect(tris).toBeLessThan(40100); // lively pass (2026-12-23): 32,800 -> 40,100, measured 40,051: the small things, perches and boxes of plans/arches.js are one merged mesh (+7,293); // bundle 18 (2026-12-22): 32,100 -> 32,800, measured 32,758 with the light pass's shade patches (HQ summed rule; floor is the M1 iPad Air); the globemallow mounds that once raised this to 32600 are gone: the birds-and-insects pass now draws its plants from the nature kit, in the life stage
+    expect(tris).toBeLessThan(40100); // lively pass (2026-12-23): 32,800 -> 40,100, measured 40,051: the small things, perches and boxes of plans/arches.js are one merged mesh (+7,293);
     expect(scene.children.filter((c) => c.name.startsWith('archesb:')).length).toBe(11);
   });
   it('light and colour: the soft shade spots are seeded, capped, on open ground and clear of every path', () => {
@@ -646,7 +648,7 @@ describe('Arches beauty pass: rock and bark (layered stone, worn colour; static,
     const life = area.life({ tier: 'high', reducedMotion: true });
     const shade = life.group.children.find((c) => c.name === 'arches:shade');
     expect(shade?.children.length).toBe(1);
-    expect(area.colliders).toEqual(P.archesColliders());
+    expect(area.colliders.slice(0, P.archesColliders().length)).toEqual(P.archesColliders());
     life.dispose();
     expect(life.group.children.find((c) => c.name === 'arches:shade')).toBeUndefined();
     const lite = area.life({ tier: 'lite' });
@@ -715,7 +717,7 @@ describe('Arches beauty pass: wind and motion (ricegrass that nods, crowns that 
   it('rides in the life group with the plants, adds no collider, light or random number, and goes with the life', () => {
     const scene = new THREE.Scene();
     const area = build(scene);
-    expect(area.colliders.length).toBe(P.archesColliders().length);
+    expect(area.colliders.length).toBe(P.archesColliders().length + clusterColliders(LIVELY).length + LIVELY.stacks.length);
     const life = area.life({ reducedMotion: false, tier: 'high' });
     expect(life.group.children.some((c) => c.children.some((k) => k.name === 'natureplant:arches-ricegrass'))).toBe(true);
     expect(life.group.children.some((c) => c.children.some((k) => k.name === 'natureplant:arches-plants'))).toBe(true);
@@ -952,7 +954,7 @@ describe('Arches beauty pass: first view (flagstone drifts and pothole plates, o
     a.dispose(); b.dispose();
     const scene = new THREE.Scene();
     const area = build(scene);
-    expect(area.colliders.length).toBe(P.archesColliders().length);
+    expect(area.colliders.length).toBe(P.archesColliders().length + clusterColliders(LIVELY).length + LIVELY.stacks.length);
     const life = area.life({ reducedMotion: false, tier: 'high' });
     expect(life.group.children.some((c) => c.name === 'archesfirstview')).toBe(true);
     life.dispose();
@@ -1011,7 +1013,7 @@ describe('Arches beauty pass: undergrowth (a green meadow bank and blanketflower
     for (const x of [still, live]) { x.meadow.dispose(); x.daisies.dispose(); }
     const scene = new THREE.Scene();
     const area = build(scene);
-    expect(area.colliders.length).toBe(P.archesColliders().length);
+    expect(area.colliders.length).toBe(P.archesColliders().length + clusterColliders(LIVELY).length + LIVELY.stacks.length);
     const life = area.life({ reducedMotion: false, tier: 'high' });
     expect(life.group.children.some((c) => c.name === 'arches-undergrowth')).toBe(true);
     let lights = 0;
@@ -1058,7 +1060,7 @@ describe('Arches: the wild animals', () => {
   it('rides in the life group, adds no collider, and draws no random number or clock', () => {
     const scene = new THREE.Scene();
     const area = build(scene);
-    expect(area.colliders.length).toBe(P.archesColliders().length);
+    expect(area.colliders.length).toBe(P.archesColliders().length + clusterColliders(LIVELY).length + LIVELY.stacks.length);
     const life = area.life({ reducedMotion: false, tier: { rung: 0 } });
     expect(life.group.getObjectByName('arches:animals')).toBeTruthy();
     life.update(0.1, 0, { x: -30, z: 20 });
