@@ -60,6 +60,18 @@ const WORLDS = {
     },
     water: async () => (await import('../src/world/tumblefordplan.js')).inWater,
   },
+  himalayantrail: {
+    build: async () => {
+      const { loadHimalayantrailStages } = await import('../src/world/himalayantrailstages.js');
+      await loadHimalayantrailStages();
+      const { build } = await import('../src/world/himalayantrail.js');
+      return build(new THREE.Scene());
+    },
+    water: async () => { // the trail crosses the stream on a plank, so the path is not water for walking
+      const P = await import('../src/world/himalayantrailplan.js');
+      return (x, z) => P.inWater(x, z) && !P.onPath(x, z);
+    },
+  },
 };
 
 const files = readdirSync(new URL('../src/world/lively/plans/', import.meta.url)).filter((f) => f.endsWith('.js'));

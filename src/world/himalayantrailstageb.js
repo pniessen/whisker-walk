@@ -9,6 +9,8 @@ import * as P from './himalayantrailplan.js';
 import * as K from './hollowkit.js';
 import { hash01 } from './hashmath.js';
 import { createHimalayantrailLife } from './himalayantraillife.js';
+import { livelyStage } from './lively/plan.js';
+import { PLAN as LIVELY } from './lively/plans/himalayantrail.js';
 import { rockSlab, rockDrum } from './himalayantrailrock.js';
 import { massif } from './himalayantrailmassif.js';
 import { drawBrook, brookColliders } from './himalayantrailbrook.js';
@@ -211,4 +213,4 @@ function draw(/** @type {THREE.Scene} */ scene, /** @type {THREE.Mesh | undefine
   bakeLight(meshes, floor ?? null); // warm on the sunlit heights, cool low in the gorge (himalayantraillight.js)
 }
 
-ST.b = Object.freeze({ draw, colliders: () => [...P.propColliders(), ...greenColliders(), ...dressColliders(), ...brookColliders()], life: (/** @type {Parameters<typeof createHimalayantrailLife>[0] & { tier?: { name?: string, bare?: boolean, rung?: number } | null }} */ ctx) => withTrailLight(withTrailGreen(withTrailGround(createHimalayantrailLife(ctx), ctx), ctx), ctx) });
+ST.b = Object.freeze({ lively: livelyStage(LIVELY), draw, colliders: () => [...P.propColliders(), ...greenColliders(), ...dressColliders(), ...brookColliders()], life: (/** @type {Parameters<typeof createHimalayantrailLife>[0] & { tier?: { name?: string, bare?: boolean, rung?: number } | null }} */ ctx) => withTrailLight(withTrailGreen(withTrailGround(createHimalayantrailLife(ctx), ctx), ctx), ctx) });
