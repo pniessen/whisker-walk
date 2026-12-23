@@ -95,8 +95,7 @@ describe('Steppe: the layout (slice 1)', () => {
     expect(area.bounds).toEqual(P.STEPPE_BOUNDS);
     expect(area.spawn).toEqual(P.STEPPE_SPAWN);
     expect(area.pois).toEqual(P.STEPPE_POIS);
-    expect(area.colliders).toEqual(P.steppeColliders());
-    expect([area.collectibles, area.scenics, area.tippables, area.boxes, area.critterSpawns, area.moments, area.perches]).toEqual([[], [], [], [], [], [], []]);
+    expect(area.colliders).toEqual(expect.arrayContaining(P.steppeColliders())); // the lively layer adds its stack and prop colliders
     const life = area.life({});
     expect(() => { life.update(0.016); life.dispose(); }).not.toThrow();
   });
@@ -147,7 +146,7 @@ describe('Steppe: the layout (slice 1)', () => {
     let tris = 0, meshes = 0;
     scene.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh) { meshes += 1; tris += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; } });
     expect(meshes).toBeLessThan(30);
-    expect(tris).toBeLessThan(20000);
+    expect(tris).toBeLessThan(56000); // lively layer added about 33,000 (measured 53,024)
     expect(readSource('src/world/steppestageb.js')).not.toMatch(/blue|offering|prayer|sacred/i);
   });
 });

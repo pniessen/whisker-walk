@@ -32,7 +32,7 @@ export function build(/** @type {import('three').Scene} */ scene, { water = {} }
     scene.add(b.horizonBand(HORIZON));
     addTrails(scene, P.PATHS.map((g) => ({ w: g.w, segs: g.segs })), { surface: 'sand', color: P.LOOK.path }, 'scentmeadow', { edge: P.SCENTMEADOW_BOUNDS.maxZ, extend: 2 });
     ST.b?.draw?.(scene, water.quality ?? 'high', water.reducedMotion ?? false);
-    return {
+    const area = {
       name: P.SCENTMEADOW_NAME,
       bounds: { ...P.SCENTMEADOW_BOUNDS },
       spawn: { ...P.SCENTMEADOW_SPAWN },
@@ -57,5 +57,6 @@ export function build(/** @type {import('three').Scene} */ scene, { water = {} }
       strayCap: 0,
       life: (/** @type {Record<string, unknown> | undefined} */ ctx) => ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, tier: ctx?.tier, audio: /** @type {never} */ (ctx?.audio) }) ?? { update() {}, dispose() {} },
     };
+    return ST.b?.lively?.(scene, area) ?? area; // the lively plan (lively/plans/scentmeadow.js), added by the stage that draws it
   });
 }

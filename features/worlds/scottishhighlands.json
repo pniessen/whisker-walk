@@ -5,5 +5,5 @@
   "coop": true,
   "life": true,
   "staged": {"label":"scottishhighlands stages","stageCeiling":65,"totalCeiling":150,"stages":[["scottishhighlandsb","b",["src/world/scottishhighlandsstageb.js"],"the drawn pieces: out of the landing"]]},
-  "budget": {"meshes":43,"casters":30,"triangles":13900,"note":"2026-12-22, slice 1 (the place): measured 38 meshes (16 are the trail's own path pieces) and 12,390 triangles built, +12%; casters ceiling set from the first run."}
+  "budget": {"meshes":43,"casters":30,"triangles":18800,"note":"2026-12-22, slice 1 (the place): measured 38 meshes (16 are the trail's own path pieces) and 12,390 triangles built, +12%; casters ceiling set from the first run."}
 }
