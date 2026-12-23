@@ -1068,3 +1068,42 @@ describe('Lavender Valley: the wild animals (beauty pass)', () => {
     expect(readSource('src/world/lavenderstagec.js')).toMatch(/natureanimals/);
   });
 });
+
+describe('Lavender Valley: the clumps look pass (2026-12-22): the rows are bushy clumps with flower spikes on dry earth, warm stone, layered blue hills', async () => {
+  const R = await import('../src/world/lavenderrows.js');
+  const F = await import('../src/world/lavenderfar.js');
+  const V = await import('../src/world/lavendervalleyplan.js');
+  const rowTris = (/** @type {'high' | 'low' | 'lite'} */ quality) => { const sc = new THREE.Scene(); build(sc, { water: { quality, reducedMotion: false } }); return /** @type {any} */ (sc.getObjectByName('lavender:rows')).geometry.attributes.position.count / 3; };
+
+  it('builds a clump as a seeded mound with spikes standing out of it: the same every time, coloured, more spikes near a path, fewer on the low tiers', () => {
+    const a = R.clumpGeometry(3, 0, -4, 0.5, 0.48, R.SPIKES.near, R.SIDES.near), b = R.clumpGeometry(3, 0, -4, 0.5, 0.48, R.SPIKES.near, R.SIDES.near);
+    expect(Array.from(a.attributes.position.array)).toEqual(Array.from(b.attributes.position.array));
+    for (const k of ['position', 'normal', 'uv', 'color']) expect(a.attributes[k], k).toBeTruthy();
+    const far = R.clumpGeometry(3, 0, -4, 0.6, 0.5, R.SPIKES.far, R.SIDES.far);
+    expect(a.attributes.position.count).toBeGreaterThan(far.attributes.position.count);
+    let top = -Infinity;
+    for (let i = 0; i < a.attributes.position.count; i++) top = Math.max(top, a.attributes.position.getY(i));
+    expect(top, 'the spikes stand above the mound').toBeGreaterThan(0.48);
+    expect(R.spikesFor(1, 'high')).toBe(R.SPIKES.near);
+    expect(R.spikesFor(20, 'high')).toBe(R.SPIKES.far);
+    expect(R.spikesFor(1, 'low')).toBeLessThan(R.SPIKES.near);
+    expect(R.spikesFor(1, 'lite')).toBe(R.SPIKES.lite);
+    expect(readSource('src/world/lavenderrows.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(|natureplant\.js|natureground\.js|naturewater\.js|grass\.js/);
+    expect(readSource('src/world/lavenderland.js')).toMatch(/ROW_LOOK\.earth/); // the dry earth strip between the clumps
+  });
+  it('keeps the rows in one mesh within a triangle cap, each lower tier cheaper', () => {
+    const high = rowTris('high'), low = rowTris('low'), lite = rowTris('lite');
+    expect(high).toBeLessThanOrEqual(46000);
+    expect(low).toBeLessThan(high);
+    expect(lite).toBeLessThan(low / 1.5);
+  });
+  it('paints the walls in warm pale stone and the far ridges in layered blues, each farther one higher and hazier', () => {
+    for (let i = 1; i < F.RIDGES.length; i++) { expect(F.RIDGES[i].hi).toBeGreaterThan(F.RIDGES[i - 1].hi); expect(F.RIDGES[i].haze).toBeGreaterThan(F.RIDGES[i - 1].haze); }
+    const blue = (/** @type {number} */ h) => (h & 0xff) - ((h >> 16) & 0xff);
+    expect(blue(F.RIDGES[2].hex)).toBeGreaterThan(blue(F.RIDGES[0].hex));
+    const c = new THREE.Color(V.LOOK.stone), hsl = { h: 0, s: 0, l: 0 };
+    c.getHSL(hsl, THREE.SRGBColorSpace);
+    expect(hsl.l, 'pale').toBeGreaterThan(0.7);
+    expect(c.r, 'warm').toBeGreaterThan(c.b);
+  });
+});
