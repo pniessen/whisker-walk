@@ -1,5 +1,5 @@
 // GEYSER BASIN: THE LAND AROUND IT (kettlestageb.js calls drawLand). Everything here stands OUTSIDE the walkable bounds (the dark pine edge, the dead silver trunks,
-// the white and rust terraces on the east slope, the green and blue hills behind) or lies flat on the ground inside (the orange runoff channels and the grass at the rims),
+// the white and rust terraces on the east slope, the green and blue hills behind) or lies flat on the ground inside (the orange runoff channels; the rim grass is real tufts in kettlelife.js, planted where rimGrassOk says),
 // so nothing here is solid and the plan's colliders are unchanged. Merged into the stage's two buckets (no new draw). No random number: the jitter is hash01 of each piece's place.
 import * as THREE from 'three';
 import * as K from './hollowkit.js';
@@ -11,7 +11,6 @@ import * as P from './kettleplan.js';
 
 const PINE = [0x2f4a33, 0x36553a, 0x29402e], TRUNK = 0x5a4232, SILVER = 0xc9c6bd;
 const SINTER = 0xf3efe2, RUSTY = 0xc0643a, ORANGE = 0xe0893a, AMBER = 0xd9a441;
-const GRASS = [0x7fa255, 0x8fb25e, 0x6e9449];
 
 /** How far (x, z) lies outside the walkable box, in metres (0 inside it). */
 export function outside(/** @type {number} */ x, /** @type {number} */ z) {
@@ -91,17 +90,13 @@ export function drawRunoff(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
       kit.put('f', M.paint, K.paint(K.place(new THREE.CircleGeometry(1, 9), x, 0.012, z, { sx: w * 1.5, sy: w * 0.7, pitch: -Math.PI / 2, roll: -yaw }), t < 0.45 ? ORANGE : t < 0.75 ? AMBER : RUSTY, 0.06), { noCast: true });
     }
   });
-  // grass at the rims: low flat clumps in the band just inside the bounds (and denser at the west and north meadow), never on a board
-  const B = P.KETTLE_BOUNDS;
-  for (let x = B.minX + 1; x < B.maxX; x += 2.6) {
-    for (let z = B.minZ + 1; z < B.maxZ; z += 2.6) {
-      const edge = Math.min(x - B.minX, B.maxX - x, z - B.minZ, B.maxZ - z);
-      if (edge > 9 || hash01(x, z, 11) > 0.75 - edge * 0.05 || P.pathGap(x, z) < 1) continue;
-      if (P.POOLS.some((p) => Math.hypot(x - p.x, z - p.z) < p.keep + 2)) continue;
-      const jx = x + (hash01(x, z, 12) - 0.5) * 2, jz = z + (hash01(x, z, 13) - 0.5) * 2;
-      kit.put('f', M.paint, K.paint(K.place(new THREE.CircleGeometry(1, 7), jx, 0.016, jz, { sx: 1.4, sy: 1, pitch: -Math.PI / 2, roll: hash01(x, z, 14) * 3 }), GRASS[Math.floor(hash01(x, z, 15) * 3)], 0.08), { noCast: true });
-    }
-  }
+}
+
+/** Where the rim grass grows (kettlelife.js plants real tufts there): a wavy band inside the bounds, never on a board or close to a pool. */
+export function rimGrassOk(/** @type {number} */ x, /** @type {number} */ z) {
+  const B = P.KETTLE_BOUNDS, edge = Math.min(x - B.minX, B.maxX - x, z - B.minZ, B.maxZ - z);
+  if (edge < 0.3 || edge > 8 + Math.sin(x * 0.31 + z * 0.19) * 3 || P.pathGap(x, z) < 1) return false;
+  return !P.POOLS.some((p) => Math.hypot(x - p.x, z - p.z) < p.keep + 2);
 }
 
 /** All of it. */

@@ -16,19 +16,20 @@ export { KETTLE_NAME, KETTLE_BOUNDS, KETTLE_SPAWN } from './kettleplan.js';
 
 const L = P.LOOK;
 // The basin's real colours (multipliers on the pale crust): white sinter round the pools, orange and rust mats in patches, green grass rising to the rims.
-const SINTER = [1.07, 1.08, 1.12], ORANGE = [1.0, 0.7, 0.42], RUST = [0.8, 0.5, 0.34], GRASS = [0.56, 0.74, 0.44];
+const SINTER = [1.1, 1.12, 1.18], ORANGE = [1.0, 0.7, 0.42], RUST = [0.8, 0.5, 0.34], GRASS = [0.56, 0.74, 0.44], FOREST = [0.4, 0.5, 0.34];
 const SKY_TOP = 0x6fa8d8, SKY_HORIZON = 0xdde8ea; // a clear blue morning over a pale steam-white horizon
 const _g = [1, 1, 1];
 const mix = (/** @type {number[]} */ c, /** @type {number} */ w) => { for (let i = 0; i < 3; i++) _g[i] += (c[i] - _g[i]) * Math.min(1, Math.max(0, w)); };
 /** The crust's tint at (x, z): green toward the edges, orange and rust mats in soft patches, white sinter and an orange ring round each pool. */
 function kettleGroundTint(/** @type {number} */ x, /** @type {number} */ z) {
-  _g[0] = 1; _g[1] = 0.98; _g[2] = 0.94;
+  _g[0] = 0.84; _g[1] = 0.76; _g[2] = 0.62; // a warm tan crust, so the white sinter round the pools stands out against it
   const B = P.KETTLE_BOUNDS, edge = Math.max(Math.abs(x) / B.maxX, Math.abs(z) / B.maxZ);
   const orange = Math.max(0, Math.sin(x * 0.11 + Math.sin(z * 0.09) * 2) * Math.cos(z * 0.13 - x * 0.05));
   const rust = Math.max(0, Math.sin(x * 0.07 - z * 0.1 + 1.7) * Math.sin(x * 0.04 + z * 0.06)) ** 2;
-  mix(ORANGE, orange * 1.5 - 0.3);
-  mix(RUST, rust * 2.4 - 0.2);
-  mix(GRASS, (edge - 0.72) * 4 + Math.sin(x * 0.21 + z * 0.17) * 0.25);
+  mix(ORANGE, orange * 2.2 - 0.1);
+  mix(RUST, rust * 3 - 0.15);
+  mix(GRASS, (edge - 0.56) * 3.2 + Math.sin(x * 0.21 + z * 0.17) * 0.3 + Math.sin(x * 0.09 - z * 0.13) * 0.25);
+  mix(FOREST, (edge - 1.04) * 4); // the needle floor under the pines
   for (const p of P.POOLS) {
     const r = p.w ? Math.max(p.w, p.d ?? 0) / 2 : p.r, d = Math.hypot(x - p.x, z - p.z) - r;
     mix(ORANGE, 1 - Math.abs(d - 4) / 2.5);
@@ -43,7 +44,7 @@ export function build(/** @type {import('three').Scene} */ scene) {
     const fog = /** @type {import('three').Fog} */ (scene.fog);
     fog.near = 60;
     fog.far = 210; // a light haze: the pines and the hills behind keep their colour, the farthest ring goes blue
-    const crust = b.ground(150, L.crust);
+    const crust = b.ground(150, L.crust, { surface: 'sand' }); // a fine grain under the colour, so the crust reads as ground and not paper
     crust.updateMatrix();
     tintGround(crust, kettleGroundTint);
     scene.add(crust);
