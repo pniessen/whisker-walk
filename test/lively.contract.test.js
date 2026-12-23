@@ -60,6 +60,15 @@ const WORLDS = {
     },
     water: async () => (await import('../src/world/wattleplan.js')).inWater,
   },
+  terraces: {
+    build: async () => {
+      const { loadTerracesStages } = await import('../src/world/terracesstages.js');
+      await loadTerracesStages();
+      const { build } = await import('../src/world/terraces.js');
+      return build(new THREE.Scene());
+    },
+    water: async () => { const { POOL } = await import('../src/world/terracesplan.js'); return (/** @type {number} */ x, /** @type {number} */ z) => Math.hypot(x - POOL.x, z - POOL.z) < POOL.r; }, // the one pool (the terraces' only water)
+  },
 };
 
 const files = readdirSync(new URL('../src/world/lively/plans/', import.meta.url)).filter((f) => f.endsWith('.js'));

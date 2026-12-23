@@ -12,7 +12,10 @@ import { createTerracesCaps } from './terracescaps.js';
 import { createTerracesUndergrowth } from './terracesundergrowth.js';
 import { createTerracesBigPlants } from './terracesbigplants.js';
 
+import { livelyStage } from './lively/plan.js'; import { PLAN as LIVELY } from './lively/plans/terraces.js';
+
 ST.b = Object.freeze({
+  lively: livelyStage(LIVELY), // the lively plan's small things, finds, animals and playthings (lively/plans/terraces.js)
   draw(/** @type {import('three').Scene} */ scene) {
     const M = K.terraceMaterials();
     const kit = createKit('terraces');

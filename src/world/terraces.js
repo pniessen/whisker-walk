@@ -40,7 +40,7 @@ export function build(/** @type {import('three').Scene} */ scene) {
     fog.near = P.LOOK.fogNear;
     fog.far = P.LOOK.fogFar;
     ST.b?.draw?.(scene);
-    return {
+    const area = {
       name: P.TERRACES_NAME,
       bounds: { ...P.TERRACES_BOUNDS },
       spawn: { ...P.TERRACES_SPAWN },
@@ -71,5 +71,6 @@ export function build(/** @type {import('three').Scene} */ scene) {
         ST.life?.create?.({ scene, reducedMotion: !!ctx?.reducedMotion, tier: /** @type {LifeTier} */ (ctx?.tier) }),
       ),
     };
+    return ST.b?.lively?.(scene, area) ?? area; // the lively plan (lively/plans/terraces.js), added by the stage that draws it
   });
 }
