@@ -8,10 +8,10 @@
 // stepping pad). Every finish is the same gentle one: a twinkle where it ended, a chime and the asking cat's call. No text anywhere but the
 // premise and the finish; no timer, no way to fail, nothing hunted, scared or fed.
 // =============================================================================
-import { registerActor, registerStepFx } from '../kindslive.js';
+import { buildActor, registerActor, registerStepFx } from '../kindslive.js';
 import { registerEnding } from '../shared.js';
 import { THREE, litMaterial } from '../tools.js';
-import { ballGeo, boxGeo, prismGeo } from '../itemmeshes.js';
+import { ballGeo, boxGeo, buildItemMesh, prismGeo } from '../itemmeshes.js';
 /** @typedef {import('../../types/jobs.js').PlaceActorOpts} PlaceOpts */
 /** @typedef {import('../../types/jobs.js').JobActorCtx} JobActorCtx */
 /** @typedef {import('../../types/jobs.js').EndingCtx} EndingCtx */
@@ -58,8 +58,8 @@ const LOOKS = {
 const token = stillPiece('light-token', (g, o) => { const look = /** @type {keyof typeof LOOKS} */ (o.look && o.look in LOOKS ? o.look : 'bead'); LOOKS[look](g, o.color ?? 0xffd23d); });
 const pad = stillPiece('light-pad', (g, o) => {
   const c = o.color ?? 0xffd23d;
-  g.add(piece(prismGeo(20, 0.88, 0.05), 0xf6efe0, [0, 0.025, 0], [1, 1, 1], 0.2)); // the pale rim, under the coloured disc
-  g.add(piece(prismGeo(20, 0.76, 0.09), c, [0, 0.05, 0], [1, 1, 1], 0.45));
+  g.add(piece(prismGeo(20, 0.9, 0.14), 0xf6efe0, [0, 0.07, 0], [1, 1, 1], 0.2)); // the pale rim, under the coloured disc
+  g.add(piece(prismGeo(20, 0.74, 0.2), c, [0, 0.1, 0], [1, 1, 1], 0.6));
 });
 
 // ---- step effect: a found token goes (its column goes with it, by the 'spot' fx) --------------------------------------------------
@@ -90,10 +90,63 @@ function ending(/** @type {string} */ name, /** @type {XZ} */ spot) {
   };
 }
 
+// ---- the scene before the job: the asking cat, the thing itself and where it goes, all standing there to be seen ----------------------
+const BIGGER = 2.4; // the carried thing, as large as the 'big' step effect makes it
+/** A pale slim column of light (a prism). @param {number} h @param {number} c */
+const column = (h, c) => piece(prismGeo(8, 0.16, h), c, [0, h / 2, 0], [1, 1, 1], 0.9);
+/** A flat pale mat on the ground: an empty spot waiting for something. @param {number} r */
+const mat = (r) => { const g = new THREE.Group(); g.add(piece(prismGeo(24, r, 0.04), 0xf6efe0, [0, 0.02, 0], [1, 1, 1], 0.5)); g.add(piece(prismGeo(24, r * 0.78, 0.06), 0xffe9a8, [0, 0.03, 0], [1, 1, 1], 0.7)); return g; };
+/** The trouble of a light job: the cat who asks (looking at her), the big lit thing, and an empty spot where it goes. opts: asker (cast spec), props, spot, spotR. @param {JobActorCtx} ctx @param {PlaceOpts} opts */
+function scene(ctx, opts) {
+  const o = /** @type {{ asker: import('../../types/jobs.js').JobActorSpec, props: import('../../types/jobs.js').JobActorSpec[], spot: XZ, spotR?: number }} */ (/** @type {unknown} */ (opts));
+  const ground = (/** @type {number} */ x, /** @type {number} */ z) => (ctx?.groundY ? ctx.groundY(x, z) : 0);
+  const group = new THREE.Group();
+  group.name = 'light-scene';
+  group.userData.noMerge = true;
+  /** @type {{ dispose?: () => void, update?: (dt: number) => void }[]} */ const parts = [];
+  const asker = /** @type {{ lookAt?: (p: { x: number, y: number, z: number }) => void, act?: (v: string) => void } | null} */ (buildActor(o.asker, ctx));
+  if (asker) parts.push(/** @type {never} */ (asker));
+  for (const p of o.props) {
+    const pt = /** @type {XZ} */ (p.at);
+    if (p.type === 'item') {
+      const m = buildItemMesh(String(p.itemKind));
+      if (!m) continue;
+      const w = new THREE.Group();
+      m.scale.setScalar(BIGGER);
+      w.add(m, column(5, 0xfff2b0));
+      w.position.set(pt.x, ground(pt.x, pt.z), pt.z);
+      group.add(w);
+    } else {
+      const a = buildActor(p, ctx);
+      if (a) parts.push(/** @type {never} */ (a));
+      if (p.type === 'light-token') { const c = column(3.2, 0xfff2b0); c.position.set(pt.x, ground(pt.x, pt.z), pt.z); group.add(c); }
+    }
+  }
+  const spot = mat(o.spotR ?? 1.1);
+  spot.position.set(o.spot.x, ground(o.spot.x, o.spot.z), o.spot.z);
+  group.add(spot);
+  ctx?.scene?.add(group);
+  let done = false;
+  return {
+    group, voice: 'call', lookAt() {}, faceTo() {}, walkTo() {}, sit() {}, call() {}, light() {},
+    act(/** @type {string} */ v) { asker?.act?.(v); },
+    update(/** @type {number} */ dt, /** @type {{ x: number, y?: number, z: number } | undefined} */ cat) {
+      if (cat) asker?.lookAt?.({ x: cat.x, y: (cat.y ?? 0) + 0.4, z: cat.z });
+      parts.forEach((a) => a.update?.(dt));
+    },
+    dispose() { if (done) return; done = true; parts.forEach((a) => a.dispose?.()); disposeGroup(group); },
+  };
+}
+/** The trouble spec every light job carries (and no critter beside it). @param {Asker} a @param {object[]} props @param {XZ} spot */
+/** A spot a short step in front of the asking cat (an empty place, where the thing will come back to her). @param {Asker} a */
+const beside = (a) => { const dx = a.faces.x - a.at.x, dz = a.faces.z - a.at.z, d = Math.hypot(dx, dz) || 1; return { x: a.at.x + (dx / d) * 1.8, z: a.at.z + (dz / d) * 1.8 }; };
+const troubleOf = (/** @type {Asker} */ a, /** @type {object[]} */ props, /** @type {XZ} */ spot) => Object.freeze({ type: 'light-scene', asker: askerCast(a), props, spot: at2(spot) });
+
 let registered = false;
 function registerKit() {
   if (registered) return;
   registered = true;
+  registerActor('light-scene', scene);
   registerActor('light-token', token);
   registerActor('light-pad', pad);
   registerStepFx('light-found', foundFx);
@@ -140,7 +193,7 @@ function backStep(a, more) {
 export function carryJob(o) {
   const a = o.asker, item = `${o.place}-${o.short}`;
   return Object.freeze({
-    ...head(o.place, o.short, a.at), icon: o.icon, cast: [askerCast(a)], glimpse: [view(a.at), view(o.itemAt, -4, 6)],
+    ...head(o.place, o.short, a.at), icon: o.icon, noCritter: true, trouble: troubleOf(a, [{ type: 'item', itemKind: o.itemKind, at: at2(o.itemAt) }], beside(a)), cast: [askerCast(a)], glimpse: [view(a.at), view(o.itemAt, -4, 6)],
     steps: [
       askStep(a, o.itemAt, o.askSight),
       {
@@ -162,7 +215,7 @@ export function carryJob(o) {
 export function findJob(o) {
   const a = o.asker;
   return Object.freeze({
-    ...head(o.place, o.short, a.at), icon: o.icon, glimpse: [view(a.at), view(o.area, 0, 9)],
+    ...head(o.place, o.short, a.at), icon: o.icon, noCritter: true, trouble: troubleOf(a, o.items.map((p, i) => ({ type: 'light-token', look: o.look, color: o.color, at: at2(p), yaw: i })), beside(a)), glimpse: [view(a.at), view(o.area, 0, 9)],
     cast: [askerCast(a), ...o.items.map((p, i) => ({ type: 'light-token', who: `find${i + 1}`, look: o.look, color: o.color, at: at2(p), yaw: i }))],
     steps: [
       askStep(a, o.items[0], o.askSight),
@@ -185,7 +238,7 @@ export function findJob(o) {
 export function rhythmJob(o) {
   const a = o.asker;
   return Object.freeze({
-    ...head(o.place, o.short, o.mid), icon: o.icon, glimpse: [view(a.at), view(o.mid, 0, 7)],
+    ...head(o.place, o.short, o.mid), icon: o.icon, noCritter: true, trouble: troubleOf(a, o.pads.map((p, i) => ({ type: 'light-pad', color: PAD_COLORS[i], at: at2(p), yaw: 0 })), beside(a)), glimpse: [view(a.at), view(o.mid, 0, 7)],
     cast: [askerCast(a), ...o.pads.map((p, i) => ({ type: 'light-pad', who: `pad${i + 1}`, color: PAD_COLORS[i], at: at2(p), yaw: 0 }))],
     steps: [
       askStep(a, o.mid, o.askSight),
