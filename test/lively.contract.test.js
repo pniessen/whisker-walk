@@ -40,6 +40,15 @@ const WORLDS = {
     },
     water: async () => (await import('../src/world/archesplan.js')).inWater,
   },
+  lavender: {
+    build: async () => {
+      const { loadLavenderStages } = await import('../src/world/lavenderstages.js');
+      await loadLavenderStages();
+      const { build } = await import('../src/world/lavender.js');
+      return build(new THREE.Scene());
+    },
+    water: async () => (await import('../src/world/lavendervalleyplan.js')).inWater,
+  },
   fjord: {
     build: async () => {
       const { loadFjordStages } = await import('../src/world/fjordstages.js');
