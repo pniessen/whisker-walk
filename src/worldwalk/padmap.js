@@ -43,7 +43,7 @@ export function balloonAnchor(/** @type {WalkModel} */ m, /** @type {{ x: number
 
 /** The places one push away: along each open road from where she stands at this place (a shut place: its gate) to the next place, and the balloon. @returns {string[]} */
 export function neighbours(/** @type {WalkModel} */ m, /** @type {string} */ id, /** @type {string | null} */ anchor = null) {
-  if (id === BALLOON) return anchor ? [anchor, ...neighbours(m, anchor)] : [];
+  if (id === BALLOON) return anchor ? [anchor] : []; // (from the balloon, every push goes back down to its place)
   const g = m.graph, from = targetNode(m, id), out = new Set();
   for (const e of g.adj.get(from) ?? []) {
     if (!e.open) continue;
@@ -55,17 +55,31 @@ export function neighbours(/** @type {WalkModel} */ m, /** @type {string} */ id,
   return [...out];
 }
 
-/** The best of these places for a push (on the screen, from `from`), within the cone; null when none fits. */
+/** How well a push fits a place: the cosine of the angle between them (the balloon owns the way nearest it); null when on top of it. */
+function fit(/** @type {string} */ id, /** @type {Pt} */ from, /** @type {Pt} */ dir, /** @type {(id: string) => Pt | null} */ at) {
+  const p = at(id);
+  if (!p) return null;
+  const dx = p.x - from.x, dy = p.y - from.y, n = Math.hypot(dx, dy);
+  if (n < 1) return null;
+  const c = (dx * dir.x + dy * dir.y) / n;
+  return id === BALLOON && c >= 0.92 ? 2 : c;
+}
+
+const WAY = Array.from({ length: 8 }, (_, k) => ({ x: Math.cos((k * Math.PI) / 4), y: Math.sin((k * Math.PI) / 4) }));
+
+/** The best of these places for a push (on the screen, from `from`), within the cone; null when none fits. Near one of the D-pad's eight ways the roads are shared out first, each to a way of its own where it can be, so a busy place's every road has one. */
 export function pushTarget(/** @type {string[]} */ list, /** @type {Pt} */ from, /** @type {Pt} */ dir, /** @type {(id: string) => Pt | null} */ at) {
-  let best = /** @type {{ id: string, c: number } | null} */ (null);
-  for (const id of list) {
-    const p = at(id);
-    if (!p) continue;
-    const dx = p.x - from.x, dy = p.y - from.y, n = Math.hypot(dx, dy);
-    if (n < 1) continue;
-    const c = (dx * dir.x + dy * dir.y) / n;
-    if (c >= CONE && (!best || c > best.c)) best = { id, c };
+  const k = ((Math.round(Math.atan2(dir.y, dir.x) / (Math.PI / 4)) % 8) + 8) % 8;
+  if (WAY[k].x * dir.x + WAY[k].y * dir.y > 0.98) {
+    const pairs = [];
+    for (const id of list) for (let w = 0; w < 8; w++) { const c = fit(id, from, WAY[w], at); if (c !== null && c >= CONE) pairs.push({ id, w, c }); }
+    pairs.sort((a, b) => b.c - a.c);
+    const way = /** @type {(string | undefined)[]} */ ([]), took = new Set();
+    for (const p of pairs) if (way[p.w] === undefined && !took.has(p.id)) { way[p.w] = p.id; took.add(p.id); }
+    if (way[k] !== undefined) return /** @type {string} */ (way[k]);
   }
+  let best = /** @type {{ id: string, c: number } | null} */ (null);
+  for (const id of list) { const c = fit(id, from, dir, at); if (c !== null && c >= CONE && (!best || c > best.c)) best = { id, c }; }
   return best?.id ?? null;
 }
 
