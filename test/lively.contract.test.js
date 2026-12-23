@@ -148,12 +148,12 @@ function walk(area, inWater) {
       todo.push([p, q]);
     }
   }
-  const near = (x, z, r) => {
+  const near = (x, z, r, only) => {
     for (let i = Math.floor((x - r - B.minX) / step); i <= Math.ceil((x + r - B.minX) / step); i++) {
       for (let j = Math.floor((z - r - B.minZ) / step); j <= Math.ceil((z + r - B.minZ) / step); j++) {
         if (i < 0 || j < 0 || i >= nx || j >= nz || !seen[i * nz + j]) continue;
         const [a, b] = xz(i, j);
-        if (Math.hypot(a - x, b - z) <= r) return true;
+        if (Math.hypot(a - x, b - z) <= r && (!only || only(a, b))) return true;
       }
     }
     return false;
@@ -251,6 +251,21 @@ for (const file of files) {
         expect(anchorOf(c, anchors), `cluster at ${c.x},${c.z} stands on open grass`).not.toBe(null);
         expect(new Set(c.pieces.filter((q) => q[0] !== 'stone').map((q) => q[0])).size, `cluster at ${c.x},${c.z}: no piece twice but stones`).toBe(c.pieces.filter((q) => q[0] !== 'stone').length);
       }
+    });
+
+    it('stands every cluster on ground she can walk to, each piece within 0.15 m of the walk\'s height (none over a drop, none in the air)', () => {
+      const gy = (x, z) => area.ground?.y?.(x, z) ?? 0;
+      const bad = [];
+      for (const c of PLAN.clusters ?? []) {
+        const cy = Math.cos(c.yaw ?? 0), sy = Math.sin(c.yaw ?? 0), h = c.y ?? gy(c.x, c.z);
+        if (!reach.near(c.x, c.z, 3.5, (a, b) => Math.abs(gy(a, b) - h) <= 0.15)) bad.push(`${c.x},${c.z}: no ground she reaches within 3.5 m at its height ${h}`);
+        if (c.y != null && Math.abs(c.y - gy(c.x, c.z)) > 0.15) bad.push(`${c.x},${c.z}: y ${c.y} vs the walk ${gy(c.x, c.z)}`);
+        for (const [kind, dx, dz] of c.pieces) {
+          const x = c.x + dx * cy + dz * sy, z = c.z - dx * sy + dz * cy;
+          if (Math.abs(gy(x, z) - h) > 0.15) bad.push(`${c.x},${c.z}: ${kind} at ${x.toFixed(2)},${z.toFixed(2)} stands at walk height ${gy(x, z).toFixed(2)}, the cluster at ${h.toFixed(2)}`);
+        }
+      }
+      expect(bad).toEqual([]);
     });
 
     it('lets her walk to every ground thing, and hop to every high find', () => {

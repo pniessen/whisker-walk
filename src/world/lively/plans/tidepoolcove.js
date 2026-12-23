@@ -6,12 +6,12 @@
 export const PLAN = {
   id: 'tidepoolcove',
   family: 'harbour',
-  clusters: [ // baked by scripts/livelyplace.mjs: each leans on an anchor (docs/lively.md)
+  clusters: [ // baked by scripts/livelyplace.mjs, two moved above the highest tide: each leans on an anchor (docs/lively.md)
     { x: 9.97, z: -18.79, yaw: -2.22, pieces: [['crate', -0.3, -0.05, { s: 1.06, yaw: 0.31 }], ['bollard', 0.55, 0.05, { s: 0.77, yaw: 0.28 }], ['stone', 0.9, 0.6, { s: 0.81, yaw: -0.58 }]] },
     { x: 7.04, z: -5.98, yaw: -2.36, pieces: [['crate', -0.3, -0.05, { s: 0.96, yaw: -0.16 }], ['bollard', 0.55, 0.05, { s: 0.9, yaw: -0.78 }], ['net', -0.9, 0.45, { s: 0.87, yaw: -0.26 }], ['stone', 0.9, 0.6, { s: 0.74, yaw: -0.46 }], ['stone', -0.3, 1, { s: 0.73, yaw: 0.53 }], ['tool', 0.6, -0.35, { yaw: -0.35 }]] },
-    { x: 2.5, z: 12.21, yaw: 2.41, pieces: [['crate', -0.3, -0.05, { s: 0.93, yaw: 0.26 }], ['net', 0.55, 0.05, { s: 0.85, yaw: -0.37 }], ['stone', 0.2, 0.75, { s: 0.71, yaw: -0.12 }], ['stone', 0.9, 0.6, { s: 0.95, yaw: -0.13 }], ['stone', -0.3, 1, { s: 0.82, yaw: 0.25 }], ['tool', 0.6, -0.35, { yaw: -0.19 }]] },
+    { x: -6.25, z: -19, yaw: 5.25, pieces: [['crate', -0.3, -0.05, { s: 0.93, yaw: 0.26 }], ['net', 0.55, 0.05, { s: 0.85, yaw: -0.37 }], ['stone', 0.2, 0.75, { s: 0.71, yaw: -0.12 }], ['stone', 0.9, 0.6, { s: 0.95, yaw: -0.13 }], ['stone', -0.3, 1, { s: 0.82, yaw: 0.25 }], ['tool', 0.6, -0.35, { yaw: -0.19 }]] },
     { x: -25.22, z: 2.5, yaw: 1.94, pieces: [['crate', -0.3, -0.05, { s: 1.01, yaw: -0.79 }], ['net', 0.55, 0.05, { s: 0.78, yaw: 0.15 }], ['bollard', -0.9, 0.45, { s: 0.93, yaw: -0.5 }], ['stone', -0.3, 1, { s: 0.81, yaw: -0.66 }], ['tool', 0.6, -0.35, { yaw: 0.48 }]] },
-    { x: 3.74, z: 14.8, yaw: 1.63, pieces: [['crate', -0.3, -0.05, { s: 0.92, yaw: -0.68 }], ['net', 0.55, 0.05, { s: 0.88, yaw: -0.44 }], ['stone', 0.9, 0.6, { s: 0.95, yaw: 0.47 }], ['tool', 0.6, -0.35, { yaw: 0.37 }]] },
+    { x: -10.5, z: -14, yaw: 0, pieces: [['crate', -0.3, -0.05, { s: 0.92, yaw: -0.68 }], ['net', 0.55, 0.05, { s: 0.88, yaw: -0.44 }], ['stone', 0.9, 0.6, { s: 0.95, yaw: 0.47 }], ['tool', 0.6, -0.35, { yaw: 0.37 }]] },
     { x: 12.26, z: -17.67, yaw: 1.31, pieces: [['crate', -0.3, -0.05, { s: 1.05, yaw: 0.59 }], ['bollard', -0.9, 0.45, { s: 0.9, yaw: -0.6 }], ['stone', 0.9, 0.6, { s: 1, yaw: 0.48 }]] },
     { x: -9.87, z: -7.23, yaw: 1.78, pieces: [['crate', -0.3, -0.05, { s: 1.06, yaw: -0.1 }], ['bollard', -0.9, 0.45, { s: 0.95, yaw: -0.18 }], ['stone', 0.2, 0.75, { s: 0.79, yaw: 0.37 }]] },
     { x: 7.46, z: -3.74, yaw: -0.4, pieces: [['crate', -0.3, -0.05, { s: 1.05, yaw: 0.67 }], ['net', 0.55, 0.05, { s: 0.8, yaw: -0.47 }], ['bollard', -0.9, 0.45, { s: 0.83, yaw: 0.28 }], ['stone', 0.2, 0.75, { s: 0.97, yaw: 0.76 }], ['stone', -0.3, 1, { s: 0.92, yaw: 0.36 }], ['tool', 0.6, -0.35, { yaw: -0.02 }]] },
