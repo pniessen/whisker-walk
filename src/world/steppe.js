@@ -26,7 +26,7 @@ const SUN_LIGHT = Object.freeze({
 });
 const B = P.STEPPE_BOUNDS;
 const RIDGE = Object.freeze({ // the low blue-grey ridge at the very edge: the hills band round the bounds' rectangle
-  kind: /** @type {const} */ ('hills'), inner: G.GROUND_MARGIN - 4, outer: 190, height: 16, wavelength: 90, color: 0x8d9bb0, salt: 53,
+  kind: /** @type {const} */ ('hills'), inner: G.GROUND_MARGIN - 4, outer: 190, height: 22, wavelength: 90, color: 0x8796ae, salt: 53,
   rect: Object.freeze({ cx: (B.minX + B.maxX) / 2, cz: (B.minZ + B.maxZ) / 2, ex: (B.maxX - B.minX) / 2, ez: (B.maxZ - B.minZ) / 2 }),
   nearColor: 0xb59f5a,
 });
