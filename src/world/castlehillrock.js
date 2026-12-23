@@ -9,7 +9,7 @@ import * as P from './castlehillplan.js';
 
 /** @typedef {{ name?: string, shadows?: boolean, rung?: number, bare?: boolean } | null | undefined} Tier */
 /** @typedef {'high' | 'low' | 'lite'} Level */
-const STONES = [0xcbbfa5, 0xbfb298, 0xb6a98f, 0xd2c7ae, 0xa99d86, 0xc2b59a, 0xb89f7a, 0xb0a48c, 0xbdb0a0].map((h) => new THREE.Color(h));
+const STONES = [0xbfae8e, 0xb3a184, 0xab9a7e, 0xc4b290, 0x9f8f76, 0xb7a586, 0xb29a74, 0xa69680, 0xb3a38c].map((h) => new THREE.Color(h));
 const MOSS = new THREE.Color(0x6f8a4a), LICHEN = new THREE.Color(0xb9b06c), HOLE = new THREE.Color(0x6a6154), FLAG = [0xd0c6af, 0xc4b9a0, 0xb9ae96, 0xcfc3a8].map((h) => new THREE.Color(h));
 const SUN = Object.freeze({ x: -0.83, z: -0.55 }); // the horizontal direction the sun lies in (rig.js: (-36, 15, -24)): faces looking the other way are the shaded ones
 const FLOOR = P.HILL.y;
