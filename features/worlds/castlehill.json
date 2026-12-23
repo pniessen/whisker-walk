@@ -1,7 +1,7 @@
 {
-  "row": {"budget":"staged","flag":null,"gate":null,"id":"castlehill","jobs":null,"map":null,"modules":["src/world/castlehill.js"],"nameKey":null,"region":null,"storyPlace":true,"storyRecord":"castlehill","walksKey":"castlehill"},
-  "edition": {"id":"world-castlehill","kind":"feature","desc":"Castle Hill (a new world, on for everyone; slice 3 its story The Supper Bell: a ball of twine, a nest, the bell rope and the bell)","switches":["?castlehill"],"default":"on for everyone (on the map); ?castlehill=0 turns it off; ?castlehill=1 still starts a solo walk there","status":{"web":"on","ios":"on","android":"on","board":"on","family":"on","swift":"missing"},"note":"swift: not built"},
-  "gaps": {"catalog":"mapstep","region":"mapstep","map":"mapstep","layout":"mapstep","land":"mapstep","icon":"mapstep","jobplaces":"devswitch","jobloader":"devswitch"},
+  "row": {"budget":"staged","flag":null,"gate":null,"id":"castlehill","jobs":"src/jobs/places/castlehill.js","map":null,"modules":["src/world/castlehill.js"],"nameKey":null,"region":null,"storyPlace":true,"storyRecord":"castlehill","walksKey":"castlehill"},
+  "edition": {"id":"world-castlehill","kind":"feature","desc":"Castle Hill (a new world, on for everyone; slice 3 its story The Supper Bell: a ball of twine, a nest, the bell rope and the bell; three light place jobs, src/jobs/places/castlehill.js)","switches":["?castlehill"],"default":"on for everyone (on the map); ?castlehill=0 turns it off; ?castlehill=1 still starts a solo walk there","status":{"web":"on","ios":"on","android":"on","board":"on","family":"on","swift":"missing"},"note":"swift: not built"},
+  "gaps": {"catalog":"mapstep","region":"mapstep","map":"mapstep","layout":"mapstep","land":"mapstep","icon":"mapstep"},
   "coop": true,
   "life": true,
   "staged": {"label":"castlehill stages","stageCeiling":80,"totalCeiling":150,"stages":[["castlehillb","b",["src/world/castlehillstageb.js"],"the drawn pieces: out of the landing"]]},
