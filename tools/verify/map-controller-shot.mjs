@@ -80,10 +80,10 @@ async function run(/** @type {string} */ map, /** @type {string} */ save) {
     const shot = async (/** @type {string} */ step) => { const s = await cdp.send('Page.captureScreenshot', { format: 'png', clip: { x: 0, y: 0, width: W, height: H, scale: 1 } }); const f = `${name}-${step}`; writeFileSync(join(OUT, f + '.png'), Buffer.from(s.data, 'base64')); shots.push(f); };
     const log = async (/** @type {string} */ what) => console.log(name, what.padEnd(26), JSON.stringify(await ev(LOOK)));
     let shook = 0; // (a shake: the lit place says "no road that way")
-    const settle = async () => { await until(`!!document.querySelector('.wwm-card-slot')?.childElementCount || window.__shakes > ${shook}`, 180000); shook = await ev('window.__shakes'); await frames(6); };
+    const settle = async () => { await until(`!!document.querySelector('.wwm-card-slot')?.childElementCount || !!document.querySelector('#tour-atlas:not([hidden])')?.getClientRects().length || window.__shakes > ${shook}`, 180000); shook = await ev('window.__shakes'); await frames(6); };
 
     for (let i = 0; i < 8; i++) { // (a fresh save's first-visit present on the home screen: not the map's, so opened by script)
-      const b = await ev(`(() => { const b = document.querySelector('[data-vc="open"], [data-vc="done"]'); if (b) b.click(); return !!b; })()`);
+      const b = await ev(`(() => { const b = document.querySelector('[data-vc="open"], [data-vc="done"], .join-moment-later'); if (b) b.click(); return !!b; })()`);
       if (!b && i > 2) break;
       await frames(15);
     }
@@ -107,7 +107,7 @@ async function run(/** @type {string} */ map, /** @type {string} */ save) {
       await log(`push ${({ 12: 'up', 13: 'down', 14: 'left', 15: 'right' })[d]}`);
       if (look.card && !been.has(look.card)) { been.add(look.card); if (been.size === 1) await shot('2-push'); }
       if (/paw|locked|shut|open it|spend/i.test(look.card) && !shots.includes(`${name}-3-shut`)) await shot('3-shut');
-      if (look.card) await pad(1); // (Circle: the card shuts; with no card it would go home)
+      if (look.card || look.dialog) await pad(1); // (Circle: the card or the World Tour shuts; with neither it would go home)
     }
     await pad(3); // Triangle: the balloon
     await settle();

@@ -138,7 +138,7 @@ export function createWalkMap(deps) {
   function wantGrouped() {
     if (askedGrouped || !landscapeOn()) return;
     askedGrouped = true;
-    import('./regionlist.js').then((m) => { useGroupedList(m.groupedListHtml); if (listOpen) paintLayers(); }, (err) => note('ui', err));
+    import('./regionlist.js').then((m) => { useGroupedList(m.groupedListHtml); if (listOpen) { const had = listSlot.contains(doc.activeElement); paintLayers(); if (had) /** @type {HTMLElement | null} */ (listSlot.querySelector('.wwm-row.here, .wwm-row'))?.focus?.({ preventScroll: true }); } }, (err) => note('ui', err)); // (the row that had focus is painted anew: it keeps the ring)
   }
   function paintLayers() {
     wantGrouped();
