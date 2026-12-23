@@ -384,6 +384,9 @@ export function castleHillGroundSpec() {
   };
 }
 export const createCastleHillGround = () => createGround(castleHillGroundSpec());
+/** A lid under the gate's arch (the rings' soffit; the lintel above): the camera's ground only, so the camera behind her in the passage stays out of the stone. Beside it the piers' solids already lift the ground. */
+export const GATE_LIDS = freeze([freeze({ x0: -1.1, z0: 2, x1: 1.1, z1: 2, width: 2.2, y: 8.3 })]);
+export const createCastleHillCameraGround = () => createGround({ ...castleHillGroundSpec(), ceilings: [...GATE_LIDS] });
 
 // ---- the drawn hillside (a look, not the walk's ground: the hill and the ditch; the bank the path climbs on is drawn from its own strips, bankPieces) --------------------------------------------------
 const smooth = (/** @type {number} */ t) => { const c = clamp01(t); return c * c * (3 - 2 * c); };

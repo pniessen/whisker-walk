@@ -115,6 +115,17 @@ describe("Castle Hill: the layout, on the walk's ground", async () => {
   it('lays every stair, flight and slope at 1 in 3 or gentler, and every number is finite', () => {
     expect(validateGround(P.castleHillGroundSpec())).toEqual([]);
   });
+  it("keeps the camera out of the gate's arch: its own ground lids the passage under the soffit, and her walk ground has no lid", () => {
+    expect(validateGround({ ...P.castleHillGroundSpec(), ceilings: [...P.GATE_LIDS] })).toEqual([]);
+    const cam = area.cameraGround;
+    for (const x of [-1.05, -0.6, 0, 0.6, 1.05]) for (const z of [1, 2, 3]) {
+      expect(cam.ceil(x, z), `${x},${z}`).toBeLessThan(P.WALL.y - 0.6); // under the rings' soffit and the lintel (y 9..10)
+      expect(cam.ceil(x, z) - ground.y(x, z), `${x},${z}`).toBeGreaterThan(1.5); // still room to look along the passage
+      expect(cam.y(x, z)).toBe(ground.y(x, z));
+      expect(ground.ceil(x, z)).toBe(Infinity);
+    }
+    expect(cam.ceil(0, -10)).toBe(Infinity); // the open courtyard
+  });
   it('every free point is reachable from the spawn by walking (the stairs, the nooks, the Bell Tower, the stump, both ends of the north wall)', () => {
     expect(flooded.free.length).toBeGreaterThan(20000);
     expect(flooded.lost, `unreached: ${flooded.lost.slice(0, 8).join(' | ')}`).toEqual([]);
