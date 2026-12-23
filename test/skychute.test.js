@@ -1,5 +1,5 @@
 // The parachute's pure rules (src/world/skychute.js): every input ends on a safe spot, at every frame length; the rings can all be reached; nobody is stuck.
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { CHUTE, RINGS, DRIFT_FROM, startJump, startUp, startDown, stepChute, foldChute, chooseSpot, circleOf, nominalAt, columnAt, padLanding } from '../src/world/skychute.js';
 import { TARGET, SAFE_SPOTS, STEP, ARRIVE_C, PAD_C, onCloudC } from '../src/world/skychuteplan.js';
 import { islandAt, ISLANDS, SKYREACH_COLLIDERS } from '../src/world/skyreachplan.js';
@@ -238,4 +238,18 @@ describe('never stuck: hitches, pauses, reduced motion and bad frames', () => {
     expect(circleOf(j)).toBe(0);
   });
   it('the islands are the two the plan says', () => expect(ISLANDS.length).toBe(2));
+});
+
+describe('the switch (src/skychuteflag.js): on for everyone since 2026-12-23', () => {
+  it('is on in a browser address (no value, =1), off only with ?skychute=0, a forced value wins, off with no address bar', async () => {
+    const { skychuteOn, setSkychute } = await import('../src/skychuteflag.js');
+    const at = (/** @type {string} */ q) => { vi.stubGlobal('location', { search: q }); return skychuteOn(); };
+    try {
+      expect(at('')).toBe(true); expect(at('?other=1')).toBe(true);
+      expect(at('?skychute=0')).toBe(false); expect(at('?skychute=1')).toBe(true);
+      setSkychute(false); expect(at('?skychute=1')).toBe(false);
+      setSkychute(true); expect(at('?skychute=0')).toBe(true);
+    } finally { setSkychute(null); vi.unstubAllGlobals(); }
+    expect(skychuteOn()).toBe(false);
+  });
 });

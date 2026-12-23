@@ -2,7 +2,7 @@
 // Row 1: "rock and bark" (src/world/skyreachrock.js): the layered rock under each island, the bell arch as weathered timber.
 // Row 3 (birds and insects, src/world/skyreachwings.js): three swallows over the islands, three butterflies and a bee on the sky-flowers.
 // Row 3 (landmark and walls, src/world/skyreachlandmark.js): the bell arch gets a shingled roof, gable boards, braces, rope lashings, fieldstone footings and stepping stones.
-// Row 6 (the parachute, behind ?skychute=1; src/world/skychutescene.js, skyreachtoyparts.js): the third cloud, six rings, three packs, two birds and the five toys; nothing with the switch off.
+// Row 6 (the parachute, off with ?skychute=0; src/world/skychutescene.js, skyreachtoyparts.js): the third cloud, six rings, three packs, two birds and the five toys; nothing with the switch off.
 // Row 2 (round two): the soft cloud rim and a few low mossy stones half sunk in the grass (the spurs, the tors and the rope flaps of round one are gone).
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
@@ -627,7 +627,7 @@ const { createSkyreachToys } = await import('../src/world/skyreachtoys.js');
 const { CHUTE, RINGS } = await import('../src/world/skychute.js');
 
 describe('the parachute (?skychute=1; skychutescene.js, skyreachtoyparts.js)', () => {
-  it('off by default: Skyreach builds as before, no third cloud rim and no floor', () => {
+  it('switched off (?skychute=0): Skyreach builds as before, no third cloud rim and no floor', () => {
     setSkychute(false);
     const area = build(new THREE.Scene());
     expect(/** @type {any} */ (area).floors).toBeUndefined();

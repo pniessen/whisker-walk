@@ -58,12 +58,12 @@ describe('Scent Meadow on the maps: switch off (nothing changes)', () => {
     expect(model.walkMapModel(save(CATALOG, 9), CATALOG).stops.map((s) => s.id)).not.toContain('scentmeadow');
   });
 
-  it('is off with no address bar and with no value, and on only with ?scentmeadow=1 (a forced value wins)', async () => {
+  it('is on in a browser address (no value, =1), off only with ?scentmeadow=0, a forced value wins, off with no address bar', async () => {
     const { scentmeadowOn, setScentmeadow } = await import('../src/scentmeadowflag.js');
     const at = (/** @type {string} */ q) => { vi.stubGlobal('location', { search: q }); return scentmeadowOn(); };
     try {
-      expect(at('')).toBe(false);
-      expect(at('?other=1')).toBe(false);
+      expect(at('')).toBe(true);
+      expect(at('?other=1')).toBe(true);
       expect(at('?scentmeadow=0')).toBe(false);
       expect(at('?scentmeadow=1')).toBe(true);
       setScentmeadow(false); expect(at('?scentmeadow=1')).toBe(false);

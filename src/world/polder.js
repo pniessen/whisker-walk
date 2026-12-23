@@ -45,7 +45,7 @@ export function build(/** @type {import('three').Scene} */ scene, { water = {} }
     const river = createWater(P.RIVER, { ...opts, ...look, y: 1, foamStrength: 0.15 }); // seen from the dyke top only
     scene.add(canal.mesh, river.mesh);
     ST.b?.draw?.(scene, opts.quality);
-    return {
+    const area = {
       name: P.POLDER_NAME,
       bounds: { ...P.POLDER_BOUNDS },
       spawn: { ...P.POLDER_SPAWN },
@@ -68,5 +68,6 @@ export function build(/** @type {import('three').Scene} */ scene, { water = {} }
       strayCap: 0,
       life: (/** @type {Record<string, unknown>} */ ctx) => ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, audio: ctx?.audio, tier: ctx?.tier }) ?? { update() {}, dispose() {} },
     };
+    return ST.lively?.lively?.(scene, area) ?? area;
   });
 }

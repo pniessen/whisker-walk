@@ -12,6 +12,9 @@ const { loadTerracesStages } = await import('../src/world/terracesstages.js');
 await loadTerracesStages(); // stage b (the drawn pieces and the mist) is part of the place
 const { build } = await import('../src/world/terraces.js');
 const { isWalkableAt } = await import('../src/player.js');
+const { PLAN: LIVELY } = await import('../src/world/lively/plans/terraces.js'); // the lively plan's stacks and small detail add colliders
+const { clusterColliders } = await import('../src/world/lively/plan.js');
+const LIVE_COLL = LIVELY.stacks.length + clusterColliders(LIVELY).length;
 const { createGround, validateGround } = await import('../src/ground.js');
 const { BASE_CLIMB_BUDGET, canReach } = await import('../src/climbing.js');
 const { DEV_WORLD_IDS } = await import('../src/devworlds.js');
@@ -69,7 +72,7 @@ describe('Andean Terraces: the plan', () => {
     expect(area.pois.length).toBeGreaterThan(0);
     expect(typeof area.life).toBe('function');
     expect(area.evening).toBe(true); // the altitude light and no weather
-    expect(area.perches).toEqual([]);
+    expect(area.perches).toHaveLength(LIVELY.stacks.length); // the lively plan's stacks (the terraces themselves offer none)
   });
   it('has five terraces, 1.2 m apart, and every flight is no steeper than 1 in 3 over a finite ground', () => {
     expect(P.TERRACE_LEVELS).toHaveLength(5);
@@ -302,7 +305,7 @@ describe('Andean Terraces: the mist and the altitude light', () => {
     m.dispose();
     expect(area.duskLight.sunIntensity).toBeGreaterThan(1);
     expect(area.duskLight.fogFar).toBeLessThan(150);
-    expect(area.strayCap).toBe(0);
+    expect(area.strayCap).toBe(LIVELY.strayCap); // the lively plan's friendly cats
     const life = area.life({ reducedMotion: true });
     expect(typeof life.update).toBe('function');
     life.update(1 / 30, 0, { x: 0, z: 26 });
@@ -901,7 +904,7 @@ describe('Andean Terraces beauty pass: the quinoa rows on the high terrace', () 
     expect(q.triangles).toBeLessThan(2500);
     expect(m.geometry.attributes.color).toBeTruthy();
     s.traverse((o) => expect(/** @type {any} */ (o).isLight).toBeFalsy());
-    expect(build(new THREE.Scene()).colliders.length).toBe(P.terracesColliders().length);
+    expect(build(new THREE.Scene()).colliders.length).toBe(P.terracesColliders().length + LIVE_COLL);
     q.dispose();
     expect(s.children.length).toBe(0);
     q.dispose();
@@ -1194,7 +1197,7 @@ describe('terraces: the birds and insects', () => {
     expect(c.triangles).toBeGreaterThan(1500);
     expect(c.triangles).toBeLessThanOrEqual(3125);
     s.traverse((o) => { expect(/** @type {any} */ (o).isLight).toBeFalsy(); expect(o.castShadow).toBeFalsy(); });
-    expect(build(new THREE.Scene()).colliders.length).toBe(P.terracesColliders().length);
+    expect(build(new THREE.Scene()).colliders.length).toBe(P.terracesColliders().length + LIVE_COLL);
     w.dispose();
     expect(s.children.length).toBe(0);
   });
@@ -1266,7 +1269,7 @@ describe('Andean Terraces: rock and bark (beauty pass)', async () => {
     expect(total(s), `rock and bark triangles ${total(s)}`).toBeLessThanOrEqual(2500);
     expect(total(s)).toBeGreaterThan(1200);
     expect(/** @type {THREE.Mesh} */ (ms[0]).castShadow).toBe(false);
-    expect(area.colliders.length).toBe(P.terracesColliders().length);
+    expect(area.colliders.length).toBe(P.terracesColliders().length + LIVE_COLL);
     let lights = 0; s.traverse((o) => { if (/** @type {any} */ (o).isLight) lights++; });
     expect(lights).toBe(0);
   });
@@ -1326,7 +1329,7 @@ describe('Andean Terraces: light and colour (beauty pass)', async () => {
     const m = /** @type {THREE.Mesh} */ (mine(s)[0]);
     expect(m.castShadow).toBe(false);
     expect(/** @type {THREE.Material} */ (m.material).depthWrite).toBe(false);
-    expect(area.colliders.length).toBe(P.terracesColliders().length);
+    expect(area.colliders.length).toBe(P.terracesColliders().length + LIVE_COLL);
     let lights = 0; s.traverse((o) => { if (/** @type {any} */ (o).isLight) lights++; });
     expect(lights).toBe(0);
   });
@@ -1408,7 +1411,7 @@ describe('Andean Terraces beauty pass: the landmark and the walls', () => {
     expect(c.triangles).toBeGreaterThan(0);
     expect(c.triangles).toBeLessThan(CP.CAPS.maxTriangles);
     s.traverse((o) => expect(/** @type {any} */ (o).isLight).toBeFalsy());
-    expect(build(new THREE.Scene()).colliders.length).toBe(P.terracesColliders().length);
+    expect(build(new THREE.Scene()).colliders.length).toBe(P.terracesColliders().length + LIVE_COLL);
     c.dispose();
     expect(s.children.length).toBe(0);
   });
@@ -1487,7 +1490,7 @@ describe('Andean Terraces beauty pass: the first view', () => {
     expect(m.geometry.attributes.color).toBeTruthy();
     s.traverse((o) => expect(/** @type {any} */ (o).isLight).toBeFalsy());
     expect(oldTris(s)).toBe(before);
-    expect(build(new THREE.Scene()).colliders.length).toBe(P.terracesColliders().length);
+    expect(build(new THREE.Scene()).colliders.length).toBe(P.terracesColliders().length + LIVE_COLL);
     life.dispose();
     expect(mesh(s)).toBeUndefined();
     life.dispose();
@@ -1536,7 +1539,7 @@ describe('Andean Terraces: wind and motion (beauty pass)', () => {
     expect(ms.map((m) => m.name).sort()).toEqual(['terraces-wind:cloth', 'terraces-wind:leaves']);
     const tris = trisOf(ms.find((m) => m.name.endsWith('cloth')) ?? ms[0]) + trisOf(ms.find((m) => m.name.endsWith('leaves')) ?? ms[0]) * WN.WIND.leafCount;
     expect(tris).toBeLessThanOrEqual(WN.WIND.maxTriangles);
-    expect(a.colliders.length).toBe(P.terracesColliders().length);
+    expect(a.colliders.length).toBe(P.terracesColliders().length + LIVE_COLL);
     let lights = 0; s.traverse((o) => { if (/** @type {any} */ (o).isLight) lights++; });
     expect(lights).toBe(0);
     expect(ms.every((m) => !(/** @type {THREE.Mesh} */ (m).castShadow))).toBe(true);
@@ -1642,7 +1645,7 @@ describe('Andean Terraces beauty pass: nature corners', () => {
     g.traverse((o) => { const im = /** @type {THREE.InstancedMesh} */ (o); if (im.isMesh) kitTris += ((im.geometry.index ? im.geometry.index.count : im.geometry.attributes.position.count) / 3) * (im.count ?? 1); });
     expect(tri(s) + kitTris, 'net new triangles').toBeLessThanOrEqual(2500);
     s.traverse((o) => expect(/** @type {any} */ (o).isLight).toBeFalsy());
-    expect(build(new THREE.Scene()).colliders.length).toBe(P.terracesColliders().length);
+    expect(build(new THREE.Scene()).colliders.length).toBe(P.terracesColliders().length + LIVE_COLL);
     life.dispose();
     expect(mesh(s)).toBeUndefined();
     expect(grassOf(s)).toBeUndefined();
@@ -1705,7 +1708,7 @@ describe('Andean Terraces beauty pass: the undergrowth', () => {
     expect(find(s).every((g) => !!g)).toBe(true);
     s.traverse((o) => { expect(/** @type {any} */ (o).isLight).toBeFalsy(); });
     for (const g of find(s)) g?.traverse((o) => expect(o.castShadow).toBe(false));
-    expect(build(new THREE.Scene()).colliders.length).toBe(P.terracesColliders().length);
+    expect(build(new THREE.Scene()).colliders.length).toBe(P.terracesColliders().length + LIVE_COLL);
     life.dispose();
     expect(find(s)[0]).toBeUndefined();
     life.dispose();

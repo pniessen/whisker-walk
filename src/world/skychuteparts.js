@@ -1,4 +1,4 @@
-// Skyreach's parachute, drawn (behind ?skychute=1; a lazy file, skychutestage.js only): one cat's canopy with its gores, cords, harness and pack, and the
+// Skyreach's parachute, drawn (off with ?skychute=0; a lazy file, skychutestage.js only): one cat's canopy with its gores, cords, harness and pack, and the
 // soft shadow under her that grows as she comes down. Only drawing: where she is and how open it is come from skychute.js through skychutecat.js.
 //   * The dome is twelve gores in the chute's colours (the rainbow round, bumble-bee bands, a paw print on top), each triangle one colour so the seams are crisp.
 //   * It POPS from a bundle with a small overshoot, ripples in the wind (still under reduced motion), narrows when folded for a swoop, and leans into a turn.

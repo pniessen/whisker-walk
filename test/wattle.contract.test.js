@@ -22,6 +22,9 @@ const STEP = 0.5;
 const inside = (/** @type {number} */ x, /** @type {number} */ z) => x >= B.minX && x <= B.maxX && z >= B.minZ && z <= B.maxZ;
 const standable = (/** @type {number} */ x, /** @type {number} */ z) => inside(x, z) && isWalkableAt(area, x, z);
 const L = P.LEANING_ROCK;
+const { PLAN: LIVELY } = await import('../src/world/lively/plans/wattle.js'); const { stackPerch, clusterColliders } = await import('../src/world/lively/plan.js');
+/** The plan's solid things plus the lively layer's (its perches and clusters), which build adds. */
+const ALL = () => [...P.wattleColliders(), ...LIVELY.stacks.map((s) => stackPerch(s).collider), ...clusterColliders(LIVELY)];
 const inBluff = (/** @type {number} */ x, /** @type {number} */ z) => Math.abs(x - L.x) < L.w / 2 && Math.abs(z - L.z) < L.d / 2;
 
 /** The four-neighbour flood on a 0.5 m grid from the spawn, with the walk's own collision (cat width included). */
@@ -62,13 +65,13 @@ describe('Wattle Creek: the plan', () => {
 describe('Wattle Creek: the layout (slice 1)', () => {
   it('is a dev-switch place (?wattle=1 only) with no jobs, no catalogue row and no save key of its own', () => {
     expect(DEV_WORLD_IDS).toContain('wattle');
-    expect(area.colliders).toEqual(P.wattleColliders());
+    expect(area.colliders).toEqual(ALL());
     expect(area.pois).toEqual(P.AUSTRALIA_POIS);
     expect(area.waters).toEqual([]);
     expect(area.waterFx).toEqual([]);
-    expect(area.perches).toEqual([]);
-    expect(area.collectibles).toEqual([]);
-    expect(area.critterSpawns).toEqual([]);
+    expect(area.perches).toHaveLength(LIVELY.stacks.length); // the lively plan's stacks
+    expect(area.collectibles.map((c) => c.id)).toEqual(LIVELY.finds.map((f) => f.id)); // the lively plan's finds
+    expect(area.critterSpawns).toHaveLength(LIVELY.animals.length); // the lively plan's animals
     expect(typeof area.life).toBe('function'); // the ambient animals are slice 2 (the describe below); the story and the jobs are later
   });
   it('keeps the ground flat (no ground record, so there is no step or drop anywhere), the rolled swell being paint only', () => {
@@ -251,7 +254,7 @@ describe('Wattle Creek: beauty pass, birds and insects', () => {
     let lights = 0;
     sc.traverse((/** @type {any} */ o) => { if (o.isLight) lights++; });
     expect(lights).toBe(0);
-    expect(area.colliders.length).toBe(P.wattleColliders().length); // the flock added none
+    expect(area.colliders.length).toBe(ALL().length); // the flock added none
     expect(() => { f.dispose(); f.dispose(); f.update(0, undefined); }).not.toThrow();
     expect(sc.children.length).toBe(0);
   });
@@ -624,7 +627,7 @@ describe('Wattle Creek: rock and bark (beauty pass: the texture of what stands t
     expect(sig(boardWall(1, 2, 3.8, 2.4, 3.2))).toBe(sig(boardWall(1, 2, 3.8, 2.4, 3.2)));
     expect(sig(tinRoof([0, 2, 0], [4, 2, 0], [0, 3, 2], [4, 3, 2], 10, 3))).toBe(sig(tinRoof([0, 2, 0], [4, 2, 0], [0, 3, 2], [4, 3, 2], 10, 3)));
     expect(tris(ribbedTank(0, 0, 1.4, 2.5))).toBeLessThanOrEqual(130);
-    expect(area.colliders).toEqual(P.wattleColliders());
+    expect(area.colliders).toEqual(ALL());
     expect(scene.children.filter((o) => /** @type {THREE.Light} */ (o).isLight)).toHaveLength(0);
     const src = readSource('src/world/wattlebark.js');
     expect(src).not.toMatch(/Math\.random|Date\.now|performance\.now/);
@@ -761,7 +764,7 @@ describe('Wattle Creek: the first view (beauty pass: arrival to the first bend)'
     const before = JSON.stringify(mesh(sc).matrix.elements);
     F.thin(sc, { name: 'high' });
     expect(JSON.stringify(mesh(sc).matrix.elements)).toBe(before);
-    expect(area.colliders).toEqual(P.wattleColliders());
+    expect(area.colliders).toEqual(ALL());
     expect(scene.children.filter((o) => /** @type {THREE.Light} */ (o).isLight)).toHaveLength(0);
     expect(readSource('src/world/wattlefirst.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
   });
@@ -834,7 +837,7 @@ describe('Wattle Creek: landmark and walls (beauty pass: the stone of Leaning Ro
     const bare = new THREE.Scene();
     addWalls({ dispose() {} }, { scene: bare, tier: { bare: true } });
     expect(bare.children).toHaveLength(0);
-    expect(area.colliders).toEqual(P.wattleColliders());
+    expect(area.colliders).toEqual(ALL());
     expect(sc.children.filter((o) => /** @type {THREE.Light} */ (o).isLight)).toHaveLength(0);
     expect(readSource('src/world/wattlewalls.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
   });
@@ -887,7 +890,7 @@ describe('Wattle Creek: ground texture (beauty pass, round 2: the nature kit\'s 
     const a = await dress(null, false), b = await dress(null, true);
     expect(/** @type {THREE.Mesh} */ (a.mesh).geometry.attributes.position.array).toEqual(/** @type {THREE.Mesh} */ (b.mesh).geometry.attributes.position.array);
     expect(a.sc.children.filter((o) => /** @type {THREE.Light} */ (o).isLight)).toHaveLength(0);
-    expect(area.colliders).toEqual(P.wattleColliders());
+    expect(area.colliders).toEqual(ALL());
     a.life.dispose(); a.life.dispose();
     expect(a.sc.children.filter((o) => o.name === 'natureground:dressing')).toHaveLength(0);
   });
@@ -987,7 +990,7 @@ describe('Wattle Creek: the undergrowth (beauty pass: a meadow of tussock grass 
     expect(tris(lo)).toBeLessThanOrEqual(tris(hi) / 2 + 60);
     expect(tris(lite)).toBeLessThan(tris(hi) / 5);
     expect(hi.children.filter((o) => /** @type {THREE.Light} */ (o).isLight)).toHaveLength(0);
-    expect(area.colliders).toEqual(P.wattleColliders());
+    expect(area.colliders).toEqual(ALL());
   });
   it('keeps every other member of the life, holds still under reduced motion, runs from the clock it is given, and cleans up', async () => {
     const { addUndergrowth } = await K;
@@ -1067,7 +1070,7 @@ describe('Wattle Creek: water and weather (beauty pass: the billabong\'s edge, t
   it('adds no light and no collider, reads no clock or random number, and disposes cleanly, twice', async () => {
     const { sc, life } = await fresh({ tier: null });
     expect(sc.children.filter((o) => /** @type {THREE.Light} */ (o).isLight)).toHaveLength(0);
-    expect(area.colliders).toEqual(P.wattleColliders());
+    expect(area.colliders).toEqual(ALL());
     life.dispose(); life.dispose();
     expect(sc.children).toHaveLength(0);
     expect(readSource('src/world/wattlewater.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
@@ -1131,7 +1134,7 @@ describe('Wattle Creek: nature corners (beauty pass: a fallen limb, ironstone an
     const before = JSON.stringify(mesh(sc).matrix.elements);
     C.thin(sc, { name: 'high' });
     expect(JSON.stringify(mesh(sc).matrix.elements)).toBe(before);
-    expect(area.colliders).toEqual(P.wattleColliders());
+    expect(area.colliders).toEqual(ALL());
     expect(scene.children.filter((o) => /** @type {THREE.Light} */ (o).isLight)).toHaveLength(0);
     expect(readSource('src/world/wattlecorners.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
     expect(readSource('src/world/wattle.js')).not.toMatch(/wattlecorners/);

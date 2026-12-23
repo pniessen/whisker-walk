@@ -149,8 +149,8 @@ export function createSplitHud(/** @type {{ doc?: Document, deps?: import('../ty
       if (d) d.textContent = two;
       b.job.replaceChildren(...story.shown.map((n) => n.cloneNode(true)));
       b.job.classList.toggle('hidden', !story.shown.length);
-      b.goals.innerHTML = g?.innerHTML ?? '';
-      const open = !story.running && !!g && !g.classList.contains('hidden') && /class="goal [^"]*\bnext\b/.test(b.goals.innerHTML);
+      const fold = !!g?.classList.contains('folded'); if (fold) b.goals.textContent = `${g?.dataset?.head ?? ''} ▾`; else b.goals.innerHTML = g?.innerHTML ?? ''; // (folded: its one line, "Errands: later", src/storyfirst.js)
+      const open = !story.running && !!g && !g.classList.contains('hidden') && (fold || /class="goal [^"]*\bnext\b/.test(b.goals.innerHTML));
       b.goals.classList.toggle('hidden', !open);
       b.badges.innerHTML = bd?.innerHTML ?? '';
       b.badges.classList.toggle('hidden', !bd || bd.classList.contains('hidden') || !bd.children.length);

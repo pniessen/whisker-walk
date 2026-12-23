@@ -6,12 +6,12 @@ const pt = (/** @type {number} */ x, /** @type {number} */ z) => Object.freeze({
 
 // Stage 1, the water: three glints on the channel (she steps up to each), then the cistern's rim
 export const GLINT_SPOTS = Object.freeze([pt(-36, 0.8), pt(-8, 1.4), pt(15, 1.8)]);
-export const GLINT_R = 2.2;
+export const GLINT_R = 3.6; // (play-fix 17: from 2.2, so walking down the canyon path wakes each glint; the channel lies 1.5 to 2.7 m off the path)
 export const RIM = pt(21, -14.4);
-export const RIM_REACH = 2.4;
+export const RIM_REACH = 3.4; // (play-fix 17: from 2.4, so the stair head itself is near enough)
 // Stage 2, the echo stones (the plan's three carved niches) and the lamp bowl at the hall door
 export const STONE_SPOTS = ECHO_STONES;
-export const STONE_REACH = 1.6;
+export const STONE_REACH = 1.7; // (the stones stand 3.5 m apart: as wide as it goes with one press still touching one stone)
 export const DOOR = pt(HALL.x, -16.3);
 // Stage 3, the potter's shelf (the jar's place) and the cistern terrace where it is set down
 export const SHELF = JOB_CARRY_JAR.start;

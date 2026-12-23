@@ -67,7 +67,7 @@ export function build(/** @type {import('three').Scene} */ scene, { water = {} }
     K.boardwalk(kit, M, P.BOARDWALK);
     for (const m of kit.meshes()) scene.add(m);
     ST.b?.draw?.(scene, water.quality, water.reducedMotion ?? false);
-    return {
+    const area = {
       name: P.LAKEFEN_NAME,
       bounds: { ...P.LAKEFEN_BOUNDS },
       spawn: { ...P.LAKEFEN_SPAWN },
@@ -92,5 +92,6 @@ export function build(/** @type {import('three').Scene} */ scene, { water = {} }
       strayCap: 0,
       life: (/** @type {Record<string, unknown>} */ ctx) => ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, tier: ctx?.tier, nature: ctx?.nature }) ?? { update() {}, dispose() {} },
     };
+    return ST.b?.lively?.(scene, area) ?? area; // the lively layer (stage b): finds, animals, perches, tips, playthings
   });
 }

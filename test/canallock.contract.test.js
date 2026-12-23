@@ -69,6 +69,8 @@ import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
 import { readSource } from './helpers/readsrc.js';
 import * as GR from '../src/world/canallockground.js';
+import { PLAN as LIVELY } from '../src/world/lively/plans/canallock.js';
+import { stackPerch, clusterColliders } from '../src/world/lively/plan.js';
 
 stubCanvasDocument();
 const { loadCanallockStages } = await import('../src/world/canallockstages.js');
@@ -81,6 +83,7 @@ const { isWalkableAt } = await import('../src/player.js');
 
 const G = GR.CANALLOCK_GROUND;
 const solids = GR.canalLockSolids();
+const withLively = [...solids, ...LIVELY.stacks.map((st) => stackPerch(st).collider), ...clusterColliders(LIVELY)]; // what the built place holds: the plan's solids, then the lively plan's stacks and its clusters' solid pieces
 const walked = GR.walkFlood({ colliders: solids });
 const open = GR.openCells({ colliders: solids });
 const keyOf = (x, z) => `${x},${z}`;
@@ -159,7 +162,7 @@ describe('Canal Lock: the built place', () => {
     expect(area.name).toBe('Canal Lock');
     expect(area.bounds).toEqual(P.CANALLOCK_BOUNDS);
     expect(area.spawn).toEqual(P.CANALLOCK_SPAWN);
-    expect(area.colliders).toEqual(solids);
+    expect(area.colliders).toEqual(withLively);
     expect(area.ground).toBe(G);
     expect(area.waters).toEqual(GR.CANALLOCK_WATERS);
     expect(area.waterFx).toHaveLength(2);
@@ -177,16 +180,16 @@ describe('Canal Lock: the built place', () => {
     expect(scene.children.length).toBeLessThan(50);
     expect(/** @type {THREE.Mesh} */ (scene.getObjectByName('canallock:far')).material.fog).toBe(false);
   });
-  it('has no story: no jobs, no finds, no map circle', () => {
-    expect(area.collectibles).toEqual([]);
-    expect(area.critterSpawns).toEqual([]);
-    expect(area.perches).toEqual([]);
+  it('has no story: no jobs, no map circle (the lively plan\'s finds, animals and perches only: test/lively.contract.test.js)', () => {
+    expect(area.collectibles.map((c) => c.id)).toEqual(LIVELY.finds.map((f) => f.id));
+    expect(area.critterSpawns).toHaveLength(LIVELY.animals.length);
+    expect(area.perches).toHaveLength(LIVELY.stacks.length);
     const life = area.life();
     expect(() => { life.update(); life.dispose(); }).not.toThrow();
   });
-  it('offers only errands that can be finished here (no scenics, yarn ball, finds, boxes or villagers yet)', () => {
+  it('offers only errands that can be finished here (with the lively plan: finds, scenics, a yarn ball, boxes and friends; still no story)', () => {
     const a = build(new THREE.Scene());
-    expect(GOAL_POOL.filter((g) => goalFits(g, a)).map((g) => g.type).sort()).toEqual(['critter', 'friend', 'photo', 'treasure']);
+    expect(GOAL_POOL.filter((g) => goalFits(g, a)).map((g) => g.type).sort()).toEqual(['collectible', 'critter', 'friend', 'hunt', 'mischief', 'photo', 'play', 'scenic', 'sits', 'treasure']);
     for (const r of [0, 0.3, 0.6, 0.99]) expect(createGoals(() => r, a).goals).toHaveLength(3);
   });
 });
@@ -577,7 +580,7 @@ describe('Canal Lock: rock and bark (weathering)', async () => {
     const lite = new THREE.Scene();
     build(lite, { water: { quality: LITE } });
     expect(lite.children.filter((o) => o.name === 'canallock:wear')).toHaveLength(0);
-    expect(area.colliders).toEqual(GR.canalLockSolids());
+    expect(area.colliders).toEqual(withLively);
   });
 });
 
@@ -703,7 +706,7 @@ describe('Canal Lock: first view (the arrival meadow)', async () => {
     const scene = new THREE.Scene();
     const area = build(scene, {});
     expect(scene.children.filter((o) => o.name === 'canallock:meadow')).toHaveLength(1);
-    expect(area.colliders).toEqual(GR.canalLockSolids());
+    expect(area.colliders).toEqual(withLively);
     const lite = new THREE.Scene();
     build(lite, { water: { quality: LITE } });
     expect(lite.children.filter((o) => o.name === 'canallock:meadow')).toHaveLength(0);
@@ -770,7 +773,7 @@ describe('Canal Lock: landmark and walls', async () => {
     expect(low.children.filter((o) => o.name === 'canallock:landmark')).toHaveLength(1);
     const lite = new THREE.Scene(); build(lite, { water: { quality: LITE } });
     expect(lite.children.filter((o) => o.name === 'canallock:landmark')).toHaveLength(0);
-    expect(area.colliders).toEqual(GR.canalLockSolids());
+    expect(area.colliders).toEqual(withLively);
   });
 });
 
@@ -939,7 +942,7 @@ describe('Canal Lock: light and color', async () => {
     let lit = 0, dark = 0; // a face toward the sun is warmer (red over blue) than one turned away
     for (let i = 0; i < n.count; i++) { const k = n.getX(i) * -0.79 + n.getZ(i) * -0.53, warm = col.getX(i) / col.getZ(i); if (k > 0.7) lit = Math.max(lit, warm); if (k < -0.7) dark = Math.max(dark, warm); }
     expect(lit).toBeGreaterThan(dark);
-    expect(area.colliders).toEqual(GR.canalLockSolids());  });
+    expect(area.colliders).toEqual(withLively);  });
 });
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -1004,7 +1007,7 @@ describe('Canal Lock: nature corners (log, stump, fairy ring)', async () => {
     expect(mesh.geometry.attributes.position.count / 3).toBe(C.cornersTriangles(null));
     expect(mesh.castShadow).toBe(false);
     expect(ferns(scene)).toHaveLength(1);
-    expect(area.colliders).toEqual(GR.canalLockSolids());
+    expect(area.colliders).toEqual(withLively);
     expect(STAGE.b.colliders()).toEqual([]);
     const lite = new THREE.Scene();
     build(lite, { water: { quality: LITE } });

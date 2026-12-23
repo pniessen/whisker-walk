@@ -1,4 +1,4 @@
-// Cat two's parachute in Skyreach (behind ?skychute=1; made by skychutestage.js second(), read by the couch seat src/coop/seatskate.js through life.skate.second):
+// Cat two's parachute in Skyreach (off with ?skychute=0; made by skychutestage.js second(), read by the couch seat src/coop/seatskate.js through life.skate.second):
 // the same pad, rack, step, corner and toys as cat one's, and the same pure ride (skychute.js), driven by cat two's stick and buttons, with her own canopy.
 //   * A seat of couch play: while she rides the walk's own step does not move her, so this places her body each frame and carries her split-screen camera along.
 //   * Her A (pounce) is the hop: at the step with a chute on it jumps; in the drift it folds the canopy for a swoop. X (the prompt) does everything else.
@@ -94,8 +94,8 @@ export function createChuteSecond(host, shared) {
     get over() { return cat.riding; },
     /** Her A: the hop. True when the ride took it. @param {string} action */
     press(action) {
+      if (cat.st?.phase === 'drift' && (action === 'pounce' || action === 'interact')) { if (cat.fold()) sound.play('swoop'); return true; } // the pop line: "E to swoop"
       if (action !== 'pounce') return cat.riding;
-      if (cat.st?.phase === 'drift') { if (cat.fold()) sound.play('swoop'); return true; }
       if (cat.riding) return true;
       const p = who?.body.position;
       if (p && cat.worn && offerAt(p, cat.worn)?.act === 'jump') { pending = 'jump'; return true; }

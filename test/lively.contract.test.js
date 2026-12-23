@@ -114,6 +114,42 @@ const WORLDS = {
     },
     water: async () => (await import('../src/world/greeceplan.js')).inWater,
   },
+  piratecove: {
+    build: async () => {
+      const { loadPiratecoveStages } = await import('../src/world/piratecovestages.js');
+      await loadPiratecoveStages();
+      const { build } = await import('../src/world/piratecove.js');
+      return build(new THREE.Scene());
+    },
+    water: async () => (await import('../src/world/piratecoveplan.js')).inWater,
+  },
+  castlehill: {
+    build: async () => {
+      const { loadCastlehillStages } = await import('../src/world/castlehillstages.js');
+      await loadCastlehillStages();
+      const { build } = await import('../src/world/castlehill.js');
+      return build(new THREE.Scene());
+    },
+    water: async () => (await import('../src/world/castlehillplan.js')).inWater,
+  },
+  railwayhalt: {
+    build: async () => {
+      const { loadRailwayhaltStages } = await import('../src/world/railwayhaltstages.js');
+      await loadRailwayhaltStages();
+      const { build } = await import('../src/world/railwayhalt.js');
+      return build(new THREE.Scene());
+    },
+    water: async () => (await import('../src/world/railwayhaltplan.js')).inWater,
+  },
+  clockbend: {
+    build: async () => {
+      const { loadClockbendStages } = await import('../src/world/clockbendstages.js');
+      await loadClockbendStages();
+      const { build } = await import('../src/world/clockbend.js');
+      return build(new THREE.Scene());
+    },
+    water: async () => (await import('../src/world/clockbendplan.js')).inWater,
+  },
   scentmeadow: {
     build: async () => {
       const { loadScentmeadowStages } = await import('../src/world/scentmeadowstages.js');
@@ -149,6 +185,78 @@ const WORLDS = {
       return build(new THREE.Scene());
     },
     water: async () => (await import('../src/world/scottishhighlandsplan.js')).inWater,
+  },
+  windisle: {
+    build: async () => {
+      const { loadWindisleStages } = await import('../src/world/windislestages.js');
+      await loadWindisleStages();
+      const { build } = await import('../src/world/windisle.js');
+      return build(new THREE.Scene());
+    },
+    water: async () => (await import('../src/world/windisleplan.js')).inWater,
+  },
+  wattle: {
+    build: async () => {
+      const { loadWattleStages } = await import('../src/world/wattlestages.js');
+      await loadWattleStages();
+      const { build } = await import('../src/world/wattle.js');
+      return build(new THREE.Scene());
+    },
+    water: async () => (await import('../src/world/wattleplan.js')).inWater,
+  },
+  terraces: {
+    build: async () => {
+      const { loadTerracesStages } = await import('../src/world/terracesstages.js');
+      await loadTerracesStages();
+      const { build } = await import('../src/world/terraces.js');
+      return build(new THREE.Scene());
+    },
+    water: async () => { const { POOL } = await import('../src/world/terracesplan.js'); return (/** @type {number} */ x, /** @type {number} */ z) => Math.hypot(x - POOL.x, z - POOL.z) < POOL.r; }, // the one pool (the terraces' only water)
+  },
+  granite: {
+    build: async () => {
+      const { loadGraniteStages } = await import('../src/world/granitestages.js');
+      await loadGraniteStages();
+      const { build } = await import('../src/world/granite.js');
+      return build(new THREE.Scene());
+    },
+    water: async () => { const { POOL, riverGap } = await import('../src/world/graniteplan.js'); return (/** @type {number} */ x, /** @type {number} */ z) => riverGap(x, z) < 0.3 || Math.hypot(x - POOL.x, z - POOL.z) < POOL.r; }, // the shallow river and the falls pool (no swimming, but nothing is set in them)
+  },
+  chimneyvale: {
+    build: async () => {
+      const { loadChimneyvaleStages } = await import('../src/world/chimneyvalestages.js');
+      await loadChimneyvaleStages();
+      const { build } = await import('../src/world/chimneyvale.js');
+      return build(new THREE.Scene());
+    },
+    water: async () => (await import('../src/world/chimneyvaleplan.js')).inWater,
+  },
+  lakefen: {
+    build: async () => {
+      const { loadLakefenStages } = await import('../src/world/lakefenstages.js');
+      await loadLakefenStages();
+      const { build } = await import('../src/world/lakefen.js');
+      return build(new THREE.Scene());
+    },
+    water: async () => { const { lakefenWaters } = await import('../src/world/lakefenplan.js'); const { inWater } = await import('../src/world/water.js'); const ws = lakefenWaters(); return (/** @type {number} */ x, /** @type {number} */ z) => inWater(ws, x, z); },
+  },
+  polder: {
+    build: async () => {
+      const { loadPolderStages } = await import('../src/world/polderstages.js');
+      await loadPolderStages();
+      const { build } = await import('../src/world/polder.js');
+      return build(new THREE.Scene());
+    },
+    water: async () => (await import('../src/world/polderplan.js')).inWater,
+  },
+  canallock: {
+    build: async () => {
+      const { loadCanallockStages } = await import('../src/world/canallockstages.js');
+      await loadCanallockStages();
+      const { build } = await import('../src/world/canallock.js');
+      return build(new THREE.Scene());
+    },
+    water: async () => (await import('../src/world/canallockplan.js')).inWater,
   },
   hollow: {
     build: async () => {
