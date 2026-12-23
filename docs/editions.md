@@ -11,12 +11,12 @@ The tables are features/editions.json. A world in the registry keeps its own lin
 
 | Edition | missing | flag-only | differs |
 |---|---|---|---|
-| web | 0 | 33 | 0 |
-| ios | 0 | 29 | 0 |
-| android | 0 | 29 | 0 |
-| board | 0 | 29 | 0 |
-| family | 0 | 33 | 0 |
-| swift | 66 | 0 | 4 |
+| web | 0 | 34 | 0 |
+| ios | 0 | 30 | 0 |
+| android | 0 | 30 | 0 |
+| board | 0 | 30 | 0 |
+| family | 0 | 34 | 0 |
+| swift | 67 | 0 | 4 |
 
 ## All entries
 
@@ -76,6 +76,7 @@ The tables are features/editions.json. A world in the registry keeps its own lin
 | market-shops | ?shops (off) | flag | flag | flag | flag | flag | missing |
 | feature-lands-on | ?lands (on for everyone; ?lands=0 turns it off) | on | on | on | on | on | missing |
 | feature-landscape | ?landscape (off; ?landscape=1 turns it on) | flag | flag | flag | flag | flag | missing |
+| feature-balloon-view | ?balloonview (off; ?balloonview=1 turns it on) | flag | flag | flag | flag | flag | missing |
 | secret-tunnels | ?tunnels (off) | flag | flag | flag | flag | flag | missing |
 | loading-screen-choice | ?splash (on; 3D is the default without a stored choice; 3D falls back to Drawn if too slow or unavailable; ?splash=flat|3d|off forces one for a page load) | on | on | on | on | on | na |
 | splash-3d | ?splash (on; this is the default; ?splash=3d forces it, ?splash=flat forces Drawn, ?splash=off gives today's splash) | on | on | on | on | on | na |

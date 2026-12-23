@@ -237,6 +237,12 @@ export const STORY_CARDS = {
     preview: 'The tea-house cat points up the long hill. A young fox sits on the path, shy of the way up, and a tea tray waits in the yard.',
     done: ['The tea has reached the top, the hidden grove is found, and the young fox is no longer shy.'],
   },
+  // Tufty at the Bridge (the Himalayan Trail, ?himalayantrail=1): walk-scoped, so the card is the same at every start.
+  himalayantrail: {
+    title: 'Tufty at the Bridge',
+    preview: 'A young yak calls from high up. A flask of warm tea waits by the gateway, and the rope bridge sways.',
+    done: ['Tufty crossed the bridge, the tea is warm and the wool is back on the line.'],
+  },
   // Three Hellos (Geyser Basin, ?kettle=1): walk-scoped, so the card is the same at every start.
   kettle: {
     title: 'Three Hellos',
