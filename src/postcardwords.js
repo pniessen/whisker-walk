@@ -45,6 +45,7 @@ export const POSTCARD_ROWS = Object.freeze({
   canallock: { look: 'Look for the boats waiting at the canal lock.' },
   canyon: { look: 'Look for the old cistern in the canyon.' },
   bamboo: { look: 'Look for the chime posts among the bamboo.' },
+  mangroveboardwalk: { look: 'Look for the big mangrove trees on their tall roots in the water.' },
   wattle: { look: 'Look for Leaning Rock, with its layers of stone.' },
   arches: { look: 'Look for Balanced Rock.' },
   floatingmarket: { look: 'Look for the little market boats on the water.' },
