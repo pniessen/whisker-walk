@@ -9,7 +9,7 @@ const q = process.argv[2] || '/?skyreach=1&skychute=1&tv=1&coop=1';
 const p = await open({ url: q, pads: 2, settings: { tv: true, couch: true } });
 // cat two: her body (the coop seam), her ride (the stage's second rider, made by her seat already), her half's prompt line
 const where2 = () => p.ev(`import('/src/coopseam.js').then((m) => { const c = m.coop.secondPos?.(); if (!c) return null; const life = window.__ww.session.areaLife; const two = life?.skychute ? life.skate.second() : null; const st = two?.cat.st;
-  const hud = document.querySelector('#sp-hud-1'); const t = hud ? hud.textContent.replace(/\\s+/g, ' ').trim() : ''; const line = [...document.querySelectorAll('#sp-hud-1 *, .coop-prompt, [data-cat="1"]')].map((e) => e.textContent.trim()).find((x) => /—/.test(x)) ?? null;
+  const hud = document.querySelector('#sp-hud-1'); const t = hud ? hud.textContent.replace(/\\s+/g, ' ').trim() : ''; const slot = document.querySelector('.coop-slot.right'); const line = slot && !slot.hidden && slot.textContent.trim() ? slot.textContent.replace(/\\s+/g, ' ').trim() : null;
   return { x: +c.x.toFixed(2), y: +(c.y ?? 0).toFixed(2), z: +c.z.toFixed(2), phase: st ? st.phase : null, kind: st ? st.kind : null, swoops: st ? st.swoops : 0, worn: two?.cat.worn ?? null, prompt: line, hud: t.slice(0, 120) }; })`);
 const one = { i: 0, pos: () => where(p), press: (w) => p.tap(w === 'interact' ? B.square : B.cross, 0), shot: (n) => p.shot(n), check };
 const two = { i: 1, pos: where2, press: (w) => p.tap(w === 'interact' ? B.square : B.cross, 1), shot: (n) => p.shot(n), check };
