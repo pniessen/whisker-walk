@@ -11,6 +11,7 @@ import { build } from '../src/world/templegarden.js';
 import * as M from '../src/world/templegardenmove.js';
 import * as LP from '../src/world/templegardenlifeplan.js';
 import { readSource } from './helpers/readsrc.js';
+import { templegardenShrubColliders } from '../src/world/templegardenplants.js';
 
 const CAT_R = 0.35; // CAT_RADIUS (src/playermove.js)
 const B = P.TEMPLEGARDEN_BOUNDS;
@@ -140,7 +141,7 @@ describe('Temple Garden: the layout (slice 1)', () => {
     expect(area.bounds).toEqual(B);
     expect(area.spawn).toEqual(S);
     expect(area.ground).toBe(G);
-    expect(area.colliders).toEqual(P.templegardenColliders());
+    expect(area.colliders).toEqual([...P.templegardenColliders(), ...templegardenShrubColliders()]); // the plan's solid things, then the look pass's shrubs
     expect(area.waters[0].decks).toEqual(P.WATERS[0].decks);
     expect(area.pois.length).toBe(P.TEMPLEGARDEN_POIS.length);
     expect(area.waterFx.length).toBe(1);
