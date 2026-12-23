@@ -463,6 +463,21 @@ describe('Red Rock Desert: the landmark stone (beauty pass)', async () => {
     expect(src).not.toMatch(/Math\.random|Date\.now|performance\.now/);
     expect(src).not.toMatch(/natureplant|render\/grass|naturewater/);
   });
+  it('look pass: the Gap buttes are broad flat-topped bodies, not columns, and leave the Gap and its path clear', () => {
+    for (const b of S.butteBodies()) {
+      expect(b.hx * 2, 'wider than half its height: a butte, never a spire').toBeGreaterThan(b.h * 0.8);
+      expect(b.hz * 2).toBeGreaterThan(b.h * 0.45);
+      const gapSide = b.x < P.THE_GAP.x ? b.x + b.hx : b.x - b.hx;
+      expect(gapSide > P.RIM.gapMinX && gapSide < P.RIM.gapMaxX, 'the body stays out of the Gap').toBe(false);
+      for (let t = -1; t <= 1; t += 0.1) expect(P.pathGap(b.x + t * b.hx, b.z), `${b.x + t * b.hx}`).toBeGreaterThan(0);
+    }
+  });
+  it('look pass: the broad buttes walls are solid (their colliders cover each body end to end, and reach the walk)', () => {
+    const cs = S.butteColliders();
+    for (const b of S.butteBodies()) for (let t = -0.9; t <= 0.9; t += 0.1) expect(cs.some((c) => Math.hypot(b.x + t * b.hx - c.x, b.z - c.z) < c.r), `${t}`).toBe(true);
+    expect(readSource('src/world/redrockdesertstageb.js')).toMatch(/colliders: \(\) => butteColliders\(\)/);
+    expect(readSource('src/world/redrockdesert.js')).toMatch(/ST\.b\?\.colliders\?\.\(\)/);
+  });
 });
 
 // ---- The water and weather pass (the rock pool, the dry wash's stones, the damp bank and the rings; src/world/redrockdesertwater.js) ----
