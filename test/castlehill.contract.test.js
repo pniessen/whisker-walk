@@ -225,6 +225,23 @@ describe("Castle Hill: the layout, on the walk's ground", async () => {
     expect(BS.pierZ1).toBeGreaterThanOrEqual(D.z + D.d / 2); // under the beams' far end
     expect(got.filter((o) => o.bucket === 'wood').length).toBeGreaterThanOrEqual(8); // the hinge straps, bolts and pins
   });
+  it('hangs the walk\'s small things on the parapets (slits, torches, rings, a spout, rope, a bucket, tiles, herbs, ivy, nests), none where a cat can stand', async () => {
+    const THREE = await import('three');
+    const { castleGreebles, greebleSpots } = await import('../src/world/castlehillgreebles.js');
+    const kinds = new Set(greebleSpots().map((g) => g.kind));
+    for (const k of ['slit', 'torch', 'ring', 'spout', 'rope', 'bucket', 'tiles', 'herbs', 'ivy', 'nest']) expect(kinds.has(k), k).toBe(true);
+    const got = [];
+    castleGreebles({ put: (bucket, _m, g) => { g.computeBoundingBox(); got.push({ bucket, b: g.boundingBox }); } }, { paint: new THREE.MeshBasicMaterial() });
+    expect(new Set(got.map((o) => o.bucket))).toEqual(new Set(['dark', 'stonelight', 'wood', 'ivy'])); // the stage's own buckets: no new draws
+    const HALF = 0.15; // a cat's half width: her body reaches this far past her centre
+    for (const { b } of got) {
+      if (b.min.y > P.WALL.y + P.PARAPET.wall - 0.02) continue; // on the parapet's top
+      for (const x of [b.min.x - HALF, b.max.x + HALF]) for (const z of [b.min.z - HALF, b.max.z + HALF]) {
+        const standsBy = Math.abs(area.ground.y(x, z) - P.WALL.y) < 0.5 && !P.inCastleSolid(x, z, P.CLEAR); // a cat could stand here, on the walk, beside it
+        expect(standsBy, `${x.toFixed(2)},${z.toFixed(2)}`).toBe(false);
+      }
+    }
+  });
   it("puts nothing solid on the path, the bridge or the gate's passage", () => {
     for (const c of area.colliders) {
       const isPillar = P.GATEHOUSE.pillars.some((p) => p.x === c.x && p.z === c.z);
