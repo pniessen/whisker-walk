@@ -67,10 +67,11 @@ describe('Scottish Highlands: the layout (slice 1, the built place)', () => {
     expect(area.name).toBe(P.SCOTTISHHIGHLANDS_NAME);
     expect(area.bounds).toEqual(B);
     expect(area.spawn).toEqual(S);
-    expect(area.colliders).toEqual(P.scottishhighlandsColliders());
+    // The lively layer adds the perch stacks' own colliders on top of the world's.
+    expect(area.colliders).toEqual(expect.arrayContaining(P.scottishhighlandsColliders()));
     expect(area.pois).toHaveLength(P.SCOTTISHHIGHLANDS_POIS.length);
     expect(area.waters.map((w) => w.id)).toEqual(['loch', 'neck', 'burn']);
-    expect(area.waterFx).toHaveLength(3);
+    expect(area.waterFx).toHaveLength(1); // look 3: one surface cut to the smooth shore
   });
   it('lets the cat reach every point of interest under the game\'s own walk rule (the water margin and the decks included)', () => {
     expect(gameFlood.seen.size).toBeGreaterThan(3000);
@@ -110,7 +111,8 @@ describe('Scottish Highlands: the layout (slice 1, the built place)', () => {
     for (const k of ['scottishhighlandsb:slope', 'scottishhighlandsb:stones', 'scottishhighlandsb:walls', 'scottishhighlandsb:roof', 'scottishhighlandsb:drystone', 'scottishhighlandsb:deer', 'scottishhighlandsb:birch']) expect(names, k).toContain(k);
     let tris = 0;
     scene.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh) tris += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; });
-    expect(tris).toBeLessThan(13000);
+    // The lively layer (finds, perches, small natural pieces) adds about 5,100 triangles (measured 18,118); the ceiling grows by that and no more.
+    expect(tris).toBeLessThan(18500);
     expect(scene.children.length).toBeLessThan(40);
   });
 });
@@ -284,5 +286,97 @@ describe('Scottish Highlands: the two jobs', async () => {
       r.job.dispose();
       dom.restore();
     }
+  });
+});
+
+describe('Scottish Highlands: look pass 3 (the smooth shore)', async () => {
+  const S3 = await import('../src/world/scottishhighlandsshore.js');
+  const L = S3.SHORE, n = L.length;
+  it('draws the water, the bank and the shingle from one closed outline of short segments with no hard corner', () => {
+    expect(n).toBeGreaterThan(300);
+    let worst = 0;
+    for (let i = 0; i < n; i++) {
+      const a = L[(i + n - 1) % n], b = L[i], c = L[(i + 1) % n];
+      expect(Math.hypot(c[0] - b[0], c[1] - b[1])).toBeLessThan(0.6);
+      const t1 = Math.atan2(b[1] - a[1], b[0] - a[0]), t2 = Math.atan2(c[1] - b[1], c[0] - b[0]);
+      worst = Math.max(worst, Math.abs(Math.atan2(Math.sin(t2 - t1), Math.cos(t2 - t1))));
+    }
+    expect(worst).toBeLessThan(0.7); // under 40 degrees between neighbouring segments: no square corner
+    expect(S3.SHORE_PIECES).toHaveLength(n);
+    for (let i = 0; i < n; i += 7) expect(Math.abs(P.waterGap(L[i][0], L[i][1]))).toBeLessThan(0.1); // the walk rule's water edge is the drawn one
+  });
+  it('stops the cat within 0.4 m of the drawn shore and never lets her step past it (off the decks)', () => {
+    const area = { waters: P.scottishhighlandsWaters() };
+    const deck = (x, z) => P.onPath(x, z) || area.waters.some((w) => (w.decks ?? []).some((d) => x >= d.minX && x <= d.maxX && z >= d.minZ && z <= d.maxZ));
+    let checked = 0;
+    for (let i = 0; i < n; i += 3) {
+      const a = L[(i + n - 1) % n], c = L[(i + 1) % n], len = Math.hypot(c[0] - a[0], c[1] - a[1]);
+      let nx = -(c[1] - a[1]) / len, nz = (c[0] - a[0]) / len;
+      if (S3.shoreGap(L[i][0] + nx * 0.4, L[i][1] + nz * 0.4) < 0) { nx = -nx; nz = -nz; } // point the normal at dry land
+      const ox = L[i][0] + nx * 0.4, oz = L[i][1] + nz * 0.4, ix = L[i][0] - nx * 0.1, iz = L[i][1] - nz * 0.1;
+      if (S3.shoreDistance(ox, oz) < 0.38) continue; // a narrow spit: the 0.4 m point is near another stretch of shore
+      checked++;
+      expect(isWalkableAt(area, ox, oz), ox + ',' + oz).toBe(true);
+      if (!deck(ix, iz)) expect(isWalkableAt(area, ix, iz), ix + ',' + iz).toBe(false);
+    }
+    expect(checked).toBeGreaterThan(n / 4);
+  });
+  it('keeps the story places dry and the two crossings inside their decks', () => {
+    for (const s of [P.LAMB_SPOT, P.HERON_SPOT]) expect(P.waterGap(s.x, s.z)).toBeGreaterThan(1.2);
+    for (const p of P.SCOTTISHHIGHLANDS_POIS) if (!P.inWater(p.x, p.z) && !P.onPath(p.x, p.z)) expect(P.waterGap(p.x, p.z), p.x + ',' + p.z).toBeGreaterThan(0.35);
+    const across = (z) => { let lo = Infinity, hi = -Infinity; for (let x = -10; x <= 25; x += 0.05) if (P.waterGap(x, z) < 0) { lo = Math.min(lo, x); hi = Math.max(hi, x); } return [lo, hi]; };
+    const [b0, b1] = across(6); expect(b0).toBeGreaterThan(-3.8); expect(b1).toBeLessThan(3.8); // the burn under the five stones
+    const [n0, n1] = across(-33.5); expect(n0).toBeGreaterThan(10); expect(n1).toBeLessThan(18); // the loch's neck under the footbridge
+  });
+  it('lays the heather as a carpet of thousands of small sprigs in drifts: taller in the middle, three close purples, off the trails and the water', async () => {
+    const F = await import('../src/world/scottishhighlandsflora.js'), Hm = await import('../src/world/scottishhighlandsheather.js');
+    const drifts = F.heatherDrifts(), carpet = Hm.carpetPlacements(drifts, [], () => true);
+    expect(drifts.length).toBeGreaterThan(15);
+    expect(carpet.length).toBeGreaterThan(3000);
+    expect(new Set(carpet.map((c) => c.colour)).size).toBe(3);
+    const mean = (/** @type {typeof carpet} */ a) => a.reduce((s, c) => s + c.scale, 0) / a.length;
+    const mid = carpet.filter((c) => Hm.driftDepth(drifts, c.x, c.z) < 0.4), rim = carpet.filter((c) => Hm.driftDepth(drifts, c.x, c.z) > 0.8);
+    expect(mean(mid)).toBeGreaterThan(mean(rim) * 1.2); // taller in the middle
+    expect(rim.length / mid.length).toBeLessThan(1.5); // and thinning at the edge
+    const room = (/** @type {number} */ x, /** @type {number} */ z) => P.pathGap(x, z) > 0.1 && P.waterGap(x, z) > 0.1;
+    expect(Hm.carpetPlacements(drifts, [], room).every((c) => room(c.x, c.z))).toBe(true);
+    const g = Hm.tuftGeometry(), tris = (g.index ? g.index.count : g.getAttribute('position').count) / 3;
+    expect(tris).toBeLessThanOrEqual(16); // small sprigs, cheap enough for thousands
+    expect(F.rustBrackenPlacements().every((b) => Hm.driftDepth(drifts, b.x, b.z) >= 1.4)).toBe(true); // the rust bracken stands apart
+    expect(Hm.driftGap(drifts, drifts[0].x, drifts[0].z)).toBeLessThan(0); // the ground under a drift is painted from its edge in
+  });
+  it('raises the hills as one ground with one ridge line, burns down the folds and the crag on its slope, all outside the walk and the deer', async () => {
+    const R = await import('../src/world/scottishhighlandsridge.js');
+    const [hills, ...burns] = R.ridgeGeometry();
+    expect(burns.length).toBeGreaterThan(8);
+    let top = 0, tris = 0;
+    for (const g of [hills, ...burns]) {
+      const p = g.attributes.position; tris += p.count / 3;
+      for (let k = 0; k < p.count; k++) if (p.getY(k) > 0.05) { const x = p.getX(k), z = p.getZ(k); expect((Math.abs(x) > 35.5 || z < -37.5) && P.DEER_RIDGE.deer.every((d) => Math.hypot(x - d.x, z - d.z) > 0.5), x + ',' + z).toBe(true); top = Math.max(top, p.getY(k)); }
+    }
+    expect(top).toBeGreaterThan(10); // a real skyline
+    expect(tris).toBeLessThan(2500); // few triangles: stage b's ceiling holds
+    expect(R.CRAG.x).toBeLessThan(-38); expect(R.CRAG.y).toBeGreaterThan(1);
+  });
+  it('breaks the ridge: real summits above a jagged line, burns as threads widening downwards, two small falls', async () => {
+    const R = await import('../src/world/scottishhighlandsridge.js');
+    const [hills, ...burns] = R.ridgeGeometry();
+    const hp = hills.attributes.position, ys = [];
+    for (let k = 0; k < hp.count; k++) ys.push(hp.getY(k));
+    const sorted = [...ys].sort((a, b) => a - b), line = sorted[Math.floor(sorted.length * 0.9)];
+    /** @type {number[][]} */ const peaks = [];
+    for (let k = 0; k < hp.count; k++) if (hp.getY(k) > line + 4 && peaks.every((q) => Math.hypot(q[0] - hp.getX(k), q[1] - hp.getZ(k)) > 30)) peaks.push([hp.getX(k), hp.getZ(k)]);
+    expect(peaks.length).toBeGreaterThanOrEqual(2); // two or three summits stand clear of the crest line
+    let falls = 0;
+    for (const b of burns) {
+      const p = b.attributes.position, c = b.attributes.color; /** @type {number[][]} */ const w = [];
+      for (let t = 0; t < p.count; t += 3) for (const [u, v] of [[t, t + 1], [t, t + 2], [t + 1, t + 2]]) if (Math.abs(p.getY(u) - p.getY(v)) < 1e-6 && c.getX(u) < 0.78) w.push([p.getY(u), Math.hypot(p.getX(u) - p.getX(v), p.getZ(u) - p.getZ(v))]);
+      w.splice(0, w.length, ...w.filter((q) => q[1] < 1).sort((a, b2) => a[0] - b2[0])); // the cross-pairs (a burn is under a metre wide), foot first
+      expect(w[0][1]).toBeGreaterThan(w[w.length - 1][1] * 2); // a thread at the top, wide at the foot (the white fall rows aside)
+      let white = false;
+      for (let k = 0; k < c.count; k++) if (c.getX(k) > 0.78) white = true;
+      if (white) falls++;
+    }
+    expect(falls).toBe(2);
   });
 });

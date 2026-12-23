@@ -341,12 +341,15 @@
   "@media (max-width: 600px), (orientation: portrait) and (max-width: 1100px) | overflow: hidden"
  ],
  ".dr-view-wardrobe .dr-stage": [
-  "@media (max-width: 600px), (orientation: portrait) and (max-width: 1100px) | min-height: 120px"
+  "@media (max-width: 600px), (orientation: portrait) and (max-width: 1100px) | min-height: 196px"
  ],
  ".dr-view-wardrobe .dr-wearing": [
   "min-height: 0;overflow-y: auto;overscroll-behavior: contain",
-  "@media (max-width: 600px), (orientation: portrait) and (max-width: 1100px) | max-height: 52dvh",
+  "@media (max-width: 600px), (orientation: portrait) and (max-width: 1100px) | max-height: 44dvh",
   "@media (max-width: 600px) and (max-height: 430px), (max-width: 260px) | max-height: none;overflow-y: visible"
+ ],
+ ".dr-view-wardrobe .hf-greet": [
+  "@media (max-width: 600px) | display: none"
  ],
  ".dr-wardrobe-head": [
   "display: flex;align-items: center;justify-content: space-between;gap: 8px;margin-bottom: 8px",

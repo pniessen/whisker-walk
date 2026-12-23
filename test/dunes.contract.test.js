@@ -1284,6 +1284,24 @@ describe('Dune Oasis story: on a walk', () => {
       expect(dunesCue(f(o)).cueText, JSON.stringify(o)).toMatch(/^(Follow|Walk|Take|Slide|Dig)\b.{12,}/);
     }
   });
+  it('leads the prints step along the trail and the shadow step by the tall stone, and says which way (play-test 15)', async () => {
+    const f = (o) => ({ beat: 0, held: 0, given: 0, mounds: RUN_IDS, ...o });
+    const prints = dunesCue(f({ beat: SR.BEAT.CRACK })), shadow = dunesCue(f({ beat: SR.BEAT.SHADOW }));
+    expect(prints.via).toEqual(SP.TRAIL.slice(0, -1).map((p) => ({ x: p.x, z: p.z })));
+    expect(prints.cueText).toMatch(/\bwest\b/);
+    expect(shadow.via).toEqual({ x: SP.STONE.x, z: SP.STONE.z });
+    expect(shadow.cueText).toMatch(/tall stone.*north-east of the tents.*north/);
+    expect(SP.STONE.x).toBeGreaterThan(SP.SAHAR.x); // (east of the camp: the words say so; north is -z)
+    expect(SP.STONE.z).toBeLessThan(SP.SAHAR.z);
+    expect(SP.SPRINGS[1].z).toBeLessThan(SP.STONE.z);
+    const { keySniff } = await import('../src/game/autosniff.js');
+    const toasts = [];
+    const session = { cat: { position: { x: 0, y: 0, z: 0 }, userData: {} }, scent: { sniff: () => null }, story: { cue: () => prints } };
+    keySniff(session, (m) => toasts.push(m));
+    expect(toasts).toEqual([`Nothing on the breeze. ${prints.cueText}.`]); // (a sniff that finds nothing says what the step wants, not a dead end)
+    keySniff({ ...session, story: null }, (m) => toasts.push(m));
+    expect(toasts[1]).toBe('Nothing on the breeze.');
+  });
   it('shows that the story ends: state.told is false until the dawn line is said, then true', () => {
     const rig = storyRig({ areaLife: { board: fakeBoard() } });
     const story = startStory(rig.host);

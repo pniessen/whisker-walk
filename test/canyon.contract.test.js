@@ -740,4 +740,15 @@ describe('Rock Canyon: the story (The Canyon Lamp)', () => {
     expect(canyonCue({ ...base, beat: BEAT.JAR, holding: 'jar' })?.via).toEqual(foot);
     expect(canyonCue({ ...base, beat: BEAT.LAMP })?.cueText).toMatch(/lamp/);
   });
+  it('cues: the tune stones card says go, wait, watch the order, then the next stone, under one key (play-test 15)', async () => {
+    const { canyonCue } = await import('../src/placestory/canyon/cue.js');
+    const { BEAT } = await import('../src/placestory/canyon/rules.js');
+    const base = { kit: { x: 0, z: 0 }, holding: null, woken: [true, true, true, true, true, true, true, true], got: 0, next: 0, jarOut: false, beat: BEAT.ECHO };
+    const far = canyonCue(base), near = canyonCue({ ...base, near: true }), show = canyonCue({ ...base, near: true, showing: true }), one = canyonCue({ ...base, got: 1, next: 2 });
+    expect(far?.cueText).toMatch(/^Go to the three humming stones.*watch/);
+    expect(near?.cueText).toMatch(/^Wait\b.*again/);
+    expect(show?.cueText).toMatch(/^Watch which stone glows first.*same order/);
+    expect(one?.cueText).toMatch(/stone 2 of 3/);
+    expect([far?.key, near?.key, show?.key]).toEqual(['2.stones.0', '2.stones.0', '2.stones.0']);
+  });
 });

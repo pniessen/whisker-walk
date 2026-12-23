@@ -8,6 +8,7 @@
 
 import * as THREE from 'three';
 import { litMaterial } from '../render/materials.js';
+import { createWorldCat, catBelonging, coat as catCoat } from './lively/cat.js';
 import * as L from './geyserbasinlifeplan.js';
 import * as Q from './kettlelifepose.js';
 import { createPlume } from './kettleplume.js';
@@ -18,6 +19,7 @@ import { rimGrassOk } from './kettleland.js';
 
 /** Where the low steam lies: over each pool (the rainbow pool's is the widest) and the mud pots. */
 const MIST_PATCHES = [...POOLS.map((p) => ({ x: p.x, z: p.z, r: p.w ? 5.5 : p.r + 1 })), { x: MUD_POTS.x, z: MUD_POTS.z, r: 3 }];
+const CAT_COATS = Object.freeze([catCoat('tabby', 0xd8c3a0, 0xf0e4cc, 0xb89c78), catCoat('tabby', 0xcdb690, 0xeadfc6, 0xa88c68)]); // the basin's pale dust coats
 const mark = (/** @type {THREE.Object3D} */ o) => { o.castShadow = false; o.receiveShadow = false; Object.assign(o.userData, { noMerge: true, noCast: true, noContactShadow: true }); return o; };
 /** @typedef {{ root: THREE.Group, head: THREE.Object3D, extra?: THREE.Object3D, arms?: THREE.Object3D[] }} Figure */
 
@@ -37,20 +39,6 @@ export function createKettleLife(/** @type {{ scene: import('three').Scene, redu
     return m;
   };
   const ball = (/** @type {number} */ r) => new THREE.SphereGeometry(r, 8, 6);
-
-  /** A basin cat: the cat shape (body, four legs, head with ears, a tail) in a pale dust coat, a darker saddle. Faces +z. */
-  function basinCat() {
-    const root = new THREE.Group(), head = new THREE.Group(), tail = new THREE.Group();
-    part(root, ball(0.2), 0xd8c3a0, 0, 0.3, 0, [0.8, 0.85, 1.6]);
-    part(root, ball(0.12), 0xb89c78, 0, 0.4, 0.02, [1, 0.5, 1.4]); // the saddle
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) part(root, new THREE.CylinderGeometry(0.035, 0.04, 0.24, 5), 0xc9b08a, sx * 0.09, 0.12, sz * 0.2);
-    head.position.set(0, 0.46, 0.3); root.add(head);
-    part(head, ball(0.11), 0xd8c3a0, 0, 0, 0.04);
-    for (const sx of [-1, 1]) { part(head, new THREE.ConeGeometry(0.04, 0.09, 4), 0xc9b08a, sx * 0.07, 0.11, 0.02); part(head, ball(0.018), 0x2a2018, sx * 0.05, 0.02, 0.135); }
-    tail.position.set(0, 0.4, -0.3); root.add(tail);
-    part(tail, new THREE.CylinderGeometry(0.025, 0.03, 0.34, 5), 0xc9b08a, 0, 0.14, -0.04).rotation.x = -0.4;
-    return /** @type {Figure} */ ({ root, head, extra: tail });
-  }
   /** A ranger: a cat-sized, friendly figure (round head, hat, two arms that wave); one body, the coat colour is the only change. Faces +z. */
   function ranger(/** @type {number} */ coat, /** @type {number} */ hat) {
     const root = new THREE.Group(), head = new THREE.Group();
@@ -103,12 +91,13 @@ export function createKettleLife(/** @type {{ scene: import('three').Scene, redu
   group.add(meadow.object);
   const bare = !!ctx.tier && (ctx.tier.bare === true || (ctx.tier.rung ?? 0) >= 7);
   const nSmall = bare ? 1 : L.SMALL_BIRDS.length;
-  const cats = L.BASIN_CATS.map((_, i) => ({ fig: basinCat(), name: 'kettle:cat' + i, i }));
+  const cats = L.BASIN_CATS.map((_, i) => ({ wc: createWorldCat({ name: 'kettle:cat' + i, coat: CAT_COATS[i % 2], seed: 1 + i, reducedMotion: still, notice: Q.NOTICE.cat }), name: 'kettle:cat' + i, i }));
   const rangers = [{ fig: ranger(0x5c7a4a, 0x7a5c34), spot: L.RANGER_HUT_SPOT, name: 'kettle:ranger-hut', cheer: false }, { fig: ranger(0x4a6a8a, 0x7a5c34), spot: L.RANGER_DECK_SPOT, name: 'kettle:ranger-deck', cheer: true }];
   const ravens = L.RAVENS.map(() => raven());
   const smalls = L.SMALL_BIRDS.slice(0, nSmall).map((_, i) => smallBird(i ? 0x4a4e5c : 0x3c4050, i ? 0xcfc8b8 : 0xe2d8c4));
   const grounds = L.GROUND_BIRDS.map((_, i) => smallBird(i ? 0x6e6256 : 0x5c5248, 0xd8ccb6));
-  for (const c of cats) { c.fig.root.name = c.name; group.add(c.fig.root); }
+  for (const c of cats) group.add(c.wc.root);
+  L.BASIN_CATS.forEach((c, i) => { const b = catBelonging('ball', 0xc9553a); b.position.set(c.spot.x + 0.6, 0, c.spot.z + 0.4); b.name = 'kettle:ball' + i; group.add(b); });
   for (const r of rangers) { r.fig.root.name = r.name; r.fig.root.position.set(r.spot.x, 0, r.spot.z); group.add(r.fig.root); }
   ravens.forEach((f, i) => { f.root.name = 'kettle:raven' + i; group.add(f.root); });
   smalls.forEach((f, i) => { f.root.name = 'kettle:small' + i; group.add(f.root); });
@@ -130,12 +119,7 @@ export function createKettleLife(/** @type {{ scene: import('three').Scene, redu
     frames++;
     for (const c of cats) {
       Q.routePose(Q.catRoute(c.i), Q.SPEED.cat, T, c.i, pose);
-      const w = noticed[c.name] = Q.notice(pose.x, pose.z, cat, Q.NOTICE.cat);
-      const f = c.fig;
-      f.root.position.set(pose.x, still ? 0 : (pose.go ? Math.abs(Math.sin(T * 5 + c.i)) * 0.015 : 0), pose.z);
-      f.root.rotation.y = cat && w > 0 ? Q.turnToward(pose.yaw, Math.atan2(cat.x - pose.x, cat.z - pose.z), w) : pose.yaw; // she turns to look; she never comes closer than her route
-      f.head.rotation.x = still ? 0 : Math.sin(T * 0.7 + c.i) * 0.05 - 0.1 * w;
-      /** @type {THREE.Object3D} */ (f.extra).rotation.z = still ? 0.2 : Math.sin(T * 1.3 + c.i * 2) * (0.25 + 0.3 * w);
+      noticed[c.name] = c.wc.pose(T, { x: pose.x, y: 0, z: pose.z, yaw: pose.yaw }, pose.go ? 'walk' : 'sit', Q.SPEED.cat, cat); // she turns to look; she never comes closer than her route
     }
     for (const r of rangers) {
       const w = noticed[r.name] = Q.notice(r.spot.x, r.spot.z, cat, Q.NOTICE.ranger);
@@ -187,7 +171,7 @@ export function createKettleLife(/** @type {{ scene: import('three').Scene, redu
     /** What the last frame shows (a test and the picture sheet read it): each creature's place and how much it noticed the cat, and the frame count. */
     state: () => ({
       frames, noticed: { ...noticed },
-      cats: cats.map((c) => ({ x: c.fig.root.position.x, z: c.fig.root.position.z, yaw: c.fig.root.rotation.y })),
+      cats: cats.map((c) => ({ x: c.wc.root.position.x, z: c.wc.root.position.z, yaw: c.wc.root.rotation.y })),
       rangers: rangers.map((r) => ({ x: r.fig.root.position.x, z: r.fig.root.position.z, yaw: r.fig.root.rotation.y })),
       ravens: ravens.map((f) => ({ x: f.root.position.x, y: f.root.position.y, z: f.root.position.z })),
       smallBirds: smalls.map((f) => ({ x: f.root.position.x, z: f.root.position.z })),
@@ -199,6 +183,7 @@ export function createKettleLife(/** @type {{ scene: import('three').Scene, redu
       plume.dispose();
       mist.dispose();
       meadow.dispose();
+      for (const c of cats) c.wc.dispose();
       scene.remove(group);
       for (const g of geos.splice(0)) g.dispose();
       for (const m of mats.values()) m.dispose();

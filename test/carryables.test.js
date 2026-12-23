@@ -44,6 +44,18 @@ describe('createCarryables', () => {
     c.dispose();
   });
 
+  it('nearest honours an item\'s own wider reach (a story\'s thing, play-test 16), and still picks the nearest', () => {
+    const scene = new THREE.Scene();
+    const c = createCarryables(scene, LIST);
+    expect(c.nearest({ x: 3, z: 2 }, 1.2)).toBe(null);
+    c.list[1].reach = 2.4;
+    expect(c.nearest({ x: 3, z: 2 }, 1.2).id).toBe('b');
+    expect(c.nearest({ x: 3, z: 3 }, 1.2)).toBe(null); // (3 m off: past even its own reach)
+    c.list[0].reach = 2.4;
+    expect(c.nearest({ x: 2.2, z: 1 }, 1.2).id).toBe('a'); // (both in reach: the nearer)
+    c.dispose();
+  });
+
   it("a held item follows its holder's mouth and is never a child of the cat", () => {
     const scene = new THREE.Scene();
     const c = createCarryables(scene, LIST);

@@ -49,7 +49,7 @@ export function build(/** @type {import('three').Scene} */ scene) {
     tintGround(crust, kettleGroundTint);
     scene.add(crust);
     ST.b?.draw?.(scene);
-    return {
+    const area = {
       name: P.KETTLE_NAME,
       bounds: { ...P.KETTLE_BOUNDS },
       spawn: { ...P.KETTLE_SPAWN },
@@ -71,5 +71,6 @@ export function build(/** @type {import('three').Scene} */ scene) {
       strayCap: 0,
       life: (/** @type {Record<string, unknown>} */ ctx) => ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, audio: ctx?.audio, tier: ctx?.tier }) ?? { update() {}, dispose() {} },
     };
+    return ST.b?.lively?.(scene, area) ?? area;
   });
 }
