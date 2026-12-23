@@ -72,6 +72,7 @@ pure data, drawn and added by `src/world/lively/` (no second system: it fills th
 | boxes, moments | 2 each | a moment is an animal that runs `from` one spot to another |
 | friendly cats | `strayCap` 3 to 5 | as many `strayHomes`, clear of the story cast |
 | clusters | about 12 | 3 to 7 pieces each, from `PIECES` (`src/world/lively/pieces.js`); every piece takes a colour `{ hex }` and a size `{ s }` |
+| playthings (`playthings`) | 5 or more | things that answer, from `SHAPES` (`src/world/lively/playshape.js`); one in sight of the start, no two alike within 25 m, each fitting its place |
 
 Stack kinds: `low` (0.72 m), `barrel`, `logs`, `bales` (1.2 m), `high` (1.9 m; reach it from a `low` within a hop). `walls` and `roofs` dress a wall face or an eave
 with small things (brackets, pipes, tiles, pegs...). Everything is merged into at most six meshes; solid pieces get colliders.
@@ -87,6 +88,31 @@ the world's `build` ends `const area = { ... }; return ST.b?.lively?.(scene, are
 **Test it:** add the world's line to `WORLDS` in `test/lively.contract.test.js` (its builder and its `inWater`). That one contract checks every plan: the numbers above
 by area, the pay (at least 0.8 of the old worlds' median, scaled by area), a real walk or hop to every find, clearance from colliders, water, story spots and spawn,
 one prompt per spot, unique ids, and no save or price words. A world's own triangle ceiling in its contract grows by the lively mesh; say so in the row's reason.
+
+**Playthings** (things that answer, like the bell in Skyreach): one line of data each in the plan's `playthings`, built when the walk starts by
+`src/world/lively/play.js`, in a lazy chunk of its own: the world's stage carries only the door, `playlazy.js` (no imports), so the start-up and the stage budgets are untouched. Each answers at once, does something new on the second and third
+press, says what to press (its kind's three prompts, or your own `prompt: ['Ring it', ...]`), answers E, Cross and a touch from 2.4 m (`PLAY_REACH`), and where
+it is natural a hop, a perch, a bump or a step. Sound is soft and never two loud at once; with two cats some do more (a seesaw with both ends taken, a duet on
+the bells). The first press of each in a walk pays the `play` award once (no save key); later presses are just for fun. Under reduced motion each part goes
+straight to where it ends (no swinging, spinning or bobbing; the ball rolls calmer, the sparkles stay off) and the sounds and the light stay. They never move her, nor a story thing.
+
+Kinds: `bell`, `bells` (a tuned row), `chimes`, `drum`, `pump`, `windmill`, `swing`, `seesaw`, `awning`, `branch`, `pulley` (a rope and a basket), `ball`, `pile`,
+`stones` (each sings a note), `lid` (a surprise), `lamp`, `kite`, `telescope` (shows a far scenic; `looks: [scenic ids]`). Each takes a turn `yaw`, a size `s`,
+a colour `c` and a height `y` (chimes on a wall); a ball takes a `roam` radius, stones their own `steps`.
+
+```js
+playthings: [
+  { id: 'fjord-bell', kind: 'bell', x: 5, z: 49, yaw: Math.PI / 2 },          // by the start
+  { id: 'fjord-seesaw', kind: 'seesaw', x: 14, z: 55, c: 0x6a8aa0 },
+  { id: 'fjord-ball', kind: 'ball', x: -3, z: 56, roam: 3 },
+  { id: 'fjord-telescope', kind: 'telescope', x: 33, z: -6, looks: ['fjord-falls', 'fjord-cliffs'] },
+  { id: 'souk-chimes', kind: 'chimes', x: -2.5, z: 20, y: 2.3 },               // hung on the lane wall
+],
+```
+
+The contract checks the count by area, one within 15 m of the spawn, like kinds 25 m apart, and each clear of the water, the colliders, the story spots,
+the spawn and the other prompts, in her reach by a real walk, with plain prompts. A new kind goes in `playshape.js` (its prompts, touch, posts and seats), `playkinds.js` (its meshes),
+`playact.js` (what each press does) and `playsound.js` (its sounds, from the existing synth: no sound files).
 
 The cats: a world's own cats can use `createWorldCat` (`src/world/lively/cat.js`: the game's cat, simple when far, breathing, blinking, a tail, a look and a hello)
 and `catBelonging` (a bowl, a cushion or a ball). The souk's cats use it.
