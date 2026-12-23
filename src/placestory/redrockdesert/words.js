@@ -16,6 +16,7 @@ export const REDROCKDESERT_LINES = Object.freeze({
   'redrockdesert.story.bow': 'The shower is over, and a rainbow stands in the sky! Mosey hums.',
   'redrockdesert.story.run': 'Water is coming down the dry wash! Go to Skitter at the top of the wash, up on the high bank.',
   'redrockdesert.story.runs': 'Here it comes! Run along the high bank beside the water, down to the pool.',
+  'redrockdesert.story.waits': 'Your guide has stopped to wait for you. Walk back to her, and she will go on. The pin shows where she is.',
   'redrockdesert.story.bank': 'Mosey calls, "Up on the bank!" The water waits until you are up on the bank.',
   'redrockdesert.story.full': 'The water fills the pool! Run down to it and splash in the shallows.',
   'redrockdesert.story.splash': 'Splash! The pool is full, and Mosey hums. The rainbow fades in the drops.',
