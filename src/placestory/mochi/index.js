@@ -14,7 +14,7 @@
 //
 // The Up lesson (lesson.js): the first hop she cannot make. Words: none. `walk.hud.toast` and `host.say` are never called here.
 import * as THREE from 'three';
-import { coop } from '../../coopseam.js';
+import { solo } from '../../coopsolo.js';
 import { cuesOn } from '../../cues.js';
 import { mochiCue } from './cue.js';
 import { storyRecord, writePlaceStory } from '../change.js';
@@ -326,7 +326,7 @@ function createMochi(session, walk, extra) {
     clock += dt; modeT += dt; poseT += dt;
     for (let i = later.length - 1; i >= 0; i--) { later[i].t -= dt; if (later[i].t <= 0) { const { fn } = later[i]; later.splice(i, 1); fn(); } }
     const k = kitOf();
-    const on = !coop.two && session.kittenPlanKind === 'home' && !!k && !(session.lesson && !session.lesson.finished) && !(k.userData.jobHeld && k !== mine);
+    const on = solo() && session.kittenPlanKind === 'home' && !!k && !(session.lesson && !session.lesson.finished) && !(k.userData.jobHeld && k !== mine);
     if (!on || !k) { release(); return; }
     if (!mine) take(k);
     sight.update();
@@ -376,7 +376,7 @@ function createMochi(session, walk, extra) {
     release();
     if (everMine && clock > 5) log.walk({ place: extra.place, greeted: stats.greeted, greetS: stats.greetS, metres: Math.round(stats.metres), putBack: stats.putBack, looks: stats.looks, followed: stats.followed });
   }
-  const cue = () => (coop.two ? null : mochiCue(mine, mode, stats.greeted, gate, lookTarget, lesson === hush ? askAt : null)); // (for the cue marks, ?cues=1)
+  const cue = () => (!solo() ? null : mochiCue(mine, mode, stats.greeted, gate, lookTarget, lesson === hush ? askAt : null)); // (for the cue marks, ?cues=1)
   return { update, cue, prompt, interact: greet, dispose, get lesson() { return lesson; }, up, hush, get hay() { return hayHost.hay; }, get mode() { return mode; }, get drawn() { return drawn; } };
 }
 

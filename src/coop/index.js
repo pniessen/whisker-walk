@@ -207,7 +207,7 @@ export function start(/** @type {import('../types/coop.js').CoopContext} */ ctx)
     const engaged = !!ctx.player.engaged;
     const kind = menuKind();
     const ready = kind === 'ready';
-    if (engaged) w.menuOwner = 0;
+    if (engaged) { w.menuOwner = 0; w.cardTwo = w.clock - w.pressTwo < 1; }
     const fightOn = state.joined && fights.on; // a fight sheet is up: the challenger's pad plays it, the other cat sits
     const playing = engaged && !s.cameraMode && !fightOn;
     const { events, two: pad2, pressed } = hub.step(pads, { joinOpen: (engaged || ready) && !state.joined && !!hub.seats()[0] && !hub.seats()[0]?.lost, engaged: playing, dt });
@@ -215,7 +215,7 @@ export function start(/** @type {import('../types/coop.js').CoopContext} */ ctx)
     if (!engaged && kind !== 'unknown') {
       const seated = hub.seats();
       if (SHARED.has(kind)) { for (const i of [1, 0]) if (pressed[i] && seated[i] && !seated[i].lost) w.menuOwner = i; }
-      else w.menuOwner = 0;
+      else w.menuOwner = w.cardTwo && kind === 'other' ? 1 : 0; // (a card cat two's own press opened is cat two's to answer)
     }
     for (const ev of events) onEvent(ev, engaged, kind);
     state.seats = hub.seats();
@@ -258,6 +258,7 @@ export function start(/** @type {import('../types/coop.js').CoopContext} */ ctx)
     const s = w.cur;
     coop.shared = false;
     if (!state.joined || !w.mover || !s) return;
+    w.acts?.frame(dt); // whose the story's step is this frame, and cat two's perch
     const cat = s.cat;
     const area = s.areaData;
     const fightAny = fights.on, fightTwo = fights.twoFights;
@@ -318,7 +319,7 @@ export function start(/** @type {import('../types/coop.js').CoopContext} */ ctx)
     msg.speed = speed;
     msg.h = Math.max(0, body.position.y - gy) + w.mover.player.floatY; // the Reef's float rides the same height, as it does on the wire
     /** @type {typeof msg & { seat?: string | null }} */ (msg).seat = rides.seat?.rideId === 'slide' ? null : rides.seat?.id ?? null; // the slide is slid on the own clock of each device: drawn where she is
-    msg.pose = rides.leaping || w.seat?.leaping ? 'pounce' : w.seat?.stance ?? (rides.busy || w.carried ? 'perch' : w.mover.player.hopY > 0.01 ? 'pounce'
+    msg.pose = rides.leaping || w.seat?.leaping ? 'pounce' : w.seat?.stance ?? w.acts?.pose ?? (rides.busy || w.carried ? 'perch' : w.mover.player.hopY > 0.01 ? 'pounce'
       : speed > 0.3 ? (w.mover.player.stalking ? 'stalk' : 'follow')
         : w.idle > NAP_AT ? 'nap' : w.idle > SIT_AT ? 'requestPet' : w.idle > GROOM_AT ? 'groom' : 'follow');
     if (fightTwo) { // the fight's pose, lift and pace, on cat two's picture
@@ -339,11 +340,17 @@ export function start(/** @type {import('../types/coop.js').CoopContext} */ ctx)
     sharedView(dt, s, split, top, mid, one, two);
   };
 
+  let stopped = false;
+  const ready = import('./acts.js').then((m) => { if (stopped) return; w.acts = m.createActs(kit); coop.story = true; if (state.joined) w.acts.attach(w.cur); }).catch(() => {}); // (without it cat two keeps its finds, and the place's story waits)
+
   const handle = {
     state,
     hub,
     ctx,
     fights,
+    ready, // cat two's hands (src/coop/acts.js) have come
+    get acts() { return w.acts; },
+    get finds() { return w.finds; },
     get mover() { return w.mover; }, // the walker of cat two (a test places it)
     /** A find by cat `slot` (0 or 1): a toast with the finder's chip; two cats finding the same `key` within 1.5 s fold into "You both found". */
     found(/** @type {number} */ slot, /** @type {string} */ what, /** @type {string | null} */ key = null) {
@@ -354,6 +361,7 @@ export function start(/** @type {import('../types/coop.js').CoopContext} */ ctx)
     /** A line in cat `slot`'s prompt slot (words with ⟦tokens⟧); null clears it. */
     prompt(/** @type {number} */ slot, /** @type {string | null} */ text) { ext[slot] = text || null; },
     stop() {
+      stopped = true; delete coop.story;
       leave(false);
       cards?.dispose();
       hud?.dispose();

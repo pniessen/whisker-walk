@@ -15,6 +15,7 @@
 //  - the pause card, the Ready card, story and tally cards and the world map live in #overlay (z-index 10) and
 //    are not touched: the half HUDs sit at z-index 9, under them.
 import { coop } from '../coopseam.js';
+import { objectiveDistance } from '../questscent.js';
 const chipHook = { set fn(f) { coop.chipHook = f; }, get fn() { return coop.chipHook ?? null; } }; // the coop HUD (hud.js) calls this when it shows a finder chip
 
 export const CSS = `
@@ -67,7 +68,7 @@ const norm = (/** @type {unknown} */ s) => String(s ?? '').toLowerCase().replace
 export function createSplitHud(/** @type {{ doc?: Document, deps?: import('../types/coop.js').MinimapKit | null, now?: () => number }} */ { doc = document, deps = null, now = () => Date.now() } = {}) {
   const root = doc.documentElement;
   let style = /** @type {HTMLStyleElement | null} */ (null);
-  let boxes = /** @type {{ el: HTMLElement, map: HTMLElement, area: HTMLElement, obj: HTMLElement, goals: HTMLElement, badges: HTMLElement, toasts: HTMLElement, low: HTMLElement, mini: { dispose?: () => void, update: (v: unknown, f: unknown) => void } | null, frame?: { race: unknown, quest: unknown, scenics: unknown[], visitedScenics: unknown, remotes: { x: number, z: number, color: unknown }[], camp: unknown, posts: unknown, ladder: boolean } }[]} */ (/** @type {unknown} */ (null)); // [{ el, map, area, obj, goals, badges, toasts, low, mini, frame }]
+  let boxes = /** @type {{ el: HTMLElement, map: HTMLElement, area: HTMLElement, obj: HTMLElement, goals: HTMLElement, badges: HTMLElement, toasts: HTMLElement, low: HTMLElement, mini: { dispose?: () => void, update: (v: unknown, f: unknown) => void } | null, frame?: { race: unknown, quest: unknown, scenics: unknown[], visitedScenics: unknown, remotes: { x: number, z: number, color: unknown }[], camp: unknown, posts: unknown, cuePin?: import('../types/coop.js').XZ | null, ladder: boolean } }[]} */ (/** @type {unknown} */ (null)); // [{ el, map, area, obj, goals, badges, toasts, low, mini, frame }]
   let t = 0;
   let layerFor = /** @type {object | null} */ (null); let layer = /** @type {ReturnType<import('../types/coop.js').MinimapKit['buildMapLayer']> | null} */ (null);
   let sig = '';
@@ -133,12 +134,16 @@ export function createSplitHud(/** @type {{ doc?: Document, deps?: import('../ty
   function mirror() {
     const q = (/** @type {string} */ id) => doc.getElementById(id);
     const o = q('hud-objective'); const g = q('hud-goals'); const bd = q('hud-badges'); const a = q('hud-area');
-    const next = `${o?.className}|${o?.innerHTML}|${g?.className}|${g?.innerHTML}|${bd?.className}|${bd?.innerHTML}|${a?.textContent}`;
+    const far = o?.querySelector?.('.hud-objective-dist') ? coop.goalTwo : null; // the goal line's metres, from each half's own cat
+    const two = far == null ? null : objectiveDistance(far);
+    const next = `${two}|${o?.className}|${o?.innerHTML}|${g?.className}|${g?.innerHTML}|${bd?.className}|${bd?.innerHTML}|${a?.textContent}`;
     if (next === sig) return;
     sig = next;
     for (const b of boxes) {
       b.obj.className = `hud-objective${o && !o.classList.contains('hidden') ? '' : ' hidden'}`;
       b.obj.innerHTML = o?.innerHTML ?? '';
+      const d = two && b === boxes[1] ? b.obj.querySelector('.hud-objective-dist') : null;
+      if (d) d.textContent = two;
       b.goals.innerHTML = g?.innerHTML ?? '';
       const open = !!g && !g.classList.contains('hidden') && /class="goal [^"]*\bnext\b/.test(b.goals.innerHTML);
       b.goals.classList.toggle('hidden', !open);
@@ -208,7 +213,7 @@ export function createSplitHud(/** @type {{ doc?: Document, deps?: import('../ty
       v.cx = /** @type {import('../types/coop.js').XYZ} */ (p[i]).x; v.cz = /** @type {import('../types/coop.js').XYZ} */ (p[i]).z; v.heading = Math.atan2(e[8], e[10]); // the map's heading: atan2(-f.x, -f.z)
       const f = /** @type {NonNullable<typeof b.frame>} */ (b.frame);
       f.race = s.race; f.quest = s.quest; f.scenics = s.areaData.scenics ?? []; f.visitedScenics = s.scenicsVisited ?? f.visitedScenics;
-      f.camp = s.campMarker; f.posts = s.postMarkers; f.ladder = s.areaId === 'reef';
+      f.camp = s.campMarker; f.posts = s.postMarkers; f.ladder = s.areaId === 'reef'; f.cuePin = s.cuePin ?? null; // (the open step's gold pin, on both maps)
       const o = p[1 - i];
       f.remotes[0].x = o?.x ?? 0; f.remotes[0].z = o?.z ?? 0;
       b.mini.update(v, f);
