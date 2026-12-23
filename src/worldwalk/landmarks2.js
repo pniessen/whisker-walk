@@ -571,6 +571,13 @@ export const BOARD_LANDMARKS = {
     k.box(x + 2.8, y + 1.0, z - 2.0, 0.6, 2.0, 0.5, 0x8d8f94); // (the standing stone)
     k.box(x + 1.8, y + 0.8, z + 2.0, 1.2, 0.5, 0.4, 0x7a4a2c); k.box(x + 2.5, y + 1.2, z + 2.0, 0.3, 0.6, 0.3, 0x7a4a2c); // (a horse)
   },
+  scentmeadow(k) { // Scent Meadow: a summer field of flower stripes, a row of straw beehives and a little drying shed
+    const { x, y, z } = k;
+    k.disc(x, y + 0.02, z, 5.2, 0x9cc277, 20);
+    for (let i = 0; i < 4; i++) k.box(x - 1.2, y + 0.12, z - 2.4 + i * 1.0, 4.2, 0.2, 0.55, [0xb98fd0, 0xf2d86a, 0xe9a0b8, 0xf4f0e6][i]); // (the flower stripes)
+    for (let i = 0; i < 3; i++) { k.drum(x + 2.6, y, y + 0.6, z - 1.2 + i * 1.1, 0.4, null, 0xd8b868, 8); k.cone(x + 2.6, y + 0.6, z - 1.2 + i * 1.1, 0.45, 0.35, 0xb8903c, 8); } // (the beehives)
+    k.house(x - 2.4, z + 2.4, 1.8, 1.4, 1.2, 0xc9b79a, 0x7a5a3c); // (the drying shed)
+  },
   tumbleford(k) { // Tumbleford: a dusty street of two small wooden houses and a tall water tower on legs
     const { x, y, z } = k;
     k.disc(x, y + 0.02, z, 5.2, 0xd8bf8e, 20);

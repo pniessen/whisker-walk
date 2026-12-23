@@ -84,6 +84,7 @@ import { piratecoveOn } from './piratecoveflag.js';
 import { redrockdesertOn } from './redrockdesertflag.js';
 import { tumblefordOn } from './tumblefordflag.js';
 import { steppeOn } from './steppeflag.js';
+import { scentmeadowOn } from './scentmeadowflag.js';
 import { scottishhighlandsOn } from './scottishhighlandsflag.js';
 import { himalayantrailOn } from './himalayantrailflag.js';
 import { redwoodfogOn } from './redwoodfogflag.js';
@@ -580,6 +581,8 @@ export const CATALOG = {
     // Tumbleford (map step, owner 2026-12-10; the Sunlands' south edge, south-west of Cenote Pueblo, 2026-12-22): a free place of the Other region, after 2 Cenote Pueblo walks, entered by its signpost (no gate, no teleport). `flag: 'tumbleford'` keeps it out of every card, map, signpost and walk until ?tumbleford=1.
     ...(tumblefordOn() ? { tumbleford: { name: 'Tumbleford', price: 0, requires: { area: 'cenote', walks: 2 }, flag: 'tumbleford' } } : {}),
     // The Steppe (map step, owner 2026-12-10; the Sunlands' south edge, south-east of Sunreed, 2026-12-22): a free place of the Other region, after 2 Sunreed walks, entered by its signpost (no gate, no teleport). `flag: 'steppe'` keeps it out of every card, map, signpost and walk until ?steppe=1.
+    // Scent Meadow (map step, 2026-12-23; the Sunlands' south edge, south of Sunreed): a free place of the Other region, after 2 Sunreed walks, entered by the road and signpost from Sunreed, behind ?scentmeadow=1.
+    ...(scentmeadowOn() ? { scentmeadow: { name: 'Scent Meadow', price: 0, requires: { area: 'sunreed', walks: 2 }, flag: 'scentmeadow' } } : {}),
     ...(steppeOn() ? { steppe: { name: 'The Steppe', price: 0, requires: { area: 'sunreed', walks: 2 }, flag: 'steppe' } } : {}),
     // Scottish Highlands (map step, owner 2026-12-10; the Sunlands' south-west sea, south-west of Sunreed, 2026-12-22): a free place of the Other region, after 2 Sunreed walks, entered by its signpost (no gate, no teleport). `flag: 'scottishhighlands'` keeps it out of every card, map, signpost and walk until ?scottishhighlands=1.
     ...(scottishhighlandsOn() ? { scottishhighlands: { name: 'Scottish Highlands', price: 0, requires: { area: 'sunreed', walks: 2 }, flag: 'scottishhighlands' } } : {}),
