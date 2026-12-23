@@ -13,7 +13,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import * as P from './bambooplan.js';
 import { hash01 } from './hashmath.js';
 import { litMaterial } from '../render/materials.js';
-import { makeFern } from './natureplant.js';
+import { makeFern } from './natureplantflora.js';
 import { tierLevel } from './bamboorockbark.js';
 import { clumpPlan } from './bamboofirstview.js'; // the first-view pass's fern clumps (kept clear of)
 import { col, mix, ss, vh, skin, trim, rod, bracket, toadstool, snail, strand, Soup } from './bamboocornergeo.js';

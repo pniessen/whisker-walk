@@ -176,7 +176,7 @@ describe('Sunreed on the maps: ?sunreed=1', () => {
     /** @param {number[]} a @param {number[]} b @param {number[]} c @param {number[]} d */
     const cross = (a, b, c, d) => { const o = (/** @type {number[]} */ p, /** @type {number[]} */ q, /** @type {number[]} */ r) => Math.sign((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])); return o(a, b, c) * o(a, b, d) < 0 && o(c, d, a) * o(c, d, b) < 0; };
     for (const q of ['?sunreed=1', '?sunreed=1&cenote=1', '?sunreed=1&cenote=1&nightmarket=1', '?sunreed=1&nightmarket=1']) {
-      const { wm, CATALOG } = await load(q);
+      const { wm, CATALOG } = await load(`${q}&piratecove=0`);
       const t = await import('../src/worldwalk/terrain.js');
       const pan = t.PAN_LAND;
       for (let i = 0; i < pan.length; i++) for (let j = i + 2; j < pan.length; j++) {

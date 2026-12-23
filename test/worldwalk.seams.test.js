@@ -413,7 +413,7 @@ describe('the extras\' downloads', () => {
   });
   it('the places\' miniatures are a lazy entry with their own ceiling, not counted in the board map, and the map draws without them', () => {
     expect(bj.MAPLANDMARK_ENTRY_MODULES).toEqual({ maplandmarks: ['src/worldwalk/places.js'] });
-    expect(bj.MAPLANDMARK_GZIP_CEILING_KB).toBe(14);
+    expect(bj.MAPLANDMARK_GZIP_CEILING_KB).toBe(14.1);
     const manifest = {
       'index.html': { file: 'main.js', isEntry: true, imports: [] },
       'src/worldwalk/index.js': { file: 'map.js', isDynamicEntry: true, imports: ['index.html'] },

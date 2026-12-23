@@ -45,7 +45,7 @@
   const said = [], items = new Map();
   let held = null;
   const host = {
-    place: 'redwoodfog', resumed: false, marks: false, reducedMotion: false, scene, cat, rng: () => 0.5, session: {}, walk: {}, ground: G,
+    place: 'redwoodfog', resumed: false, marks: false, reducedMotion: false, scene, cat, rng: () => 0.5, session: {}, walk: { camera }, ground: G,
     add: (o) => { scene.add(o); return o; }, say: (s) => { said.push(s); }, addCollider() {},
     addItem: (it) => { it.mesh.position.set(it.x, G.y(it.x, it.z), it.z); scene.add(it.mesh); items.set(it.id, it); return true; },
     removeItem: (id) => { const it = items.get(id); it?.mesh.removeFromParent(); items.delete(id); if (held === id) held = null; },

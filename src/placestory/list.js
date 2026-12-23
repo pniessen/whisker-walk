@@ -322,6 +322,11 @@ export const PLACE_STORIES = {
     module: 'src/placestory/tumbleford/index.js',
     load: () => import('./tumbleford/index.js'),
   },
+  // Tufty at the Bridge (the Himalayan Trail, a dev-switch world: ?himalayantrail=1). Five steps, walk-scoped: nothing is saved (the reserved id's record is never written). No journal page, no keepsake.
+  himalayantrail: {
+    module: 'src/placestory/himalayantrail/index.js',
+    load: () => import('./himalayantrail/index.js'),
+  },
   woods: {
     ...longDry('woods', () => import('./longdry/woods.js')),
     // (the one page of the five: how many clans trust her, and after the ceremony the title and stick)

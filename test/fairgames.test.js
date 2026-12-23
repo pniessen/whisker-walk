@@ -1823,13 +1823,13 @@ describe('what it costs to draw', () => {
     scene.add(...cast.all);
     const all = stats(scene.children);
     const added = stats([...show.meshes, ...cast.all]);
-    expect(all.triangles).toBeLessThanOrEqual(83000);
-    expect(all.triangles).toBeLessThanOrEqual(83000); // (the old 500 kept free below the limit is not kept)
+    expect(all.triangles).toBeLessThanOrEqual(84800); // 2026-12-22, shared trees: 83,000 -> 84,800 (measured 84,626)
+    expect(all.triangles).toBeLessThanOrEqual(84800); // (the old 500 kept free below the limit is not kept)
     expect(all.meshes).toBeLessThanOrEqual(260);
     expect(all.casters).toBe(111); // the people cast none (the frame and the hull of the Viking boat are two of them)
     // the place alone (test/fair.test.js pins it) is what is left
     expect(all.meshes - added.meshes).toBe(178);
-    expect(all.triangles - added.triangles).toBe(71511);
+    expect(all.triangles - added.triangles).toBe(73327); // 2026-12-22, shared trees: 71,511 -> 73,327 (+2.5 percent)
   });
 
   it('adds every mesh when the walk begins and none after: a frame of play adds nothing, and the show clears up after itself', () => {

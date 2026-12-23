@@ -45,5 +45,8 @@ export function coveAtTide(level) {
   return { level, shore, sea, openPools, coveredPools: P.POOLS.filter((p) => !poolOpen(p, shore)), flatStonesDry, waters, pois: poisAtTide(shore) };
 }
 
+/** Where the drawn water's edge lies at `x` for a sea edge `shore`: the record's straight line bent into a beach's curve (bays and low spits, a little up the rocks at the headlands), never more than 0.3 m above the line. Drawing only: the record stays straight. */
+export const seaEdge = (/** @type {number} */ x, /** @type {number} */ shore) => shore + Math.max(-0.3, 0.55 + 0.75 * Math.sin(x * 0.19 + 0.8) + 0.4 * Math.sin(x * 0.43 + 2.1) + 0.18 * Math.sin(x * 0.97 + 0.4) - 0.9 * Math.min(1, Math.max(0, (Math.abs(x) - 15) / 6)));
+
 /** True where (x, z) is under the sea at this level. */
 export const inSea = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ level) => z >= shoreAt(level) && x >= SEA_X.minX && x <= SEA_X.maxX;
