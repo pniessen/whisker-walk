@@ -402,6 +402,19 @@ describe('Temple Garden: the story (Moss Sees the Koi, slice 3)', () => {
     expect(rig.writes).toEqual([]);
     expect(P.inWater(rig.story.moss.x, rig.story.moss.z)).toBe(false);
   });
+  it('shows the way to Moss from the first second, and says what to press at the sit, the leaf and the water (play-test 12)', () => {
+    const rig = storyRig();
+    const c = rig.story.cue();
+    expect(c.key).toBe('1.moss');
+    expect(c.via.length).toBeGreaterThan(1); // (the pin and rings lead on, stage by stage)
+    expect(c.take[0]).toMatchObject({ id: 'moss', x: c.goal.x, z: c.goal.z });
+    expect(c.cueText).toMatch(/east/);
+    const base = { met: true, sitting: false, holding: null, moss: SR.BANK, mossNear: true, swimming: false };
+    expect(cueMod({ ...base, beat: 2 }).cueText).toMatch(/press E/);
+    expect(cueMod({ ...base, beat: 3 })).toMatchObject({ key: '3.leaf', via: [{ x: -12.4, z: 9.1 }] });
+    expect(cueMod({ ...base, beat: 3 }).cueText).toMatch(/press E/);
+    expect(cueMod({ ...base, beat: 3, holding: 'leaf' }).cueText).toMatch(/press E/);
+  });
   it('gives the cue marks a goal at every beat, a Twinkle on the leaf, a way back to Moss, and none once it is told', () => {
     const rig = storyRig();
     expect(rig.story.cue().key).toBe('1.moss');

@@ -8,6 +8,7 @@ import { tierName } from './natureplantbase.js';
 import * as P from './scentmeadowplan.js';
 import { trailGap, TRAMPLE_R } from './scentmeadowtrailplan.js';
 import { mulberry32 } from '../rng.js';
+import { OAK_LIMBS, limbTip } from './scentmeadowoak.js';
 
 const AREA = Object.freeze({ minX: -37.2, maxX: 37.2, minZ: -32.2, maxZ: 32.2 });
 const KEEP_OUT = Object.freeze([
@@ -25,7 +26,14 @@ const OAK_CROWNS = Object.freeze([
   { x: P.OAK.x + 0.5, z: P.OAK.z - 0.3, y: 3.4, scale: 3.0, yaw: 2.1 },
   { x: P.OAK.x - 0.5, z: P.OAK.z + 0.3, y: 3.0, scale: 2.8, yaw: 4.0 },
 ]);
-const GRASS_GREEN = 0x82a24c, HEDGE_GREENS = [0x4f7a42, 0x5f8a4a, 0x467040], HAW_GREENS = [0x55803f, 0x66934a, 0x4a7539];
+/** The oak's wide, low leaf masses: one over the end of each heavy limb (scentmeadowoak.js) and a few between them higher up, so the crown is a broad field-oak dome 15 m across, its underside about 4.5 m up. */
+export function oakLeafMasses() {
+  const tips = OAK_LIMBS.map((l, i) => ({ ...limbTip(l), y: limbTip(l).y - 1.3, scale: 2.7 + (i % 3) * 0.25, yaw: i * 1.3 }));
+  const between = OAK_LIMBS.map((l, i) => { const a = l.a + 0.6; return { x: P.OAK.x + Math.cos(a) * 2.4, z: P.OAK.z + Math.sin(a) * 2.4, y: 7.6 + (i % 2) * 0.6, scale: 2.5, yaw: i * 2.1 }; });
+  return [...tips, ...between].map((p) => ({ ...p, x: +p.x.toFixed(2), z: +p.z.toFixed(2), y: +p.y.toFixed(2) }));
+}
+const OAK_GREENS = [0x47693a, 0x587c44, 0x3c5e33];
+const GRASS_GREEN = 0x6f9a3e, HEDGE_GREENS = [0x4f7a42, 0x5f8a4a, 0x467040], HAW_GREENS = [0x55803f, 0x66934a, 0x4a7539];
 const DAISY = [0xffffff, 0xf6f2e4], POPPY = [0xd83a24, 0xe5482b, 0xc92e1e], CORN = [0x4a6fd0, 0x5c7fe0, 0x3e5cc0];
 
 /** The flower drifts: the plan's seeded spots, each a loose cluster of one kind (daisies, poppies, cornflowers in turn), a few of the next kind mixed in at its edge. @returns {{ daisy: Placement[], poppy: Placement[], corn: Placement[] }} */
@@ -62,6 +70,13 @@ export function hedgeShrubs() {
   return out.map((p, i) => ({ ...p, x: +(p.x + ((i * 7) % 5 - 2) * 0.12).toFixed(2), scale: (p.scale ?? 1) * (0.85 + ((i * 3) % 5) * 0.08) }));
 }
 
+/** Hedgerow trees standing just outside the hedge, a few to a side (none behind the gate's lane), so the meadow's rim is not one flat green wall. */
+export function hedgeTrees() {
+  const L = P.BOUNDARY.line + 3.5, X = P.BOUNDARY.lineX + 3.5;
+  const spots = [[-27, -L], [-9, -L - 1.5], [9, -L], [27, -L - 1], [X, -18], [X + 1, 4], [X, 22], [-X, -6], [-X - 1, 15], [-22, L], [21, L + 1]];
+  return spots.map(([x, z], i) => ({ x, z, yaw: i * 1.9, scale: +(1.7 + ((i * 5) % 7) * 0.12).toFixed(2) }));
+}
+
 /** The kit's pieces in the scene; `update(t, cat)` and `dispose()`. `quality` is a tier name or quality.js's tier object. */
 export function drawPlants(/** @type {import('three').Scene} */ scene, { quality = /** @type {unknown} */ ('high'), reducedMotion = false } = {}) {
   const tier = /** @type {'high' | 'low' | 'lite'} */ (tierName(/** @type {never} */ (quality))), base = { tier, reducedMotion };
@@ -71,11 +86,13 @@ export function drawPlants(/** @type {import('three').Scene} */ scene, { quality
     makeFlowers({ ...base, seed: 11, head: 'daisy', placements: fl.daisy, colours: DAISY, near: 26 }),
     makeFlowers({ ...base, seed: 12, head: 'open', petals: 6, eye: 0x1d1a18, placements: fl.poppy, colours: POPPY, near: 26 }),
     makeFlowers({ ...base, seed: 13, head: 'thistle', placements: fl.corn, colours: CORN, near: 26 }),
-    makeTreeCrown({ ...base, seed: 3, kind: 'broadleaf', placements: [...OAK_CROWNS], colours: [0x4a6b3f, 0x5b7d47, 0x3f6137], trunk: 0x5a4632, keep: 'all', shadow: true }),
+    makeTreeCrown({ ...base, seed: 3, kind: 'broadleaf', placements: [...OAK_CROWNS], colours: OAK_GREENS, trunk: 0x5a4632, keep: 'all', shadow: true }),
+    makeShrub({ ...base, seed: 4, colours: OAK_GREENS, placements: oakLeafMasses(), keep: 'all', shadow: true }),
     makeShrub({ ...base, seed: 5, blossom: true, colours: HAW_GREENS, placements: hawthornShrubs(), keep: 'all', shadow: true }),
     makeShrub({ ...base, seed: 9, colours: HEDGE_GREENS, placements: hedgeShrubs(), keep: 'all' }),
+    makeTreeCrown({ ...base, seed: 14, kind: 'broadleaf', placements: hedgeTrees(), colours: [0x4e7440, 0x5d8248, 0x43683a], trunk: 0x56442f, keep: 'all' }),
   ];
-  const LABELS = ['meadow', 'daisy', 'poppy', 'corn', 'oak', 'hawthorn', 'hedgeshrub'];
+  const LABELS = ['meadow', 'daisy', 'poppy', 'corn', 'oak', 'oakleaves', 'hawthorn', 'hedgeshrub', 'hedgetree'];
   parts.forEach((p, i) => { // each kit mesh is named for this place (the solid-props check reads the names; the instanced geometry sits at the origin, the plants are matrices)
     p.object.name = 'scentmeadow:plants' + i;
     for (const c of p.object.children) if (c.name.startsWith('natureplant:')) c.name = 'scentmeadow:' + LABELS[i] + (c.name.endsWith(':shadow') ? 'shade' : '');
