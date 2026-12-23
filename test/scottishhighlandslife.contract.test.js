@@ -112,6 +112,17 @@ describe("Scottish Highlands: the life (slice 2)", () => {
     expect(readSource("src/jobs/notice.js")).toMatch(/t\.recipe\.waitStory && storyHolds\(session\)/);
     expect(readSource("src/world/lively/plans/scottishhighlands.js")).toMatch(/id: 'highland-feather', x: -26, z: 26/);
   });
+  it("the marks lead out up the shore and over the stones to Bramble, and home the same way, turn by turn (ready pass)", async () => {
+    await import("../src/placestory/scottishhighlands/words.js");
+    const { highlandsCue } = await import("../src/placestory/scottishhighlands/cue.js");
+    const lamb = { x: -12, z: -4 };
+    const out = highlandsCue({ beat: 3, cat: { x: 24, z: -16 }, lamb });
+    expect([out?.goal, out?.viaLive, out?.via]).toEqual([lamb, true, [{ x: 22, z: -1 }, { x: 4.6, z: 6 }, { x: -4.6, z: 6 }]]);
+    expect(highlandsCue({ beat: 3, cat: { x: -8, z: 2 }, lamb })?.via).toEqual([]);
+    const home = highlandsCue({ beat: 4, cat: lamb, lamb });
+    expect(home?.via).toEqual([{ x: -4.4, z: 6 }, { x: 4.8, z: 6 }, { x: 21.5, z: -2 }]);
+    expect(highlandsCue({ beat: 4, cat: { x: 22, z: -6 }, lamb })?.via).toEqual([]);
+  });
   it("plays only existing quiet sounds near their spots", () => {
     const src = readSource("src/audiosounds.js") + readSource("src/audionoise.js");
     for (const o of Object.values(Q.SOUND_OF)) expect(src).toContain(o.call);
