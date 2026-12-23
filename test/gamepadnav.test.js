@@ -11,7 +11,8 @@ function el(tag, { cls = [], attrs = {}, kids = [], type } = {}) {
     hasAttribute: (k) => k in node.attrs,
     closest(sel) {
       const bad = sel.includes('.hidden');
-      for (let n = node; n; n = n.parent) if (bad && (n.cls.has('hidden') || 'inert' in n.attrs || 'hidden' in n.attrs)) return n;
+      const away = sel.includes('.visit-cel.away');
+      for (let n = node; n; n = n.parent) if (bad && (n.cls.has('hidden') || 'inert' in n.attrs || 'hidden' in n.attrs || (away && n.cls.has('visit-cel') && n.cls.has('away')))) return n;
       return null;
     },
     get children() { return node.kids; },
@@ -59,6 +60,12 @@ describe('topLayer', () => {
   it('an inert later layer is skipped', () => {
     const a = layer(); const b = layer([], { attrs: { inert: '' } });
     expect(topLayer(fakeDoc({ layers: [a, b] }))).toBe(a);
+  });
+  it('a visit present put away (display:none while the map is open) is skipped, so the map below keeps the pad', () => {
+    const map = layer(); const present = layer([], { cls: ['visit-cel', 'style-c', 'away'] });
+    expect(topLayer(fakeDoc({ layers: [map, present] }))).toBe(map);
+    present.cls.delete('away');
+    expect(topLayer(fakeDoc({ layers: [map, present] }))).toBe(present);
   });
   it('no layers: #overlay when it holds a card, else the home root', () => {
     const home = el('div');

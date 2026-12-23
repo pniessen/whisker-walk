@@ -6,7 +6,7 @@
 import { pickNext, nearestTo } from './gamepadnavcore.js';
 
 const LAYER = '[data-pad-layer]';
-const OFF = '.hidden, [hidden], [inert]';
+const OFF = '.hidden, [hidden], [inert], .visit-cel.away'; // (a visit present put away while a sheet or the map is up is display:none, not hidden)
 const FOCUSABLE = 'button, a[href], [role=button], [tabindex], summary, input[type=checkbox], input[type=radio], input[type=range], select';
 const TEXTY = new Set(['input', 'textarea']);
 
