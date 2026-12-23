@@ -1070,3 +1070,18 @@ describe('Canal Lock: wild animals (the nature kit\'s otter and toads)', async (
     expect(count('high')).toBe(true);
   });
 });
+
+describe('Canal Lock: the story words (play-test 2026-12-22: say the action, the thing and where)', async () => {
+  const { canallockCue } = await import('../src/placestory/canallock/cue.js');
+  const base = { tansy: { x: 0, z: 0 }, holding: null, crankOut: true, wound: false, beamed: false, lit: [false, false, false] };
+  it('the first step leads by a way-point on the towpath, not straight over the water', () => {
+    const c = canallockCue({ ...base, beat: 1 });
+    expect(c?.via).toMatchObject({ x: -52, z: 6 });
+    expect(c?.cueText).toMatch(/towpath/);
+  });
+  it('every step says what to do', () => {
+    for (const n of [{ beat: 1 }, { beat: 1, holding: 'crank' }, { beat: 2 }, { beat: 2, wound: true }, { beat: 3 }, { beat: 4 }, { beat: 4, lit: [true, true, true] }]) {
+      expect(canallockCue({ ...base, ...n })?.cueText, JSON.stringify(n)).toMatch(/^(Walk|Carry|Go) /);
+    }
+  });
+});
