@@ -1413,3 +1413,69 @@ describe('The Zinc Quays: the iron tower drawn and alive (paristower.js, paristo
     m.life.dispose();
   });
 });
+
+describe('The Zinc Quays (Paris) beauty pass: Zinc is a real cat (zinccat.js)', () => {
+  const SRC = () => readSource('src/placestory/paris/zinccat.js');
+  const heightOf = (o) => new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3()).y;
+  it("builds him with the game's own buildCat at full detail, one named group, no logo and no lettering", async () => {
+    const { zincCat, ZINC_COAT } = await import('../src/placestory/paris/zinccat.js');
+    expect(SRC()).toMatch(/buildCat\(/);
+    expect(SRC()).not.toMatch(/simple: *true|canvas|fillText|CanvasTexture|Math\.random\(|Date\.now\(/);
+    const z = zincCat();
+    expect(z.group.name).toBe('paris-story:zinc');
+    expect(z.group.userData.noMerge).toBe(true);
+    let meshes = 0;
+    z.group.traverse((o) => { if (o.isMesh) meshes++; });
+    expect(meshes).toBeGreaterThan(30); // (a real cat: head, ears, eyes, whiskers, legs, a jointed tail; not two lumps)
+    expect(ZINC_COAT.scarf).toBe(0x3f6636);
+    z.dispose();
+  });
+  it('is moved by the shared animator alone (no second one), and no longer by the 1.8 scale trick', () => {
+    const idx = readSource('src/placestory/paris/index.js');
+    expect(idx).toMatch(/animateCat\(zinc\.cat/);
+    expect(idx).not.toMatch(/scale\.y|scale\.setScalar|1\.8 \*/);
+    expect(readSource('src/placestory/paris/props.js')).not.toMatch(/catBody|catHead|zincFigure/);
+  });
+  it('sits about her size (within a quarter), and his bubble clears his ears', async () => {
+    const { zincCat } = await import('../src/placestory/paris/zinccat.js');
+    const { buildCat } = await import('../src/cat/model.js');
+    const { animateCat } = await import('../src/cat/animator.js');
+    const z = zincCat(), her = buildCat('tabby', {});
+    animateCat(z.cat, 'requestPet', 1, 0, true);
+    animateCat(her, 'requestPet', 1, 0, true);
+    const hz = heightOf(z.group), hh = heightOf(her);
+    expect(hz / hh).toBeGreaterThan(0.9);
+    expect(hz / hh).toBeLessThan(1.25);
+    const bubbleAt = Number(/spot = beat === BEAT\.MEET \? at\(z, ([0-9.]+)\)/.exec(readSource('src/placestory/paris/index.js'))?.[1]);
+    expect(bubbleAt).toBeGreaterThan(hz + 0.3);
+    z.dispose();
+  });
+  it('frees every geometry when the walk ends, and holds still under reduced motion', async () => {
+    const { zincCat } = await import('../src/placestory/paris/zinccat.js');
+    const { animateCat } = await import('../src/cat/animator.js');
+    const z = zincCat();
+    const freed = [];
+    z.group.traverse((o) => { if (o.isMesh) o.geometry.addEventListener('dispose', () => freed.push(1)); });
+    const pose = () => { /** @type {number[]} */ const s = []; z.group.traverse((o) => { s.push(...o.position.toArray(), o.rotation.x); }); return s; };
+    for (let i = 0; i < 40; i++) animateCat(z.cat, 'nap', 1, 0, true);
+    const a = pose();
+    for (let i = 0; i < 40; i++) animateCat(z.cat, 'nap', 9, 0, true);
+    expect(Math.max(...pose().map((v, i) => Math.abs(v - a[i])))).toBeLessThan(0.02); // breathing may stay: a hair, never a stride
+    const wrap = new THREE.Group();
+    wrap.add(z.group);
+    z.dispose();
+    expect(freed.length).toBeGreaterThan(20);
+    expect(wrap.children.length).toBe(0);
+  });
+  it("draws the life's sleeping Zinc in the same coat and neckerchief (no red ribbon, no brass key), and gives the baker's cat the same shape", async () => {
+    const { ZINC_COAT } = await import('../src/placestory/paris/zinccat.js');
+    const life = readSource('src/world/parislife.js');
+    const row = /zinc: \{([^}]*)\}/.exec(life)?.[1] ?? '';
+    const hex = (n) => '0x' + n.toString(16).padStart(6, '0');
+    for (const [k, mine] of [['fur', 'base'], ['bib', 'belly'], ['dark', 'accent'], ['scarf', 'scarf'], ['card', 'card'], ['nose', 'nose'], ['eyes', 'eyes']]) expect(row, k).toContain(`${k}: ${hex(ZINC_COAT[mine])}`);
+    expect(life).not.toMatch(/0xb8402c|0xc9a23a/);
+    const { catBody, catHead } = await import('../src/world/parislife.js');
+    for (const c of ['zinc', 'baker']) { expect(catBody(c).attributes.position.count).toBeGreaterThan(300); expect(catHead(c).attributes.position.count).toBeGreaterThan(100); }
+    expect(catBody('zinc').attributes.position.count).toBeGreaterThan(catBody('baker').attributes.position.count); // (his neckerchief and card)
+  });
+});

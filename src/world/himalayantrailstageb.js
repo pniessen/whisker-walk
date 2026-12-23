@@ -9,6 +9,11 @@ import * as P from './himalayantrailplan.js';
 import * as K from './hollowkit.js';
 import { hash01 } from './hashmath.js';
 import { createHimalayantrailLife } from './himalayantraillife.js';
+import { rockSlab, rockDrum } from './himalayantrailrock.js';
+import { massif } from './himalayantrailmassif.js';
+import { streamSheet } from './himalayantrailstream.js';
+import { drawTeaHouse, drawYakShed } from './himalayantrailhouse.js';
+import { paintTrailGround, withTrailGround } from './himalayantrailgroundkit.js';
 
 const G = P.HIMALAYANTRAIL_GROUND;
 const L = P.LOOK;
@@ -39,16 +44,15 @@ function slab(/** @type {{ x0: number, z0: number, y0: number, x1: number, z1: n
 
 /** A round landing: a column from the gorge floor to `y`, its top painted. */
 function drumAt(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M, /** @type {{ x: number, z: number, r: number, y: number }} */ d, /** @type {number} */ topHex, /** @type {number} */ salt, /** @type {number} */ lift = TOP.disc) {
-  const h = d.y - P.PIT;
-  kit.put('rock', M.paint, K.paint(K.place(new THREE.CylinderGeometry(d.r, d.r * 1.04, h, 18, 1, true), d.x, P.PIT + h / 2, d.z), L.rock, hash01(d.x, d.z, salt) - 0.5));
-  kit.put('trail', M.paint, K.paint(K.place(new THREE.CircleGeometry(d.r, 18), d.x, d.y + lift, d.z, { pitch: -Math.PI / 2 }), topHex, hash01(d.z, d.x, salt) - 0.5));
+  kit.put('rock', M.paint, rockDrum(d, P.PIT, d.y, salt)); // the walls stop at the walk's own height (as before), only the painted top stands over it
+  kit.put('trail', M.paint, K.paint(K.place(new THREE.CircleGeometry(d.r, 30), d.x, d.y + lift, d.z, { pitch: -Math.PI / 2 }), topHex, hash01(d.z, d.x, salt) - 0.5));
 }
 
 function drawTrailRock(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   P.trailStrips().forEach((k, i) => {
     const s = slab(k, P.PIT, TOP.strip);
     kit.put('trail', M.paint, K.paint(s.top, L.path, hash01(k.x0, k.z0, 5) - 0.5));
-    kit.put('rock', M.paint, K.paint(s.sides, L.rock, hash01(k.x1, k.z1, 6) - 0.5));
+    s.sides.dispose(); kit.put('rock', M.paint, rockSlab(k, P.PIT, TOP.strip, i));
     // the rim line: a darker painted band along both edges of a leg (not at the bends, where the landings are), so the edge reads in every picture (flat, laid on the trail: a stone curb here would be a thing she could stand in)
     const leg = i < 10; // the first ten strips are the three legs
     const len = Math.hypot(k.x1 - k.x0, k.z1 - k.z0);
@@ -68,7 +72,7 @@ function drawTrailRock(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   P.landings().forEach((d, i) => drumAt(kit, M, d, L.path, 10 + i, TOP.landing));
   const V = P.VILLAGE_FLAT, s = slab({ x0: V.x0, z0: V.z0, y0: V.y, x1: V.x1, z1: V.z1, y1: V.y, width: V.width }, P.PIT, 0);
   kit.put('trail', M.paint, K.paint(s.top, L.ground, 0));
-  kit.put('rock', M.paint, K.paint(s.sides, L.rock, 0.1));
+  s.sides.dispose(); kit.put('rock', M.paint, rockSlab({ x0: V.x0, z0: V.z0, y0: V.y, x1: V.x1, z1: V.z1, y1: V.y, width: V.width }, P.PIT, 0, 40));
 }
 
 /** One rope between two points in the (x, y) plane at depth z. */
@@ -100,20 +104,12 @@ function box(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M, /** @type {strin
 
 function drawVillage(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   const T = P.TEA_HOUSE, y = T.y;
-  box(kit, M, 'wood', [T.x, y + 1.1, T.z, 3.8, 2.2, 3.8], L.timber, 0.2);
-  kit.put('roof', M.paint, K.paint(K.place(new THREE.ConeGeometry(3.1, 1.2, 4), T.x, y + 2.8, T.z, { yaw: Math.PI / 4 }), 0x6a5a4e, 0.1));
-  box(kit, M, 'dark', [T.x, y + 0.85, T.z + 1.92, 0.95, 1.7, 0.06], 0x2a1c14); // the door, on the side the trail comes to
-  box(kit, M, 'light', [T.x + 1.92, y + 1.3, T.z, 0.06, 0.6, 0.8], 0xe8c070); // a lit window
-  box(kit, M, 'wood', [T.x - 1.1, y + 3.3, T.z - 0.9, 0.5, 1.1, 0.5], 0x5a4a40, 0.1); // the stove's chimney
-  CLOTH.slice(0, 3).forEach((c, i) => kit.put('cloth', M.paint, K.paint(K.place(new THREE.BoxGeometry(1.0, 0.04, 1.3), T.x + (i - 1) * 1.02, y + 2.15, T.z + 2.5, { pitch: 0.38 }), [CLOTH[0], CLOTH[1], CLOTH[3]][i], 0))); // the awning: three panels of plain cloth
-  box(kit, M, 'wood', [T.x - 1.6, y + 1.0, T.z + 3.0, 0.1, 2.0, 0.1], L.timber); box(kit, M, 'wood', [T.x + 1.6, y + 1.0, T.z + 3.0, 0.1, 2.0, 0.1], L.timber);
+  drawTeaHouse(kit, M, T); // stone plinth, lime-washed walls, framed door and shuttered windows, an overhanging gable roof (himalayantrailhouse.js)
+  CLOTH.slice(0, 3).forEach((c, i) => kit.put('cloth', M.paint, K.paint(K.place(new THREE.BoxGeometry(1.0, 0.04, 1.3), T.x + (i - 1) * 1.02, y + 1.9, T.z + 2.75, { pitch: 0.38 }), [CLOTH[0], CLOTH[1], CLOTH[3]][i], 0))); // the awning: three panels of plain cloth, under the roof's overhang
+  box(kit, M, 'wood', [T.x - 1.6, y + 0.9, T.z + 3.0, 0.1, 1.8, 0.1], L.timber); box(kit, M, 'wood', [T.x + 1.6, y + 0.9, T.z + 3.0, 0.1, 1.8, 0.1], L.timber);
 
   const S = P.YAK_SHED;
-  box(kit, M, 'wood', [S.x, y + 0.9, S.z - 1.25, 3.0, 1.8, 0.14], L.timber, -0.2); // the back wall
-  box(kit, M, 'wood', [S.x - 1.45, y + 0.9, S.z, 0.14, 1.8, 2.5], L.timber, 0.1); box(kit, M, 'wood', [S.x + 1.45, y + 0.9, S.z, 0.14, 1.8, 2.5], L.timber, 0.1);
-  kit.put('roof', M.paint, K.paint(K.place(new THREE.BoxGeometry(3.4, 0.12, 3.0), S.x, y + 2.0, S.z, { pitch: 0.16 }), 0x6a5a4e, 0.2));
-  box(kit, M, 'light', [S.x, y + 0.03, S.z, 2.6, 0.04, 2.2], 0xc9ae6a); // straw on the floor
-  box(kit, M, 'light', [S.x + 0.6, y + 0.3, S.z - 0.7, 1.0, 0.55, 0.6], 0xd0b46a, 0.3);
+  drawYakShed(kit, M, S, y); // planks on a stone footing, a roof held down by stones
 
   const f = P.FIREWOOD;
   [4, 3, 2].forEach((n, row) => { for (let i = 0; i < n; i++) kit.put('wood', M.paint, K.paint(K.place(new THREE.CylinderGeometry(0.13, 0.13, 1.0, 6), f.x + (i - (n - 1) / 2) * 0.27, f.y + 0.14 + row * 0.24, f.z, { pitch: Math.PI / 2 }), 0x8a6a4a, hash01(i, row, 52) - 0.5)); });
@@ -145,8 +141,7 @@ function drawBenchAndStep(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
 
 function drawGorgeFloor(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   const S = P.STREAM, y = P.PIT + 0.05;
-  kit.put('water', M.paint, K.paint(K.place(new THREE.PlaneGeometry(S.maxX - S.minX, S.maxZ - S.minZ), (S.minX + S.maxX) / 2, y, (S.minZ + S.maxZ) / 2, { pitch: -Math.PI / 2 }), L.water, 0), { noCast: true });
-  kit.put('water', M.paint, K.paint(K.place(new THREE.PlaneGeometry(1.6, S.maxZ - S.minZ), (S.minX + S.maxX) / 2, y + 0.01, (S.minZ + S.maxZ) / 2, { pitch: -Math.PI / 2 }), 0xb8d4cc, 0), { noCast: true });
+  kit.put('water', M.paint, streamSheet(S, y), { noCast: true }); // banks that wander in, a deeper channel, white riffles (himalayantrailstream.js)
   const log = P.PLANK_LOG; // resting across the stream bed (its balance crossing is a later slice's press)
   kit.put('wood', M.paint, K.paint(K.place(new THREE.CylinderGeometry(0.2, 0.2, log.len, 7), log.x, P.PIT + 0.3, log.z, { roll: Math.PI / 2 }), L.timber, 0.2));
   for (const k of P.junipersScatter()) kit.put('leaves', M.paint, K.paint(K.blob(k.x, G.y(k.x, k.z) + 0.3 * k.s, k.z, 0.6 * k.s, 70 + Math.round(k.x), { detail: 1, squash: 0.75 }), L.juniper, hash01(k.x, k.z, 57) - 0.5));
@@ -157,7 +152,7 @@ function drawGorgeFloor(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   }
 }
 
-/** The near mountains: truncated cones of rock round the box (the trail is on a mountainside, not a desert), higher peaks capped white; none inside the bounds, none over the trail's view of the sky. */
+/** The near mountains: ridged peaks of rock round the box (the trail is on a mountainside, not a desert), higher peaks capped white; none inside the bounds, none over the trail's view of the sky. */
 function drawMassifs(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   /** @type {number[][]} */ const spots = [];
   for (let i = 0; i < 9; i++) spots.push([-84 + i * 21 + hash01(i, 1, 80) * 8, -66 - hash01(i, 2, 80) * 16, 26 + hash01(i, 3, 80) * 10, 24 + hash01(i, 4, 80) * 22]); // the north range
@@ -165,8 +160,7 @@ function drawMassifs(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   for (let i = 0; i < 6; i++) spots.push([-70 + i * 28 + hash01(i, 9, 80) * 8, 78 + hash01(i, 10, 80) * 8, 20 + hash01(i, 11, 80) * 6, 8 + hash01(i, 12, 80) * 10]); // low hills behind the foot
   spots.forEach(([x, z, r, h], i) => {
     const shade = hash01(i, 13, 80) - 0.5;
-    kit.put('massif', M.paint, K.paint(K.place(new THREE.CylinderGeometry(r * 0.3, r, h, 6, 1), x, P.PIT + h / 2, z, { yaw: hash01(i, 14, 80) * 3 }), 0x8d8076, shade * 0.6));
-    if (h > 36) kit.put('massif', M.paint, K.paint(K.place(new THREE.ConeGeometry(r * 0.3, h * 0.14, 6), x, P.PIT + h + h * 0.07 - 0.1, z, { yaw: hash01(i, 14, 80) * 3 }), L.snow, 0));
+    kit.put('massif', M.paint, massif(x, z, r, h * (1.05 + 0.15 * shade), P.PIT, i)); // ridged, snow on the tall ones' gentle faces (himalayantrailmassif.js)
   });
 }
 
@@ -198,10 +192,12 @@ function drawRidges(/** @type {K.Kit} */ kit, /** @type {THREE.Material} */ far)
 }
 
 function addKit(/** @type {THREE.Scene} */ scene, /** @type {K.Kit} */ kit) {
-  for (const m of kit.meshes()) { if (!m.castShadow) m.userData.noCast = true; scene.add(m); }
+  const meshes = kit.meshes();
+  for (const m of meshes) { if (!m.castShadow) m.userData.noCast = true; scene.add(m); }
+  return meshes;
 }
 
-function draw(/** @type {THREE.Scene} */ scene) {
+function draw(/** @type {THREE.Scene} */ scene, /** @type {THREE.Mesh | undefined} */ floor) {
   const M = K.hollowMaterials(), far = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, side: THREE.DoubleSide });
   const kit = K.createKit('himalayantrail');
   drawTrailRock(kit, M);
@@ -211,7 +207,8 @@ function draw(/** @type {THREE.Scene} */ scene) {
   drawGorgeFloor(kit, M);
   drawMassifs(kit, M);
   drawRidges(kit, far);
-  addKit(scene, kit);
+  const meshes = addKit(scene, kit);
+  paintTrailGround(scene, floor ?? null, meshes.find((m) => m.name === 'himalayantrail:trail') ?? null); // the painted ground on the gorge floor and the trail's tops (no new draw)
 }
 
-ST.b = Object.freeze({ draw, colliders: () => P.propColliders(), life: createHimalayantrailLife });
+ST.b = Object.freeze({ draw, colliders: () => P.propColliders(), life: (/** @type {Parameters<typeof createHimalayantrailLife>[0] & { tier?: unknown }} */ ctx) => withTrailGround(createHimalayantrailLife(ctx), ctx) });

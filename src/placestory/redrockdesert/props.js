@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { WASH, POOL, POTHOLE_DISHES, POTHOLE_SPOT, SHADOWS, PEEK_ARCH, SUN_AT } from './spots.js';
 import { routeLength, routePoint } from './beats.js';
 
-const SAND = 0xd9bf94, WATER = 0x5d9fc0;
+const WATER = 0x5d9fc0;
 const HEAD_Y = 0.7; // the bighorn's head inside its own group (the group stands on the ground)
 const FOAM_Y = 0.085; // the foam rides just over the flat wash bed (the dry bed is level, y 0)
 const noShadow = (/** @type {THREE.Object3D} */ o) => { o.castShadow = false; o.receiveShadow = false; o.userData.noCast = true; o.userData.noMerge = true; o.userData.noContactShadow = true; return o; };
@@ -72,13 +72,14 @@ export function bighorn(grown = false) {
 export function dryPool() {
   const g = new THREE.Group();
   g.name = 'redrockdesert-story:drypool';
-  const m = flat(SAND, 1);
-  const sand = mesh(new THREE.PlaneGeometry(POOL.w + 0.2, POOL.d + 0.2), m, POOL.cx, 0.082, POOL.cz, g);
-  sand.rotation.x = -Math.PI / 2;
-  const mud = new THREE.MeshBasicMaterial({ color: 0xc5a679, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
-  mesh(new THREE.CircleGeometry(Math.min(POOL.w, POOL.d) / 2 - 0.6, 14), mud, POOL.cx, 0.09, POOL.cz, g).rotation.x = -Math.PI / 2; // the darker dish where the water was
-  const stone = new THREE.MeshBasicMaterial({ color: 0x9a8668, transparent: true });
-  for (let i = 0; i < 9; i++) { const a = i * 2.39996, d = 0.6 + (i % 4) * 0.9; mesh(new THREE.SphereGeometry(0.14 + (i % 3) * 0.05, 6, 4), stone, POOL.cx + Math.cos(a) * d, 0.11, POOL.cz + Math.sin(a) * d * 0.8, g).scale.y = 0.55; }
+  const dish = (/** @type {number} */ r, /** @type {number} */ wob, /** @type {number} */ seed) => { const c = new THREE.CircleGeometry(r, 36), p = c.attributes.position; for (let i = 1; i < p.count; i++) { const a = Math.atan2(p.getY(i), p.getX(i)), f = 1 + wob * (Math.sin(a * 3 + seed) * 0.6 + Math.sin(a * 7 + seed * 2.3) * 0.4); p.setXY(i, p.getX(i) * f, p.getY(i) * f); } return c; }; // round and uneven, like the pool it hides (never a square slab)
+  const soft = (/** @type {number} */ color, /** @type {number} */ off) => new THREE.MeshStandardMaterial({ color, roughness: 1, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: off, polygonOffsetUnits: off }); // lit like the ground, so it sits in it
+  const m = soft(0xc0805e, -3);
+  mesh(dish(3.55, 0.05, 1), m, POOL.cx, 0.082, POOL.cz, g).rotation.x = -Math.PI / 2; // dry red sand over the whole pool
+  const mud = soft(0x9a6248, -4);
+  mesh(dish(2.3, 0.09, 4), mud, POOL.cx, 0.09, POOL.cz, g).rotation.x = -Math.PI / 2; // the darker dried mud where the water was
+  const stone = lit(0x94503a); stone.transparent = true;
+  for (let i = 0; i < 9; i++) { const a = i * 2.39996, d = 0.6 + (i % 4) * 0.7; mesh(new THREE.SphereGeometry(0.14 + (i % 3) * 0.05, 6, 4), stone, POOL.cx + Math.cos(a) * d, 0.1, POOL.cz + Math.sin(a) * d * 0.8, g).scale.y = 0.55; }
   const mats = [m, mud, stone];
   return { group: g, set(/** @type {number} */ k) { for (const x of mats) x.opacity = k; g.visible = k > 0.01; } };
 }

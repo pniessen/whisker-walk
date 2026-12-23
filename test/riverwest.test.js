@@ -167,8 +167,8 @@ describe('with the switch on, the core did not move', () => {
     // the dressing mesh, paid for by never-seen triangles in the same mesh).
     // 2026-12-18, the thicker west reedbed (REED_GRID 1.12, REED_KEEP 0.91): 64,126 -> 64,166.
     // 2026-12-22, the layered tall rock (riverrocks.js): 64,166 -> 64,457 (+291 net of the cylinder it replaces).
-    expect(built.triangles).toBe(72641); // 2026-12-22, merging main into the shared trees: 64,457 -> 72,641 (+8,184: the River's 49 trees are leafier, its willows 357 -> 584 triangles)
-    expect(off).toEqual({ meshes: 170, casters: 133, triangles: 72641 });
+    expect(built.triangles).toBe(71619); // 2026-12-22, River nature corners (rivercorners.js, in the dressing mesh): 72,641 -> 71,619 as the merged tree counts it
+    expect(off).toEqual({ meshes: 172, casters: 133, triangles: 71619 });
     expect(on.meshes).toBe(off.meshes);
     expect(on.casters).toBe(off.casters);
     // all of the difference in triangles is in the three objects that reach

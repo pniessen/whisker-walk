@@ -76,6 +76,7 @@ export function install({ audio, player, getSession }, target = /** @type {Recor
   // itself (Castle Hill's 90 idle seconds) is noted, so the judge never counts that step as the player's.
   const nudged = /** @type {string[]} */ ([]);
   const wrapped = new WeakSet();
+  let seenKey = false, noCue = 0;
   const storyNow = (/** @type {Walk | null} */ s) => {
     const live = /** @type {StoryLive | null} */ (/** @type {{ live?: () => unknown } | null | undefined} */ (s?.story)?.live?.() ?? null);
     if (!live) return null;
@@ -87,7 +88,8 @@ export function install({ audio, player, getSession }, target = /** @type {Recor
     let cue = /** @type {ReturnType<NonNullable<StoryLive['cue']>> | null} */ (null);
     try { cue = live.cue?.() ?? null; } catch { cue = null; }
     const st = live.state ?? {};
-    return { key: cue?.key ?? null, goal: spot(cue?.goal), level: cue?.goal?.level ?? null, words: cue?.cueText ?? null, take: (cue?.take ?? []).map(spot), told: st.told === true, step: typeof st.step === 'number' ? st.step : null, nudged: nudged.slice() };
+    seenKey = seenKey || !!cue?.key; noCue = cue?.key ? 0 : noCue + 1; // Silverleaf and the Great Wall end with no cue and no `told`: three empty reads after a step is "told"
+    return { key: cue?.key ?? null, goal: spot(cue?.goal), level: cue?.goal?.level ?? null, words: cue?.cueText ?? null, take: (cue?.take ?? []).map(spot), told: st.told === true || (seenKey && noCue >= 3), step: typeof st.step === 'number' ? st.step : null, nudged: nudged.slice() };
   };
   const api = {
     sounds: () => heard.splice(0),
