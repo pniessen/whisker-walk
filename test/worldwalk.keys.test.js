@@ -167,3 +167,15 @@ describe('the pad\'s stick with a card up', () => {
     expect(push(0.4, false)).toBe(null); // (with no card up a gentle push walks her, as ever)
   });
 });
+
+describe('the map stays in its frame', () => {
+  it('goes straight back if anything scrolls the frame (a focused name past its edge once dragged the whole map away)', () => {
+    /** @type {Record<string, (e?: unknown) => void>} */
+    const on = {};
+    const view = { scrollTop: 480, scrollLeft: 40, addEventListener: (/** @type {string} */ type, /** @type {(e?: unknown) => void} */ fn) => { on[type] = fn; }, removeEventListener() {} };
+    const node = { addEventListener() {}, removeEventListener() {} };
+    createMapInput(/** @type {any} */ ({ root: node, view, doc: node, getScene: () => null, attached: () => true }));
+    on.scroll();
+    expect([view.scrollTop, view.scrollLeft]).toEqual([0, 0]);
+  });
+});
