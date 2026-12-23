@@ -558,6 +558,8 @@ export function createCatStage({
     schedule();
     return true;
   };
+  // After a buy (the Shop, src/ui/shopscreen.js): one turn all round; none under reduced motion.
+  Object.assign(stage, { twirl: () => (canvas && !stage.failed && visible && !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches ? (spin.twirl(), schedule(), true) : false) });
   stage.setVisible = function setVisible(v) {
     visible = !!v;
     if (!visible) { cancel(); lastFrame = 0; } else if (el && renderer) draw();

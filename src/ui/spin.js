@@ -50,6 +50,8 @@ export function createSpin(/** @type {{ radPerPx?: number, friction?: number, re
     },
     // The pad's right stick: turn by this much, no coast.
     nudge(da) { angle += da; },
+    // One whole turn, coasting to a stop where it began (a new piece just bought: she looks at herself all round).
+    twirl() { holding = false; samples = []; velocity = 2 * Math.PI * friction; },
     step(dt) {
       if (holding || Math.abs(velocity) < STOP_SPEED) {
         if (!holding) velocity = 0;

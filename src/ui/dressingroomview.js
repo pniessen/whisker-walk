@@ -18,6 +18,7 @@ import { showOnStage, revealStrip, applyFocus, patchBuilderInput, glowNameBox } 
 import { createSnaps, has } from './dressingroomsnaps.js';
 import { liveStats } from '../catstats/liveload.js';
 import { reduceBuilder, isDirty, buildBuilderModel, renderBuilderHtml } from './catbuilder.js';
+import { createShopSeam, SHOP_SELECTORS } from './dressingroomshop.js';
 
 export { INITIAL_DRESSING_UI, reduceDressingUi };
 
@@ -45,7 +46,7 @@ const nameIdeas = (() => {
 const DR_SELECTOR = '[data-dr-sheet],[data-dr-buy-cat],[data-dr-place-buy],[data-dr-cat],[data-dr-acc],[data-dr-slot],[data-dr-place],[data-dr-wardrobe],'
   + '[data-dr-wardrobe-done],[data-dr-more-cats],[data-dr-outfit],[data-dr-outfit-save],[data-dr-outfit-del],[data-dr-outfit-yes],[data-dr-outfit-keep],'
   + '[data-dr-mine],[data-dr-make],[data-dr-buy-slots],[data-dr-remove-all],[data-dr-remove-cats],[data-dr-edit],[data-dr-pose],[data-cb-pick],[data-cb-personality],[data-cb-cancel],[data-cb-name-open],[data-cb-idea],[data-cb-more-ideas],[data-cb-done],[data-cb-leave],[data-cb-stay],'
-  + '[data-dr-map-place],[data-dr-map-close],[data-dr-choose],[data-dr-choose-done]';
+  + '[data-dr-map-place],[data-dr-map-close],[data-dr-choose],[data-dr-choose-done]' + SHOP_SELECTORS;
 // Opening the world map's card lands focus on its one button (or ✕ when it
 // has none), by keyboard or touch; a keyboard close goes back to the place on
 // the map.
@@ -172,10 +173,11 @@ export function createDressingRoom({
     snapMine(m, t);
     if (ui.choosing) return liveStats(onChange)?.pickerHtml(state, m, t) ?? '<div class="dr dr-choosing" id="dr"><button class="dr-done" data-dr-choose-done>Done ✓</button></div>';
     const wearing = snapWorn(m, t);
-    const pickerHtml = ui.wardrobe && ui.openSlot ? renderSlotPickerHtml(state, catalog, ui.openSlot, ui.tryOn, t) : '';
+    const pickerHtml = ui.wardrobe && ui.openSlot && !ui.shop ? renderSlotPickerHtml(state, catalog, ui.openSlot, ui.tryOn, t) : '';
     return renderDressingRoomHtml({
       model: m, headerHtml, startHtml, extrasHtml, promptHtml, thumbs: { ...t, wearing, outfitPics: ui.wardrobe && m.outfits.length ? snapOutfits(m, t) : {} },
-      ui: { statsHtml: m.hero.custom && !ui.wardrobe ? liveStats(onChange)?.heroNotesHtml(state, m.hero.id) : '', wardrobe: ui.wardrobe, moreCats: ui.moreCats, openSlot: ui.openSlot, outfitAsk: ui.outfitAsk ?? null, pickerHtml },
+      ui: { statsHtml: m.hero.custom && !ui.wardrobe ? liveStats(onChange)?.heroNotesHtml(state, m.hero.id) : '', wardrobe: ui.wardrobe, moreCats: ui.moreCats, openSlot: ui.openSlot, outfitAsk: ui.outfitAsk ?? null, pickerHtml,
+        shopDoor: ui.wardrobe && !ui.shop ? shop.doorHtml() : '', shopHtml: ui.wardrobe && ui.shop ? shop.screenHtml(state, t) : '' },
     });
   }
 
@@ -196,6 +198,7 @@ export function createDressingRoom({
     if (!el) return;
     stage.mount(el);
     lastShown = showOnStage({ stage, ui, model, builderKey, builderPose, lastShown, progression });
+    shop.afterRender(stage);
   }
 
   // 🐾 Sit in the builder: the render that follows rebuilds the
@@ -208,8 +211,10 @@ export function createDressingRoom({
 
   const myCats = () => (Array.isArray(progression.state?.customCats) ? progression.state.customCats : []);
   const rerender = () => { inClick = true; try { onChange(); } finally { inClick = false; }  };
+  const shop = createShopSeam({ getUi: () => ui, dispatch, onChange, rerender, setFocusAfter: (v) => { focusAfter = v; }, catalog });
   const { onBuyCat, onMine, onMake, onBuySlots, onRemoveAll, onRemoveCats, onEdit, onAcc, onOutfit, onOutfitSave, onOutfitDel, onOutfitYes, onPlace, routeClick, onDone, onCancel } = createDressingActs({
     progression, catalog, confirmSpend, onPlaced, dispatch, getUi: () => ui, myCats, autoSync, profileChanged, setFocusAfter: (v) => { focusAfter = v; }, rerender, builderOp, markDone: () => { doneAt = now(); }, onCatSaved,
+    onBought: (id) => shop.bought(id),
   });
 
   // Done before the name is good: bring the name box into view, put her in
@@ -234,6 +239,7 @@ export function createDressingRoom({
   // asks before a changed cat is lost; Back on that question keeps making the
   // cat). Dress up: Done ✓. true when there was a layer to close.
   function back() {
+    if (!ui.mapCard && !ui.choosing && !ui.builder && ui.wardrobe && ui.shop) return shop.back();
     const wasChoosing = !!ui.choosing;
     const fromWardrobe = !ui.mapCard && !ui.choosing && !ui.builder && !!ui.wardrobe; // Escape from Dress up lands on the Dress up button, as Done does
     if (ui.mapCard) dispatch({ type: 'map-card', id: null });
@@ -265,6 +271,7 @@ export function createDressingRoom({
     // Dress up <-> Done) after the render this tap causes. Dress up itself: a keyboard or pad press (detail 0) lands on the first slot; a mouse or touch tap moves no focus.
     const active = t.ownerDocument?.activeElement;
     focusAfter = d.drWardrobe !== undefined ? (e?.detail === 0 ? '[data-dr-slot]' : null) : active === t ? focusTwin(d) : null;
+    if (shop.click(d, active === t, e?.detail === 0)) return true; // the bigger Shop (src/ui/dressingroomshop.js)
     // A map place's card takes focus however it was opened: a finger's tap
     // or VoiceOver's double-tap too, or the screen reader's cursor falls to
     // the top of the page when the render replaces the map. (A focus moved

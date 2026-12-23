@@ -6,6 +6,7 @@ import { activeCat } from './customcats.js';
 import { mulberry32, seedFromCode } from './rng.js';
 import { note } from './diagnostics.js';
 import { shelfOpen } from './holidays.js';
+import { shopKit } from './shophook.js';
 
 // Renders menu thumbnails from the real in-game models, so the shop pictures
 // always match what you get. One throwaway WebGL context renders everything
@@ -87,8 +88,9 @@ function renderAll() {
 // drawn once she owns them.
 // The holiday outfits: an earned piece (`holiday`) is drawn once owned; a seasonal shop item (`season`) at once while its
 // shelf is open and once owned after that.
-/** @param {{ find?: unknown, code?: unknown, holiday?: unknown, cart?: unknown, season?: string } | undefined} a @param {Date} now */
-const drawnWhenOwned = (a, now) => !!(a?.find || a?.code || a?.holiday || typeof a?.cart === 'number' || (a?.season && !shelfOpen(a.season, now)));
+// A bigger-shop piece (`shop`) is drawn only once its kit is here (src/shophook.js), when owned or when the Shop shows it.
+/** @param {{ find?: unknown, code?: unknown, holiday?: unknown, cart?: unknown, season?: string, shop?: unknown } | undefined} a @param {Date} now */
+const drawnWhenOwned = (a, now) => !!(a?.shop || a?.find || a?.code || a?.holiday || typeof a?.cart === 'number' || (a?.season && !shelfOpen(a.season, now)));
 /** @param {ShopCatalog} catalog @param {Date} [now] */
 export function thumbnailIds(catalog, now = new Date()) {
   return Object.keys(catalog.accessories).filter((id) => !drawnWhenOwned(catalog.accessories[id], now));
@@ -98,7 +100,7 @@ export function thumbnailIds(catalog, now = new Date()) {
 // tried (a failed draw is not retried at every render).
 /** @param {{ accessories?: Record<string, string> } | null | undefined} thumbs @param {string[] | null | undefined} owned @param {ShopCatalog} catalog @param {Set<string>} [tried] */
 export function missingFoundThumbs(thumbs, owned, catalog, tried = new Set()) {
-  return (owned || []).filter((id) => drawnWhenOwned(catalog.accessories[id], new Date()) && !thumbs?.accessories?.[id] && !tried.has(id));
+  return (owned || []).filter((id) => drawnWhenOwned(catalog.accessories[id], new Date()) && !(catalog.accessories[id]?.shop && !shopKit()) && !thumbs?.accessories?.[id] && !tried.has(id));
 }
 
 const foundTried = new Set();
