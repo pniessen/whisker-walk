@@ -38,11 +38,15 @@ export function composeCluster(/** @type {Palette} */ pal, /** @type {number} */
   const mids = /** @type {string[]} */ ([]);
   for (const [i, [dx, dz]] of LAYOUT.middle.entries()) {
     let k = pick(pal.middle, 1 + i);
-    if (mids.includes(k) && pal.middle.length > 1) k = pal.middle[(pal.middle.indexOf(k) + 1) % pal.middle.length]; // two different middle ones
+    for (let n = 1; n < pal.middle.length && (mids.includes(k) || k === out[0][0]); n++) k = pal.middle[(pal.middle.indexOf(k) + 1) % pal.middle.length]; // two different middle ones, neither the large one
     mids.push(k);
     out.push([k, dx, dz, { s: size(1 + i, 0.75, 0.95), yaw: turn(1 + i) }]);
   }
-  for (const [i, [dx, dz]] of LAYOUT.small.slice(0, smalls).entries()) out.push([pick(pal.small, 3 + i), dx, dz, { s: size(3 + i, 0.7, 1), yaw: turn(3 + i) }]);
+  for (const [i, [dx, dz]] of LAYOUT.small.slice(0, smalls).entries()) {
+    let k = pick(pal.small, 3 + i);
+    for (let n = 1; n < pal.small.length && k !== 'stone' && out.some((p) => p[0] === k); n++) k = pal.small[(pal.small.indexOf(k) + 1) % pal.small.length]; // stones may pair, nothing else repeats
+    if (k === 'stone' || !out.some((p) => p[0] === k)) out.push([k, dx, dz, { s: size(3 + i, 0.7, 1), yaw: turn(3 + i) }]); // all used: one small fewer
+  }
   if (pal.leaner.length) out.push([pick(pal.leaner, 6), LAYOUT.leaner[0], LAYOUT.leaner[1], { yaw: turn(6) }]);
   return out;
 }

@@ -9,10 +9,12 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'vite';
 
 const WORLDS = {
-  hollow: { stages: ['hollowstages', 'loadHollowStages'], plan: 'hollowplan', water: null, ceiling: 5776 },
-  bonebrook: { stages: ['bonebrookstages', 'loadBonebrookStages'], plan: 'bonebrookplan', water: 'brook', ceiling: 5720 },
-  bamboo: { stages: ['bamboostages', 'loadBambooStages'], plan: 'bamboomistplan', water: 'inWater', ceiling: 7416 },
-  cenote: { stages: ['cenotestages', 'loadCenoteStages'], plan: 'cenotepuebloplan', water: 'inWater', ceiling: 8540 },
+  hollow: { stages: ['hollowstages', 'loadHollowStages'], plan: 'hollowplan', water: null, ceiling: 5776, was: 12 },
+  bonebrook: { stages: ['bonebrookstages', 'loadBonebrookStages'], plan: 'bonebrookplan', water: 'brook', ceiling: 5720, was: 12 },
+  bamboo: { stages: ['bamboostages', 'loadBambooStages'], plan: 'bamboomistplan', water: 'inWater', ceiling: 7416, was: 16 },
+  cenote: { stages: ['cenotestages', 'loadCenoteStages'], plan: 'cenotepuebloplan', water: 'inWater', ceiling: 8540, was: 19 },
+  fjord: { stages: ['fjordstages', 'loadFjordStages'], plan: 'fjordharbourplan', water: 'inWater', ceiling: 6300, was: 12 },
+  souk: { stages: ['soukstages', 'loadSoukStages'], plan: 'marrakechsoukplan', water: 'inWater', ceiling: 9850, was: 12 },
 };
 const id = process.argv[2], dry = process.argv.includes('--dry');
 const w = WORLDS[id];
@@ -51,7 +53,7 @@ try {
   const isStack = (c) => stacks.some((s) => s.x === c.x && s.z === c.z);
   const theirs = area.colliders.filter((c) => c.r != null && !isStack(c) && !mineOld.some((k) => k.x === c.x && k.z === c.z));
   const kept = old.filter((cl) => cl.y != null); // a cluster up on a roof stays where its plan put it
-  const N = Math.max(8, Math.round((old.length * 2) / 3)) - kept.length;
+  const N = Math.max(8, Math.round(((w.was ?? old.length) * 2) / 3)) - kept.length; // `was`: the count before the first bake, so a re-bake does not cut again
 
   // The things a cluster keeps its distance from, each [x, z, gap].
   const avoid = [
@@ -130,16 +132,16 @@ try {
     for (const [x, z, g] of avoid) if (Math.hypot(cl.x - x, cl.z - z) < g + R) return no('avoid');
     for (const s of stacks) if (s.id !== anchor.stack && Math.hypot(cl.x - s.x, cl.z - s.z) < NEAR_STACK + R) return no('other stack');
     for (const a of accepted) if (Math.hypot(cl.x - a.x, cl.z - a.z) < GAP) return no('gap');
-    // Her walk: what the cluster blocks may be its own footprint, never ground beyond it that only it cut off.
+    // Her walk: the cluster may cover ground, never shut a pocket of free ground off from the spawn.
     const grid = blocked.slice();
     stamp(grid, [...accepted, cl].flatMap((a) => solidsOf(a).filter((p) => p.solid)));
     const seen = flood(grid);
     let lost = 0;
     for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
       const m = i * nz + j;
-      if (base[m] && !seen[m] && !grid[m] && [...accepted, cl].every((a) => Math.hypot(cx(i) - a.x, cz(j) - a.z) > R + CAT_R + 0.5)) lost++;
+      if (base[m] && !seen[m] && !grid[m]) lost++; // a free cell she could reach before and cannot now: a pocket the cluster shut
     }
-    if (lost > 2) return no('walk');
+    if (lost > 0) return no('walk');
     return true;
   };
 
