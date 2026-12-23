@@ -177,6 +177,8 @@ export interface DenItem {
   pack?: 'cabin' | 'sea' | 'star' | 'tea';
   /** a style's paper or floor: stands only on the pseudo-spot style-wall / style-floor */
   surface?: 'wall' | 'floor';
+  /** a bigger-shop piece (src/shophook.js): its collection; sold only with ?newshop=1 */
+  shop?: string;
 }
 export interface DenSpot {
   id: string;

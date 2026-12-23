@@ -564,6 +564,14 @@
    "items": {
     "listHtml::stops.map(listRowHtml).join('')": 1
    }
+  },
+  {
+   "file": "src/ui/dressingroom.js",
+   "why": "ui.shopHtml is renderShopHtml's output (src/ui/shopscreen.js, every hole escaped and scanned there) or the constant 'Opening the shop…' line; ui.shopDoor is the Shop door's constant markup (src/ui/dressingroomshop.js doorHtml: fixed words, a fixed dot). No player text reaches either. Checked 2026-12-22.",
+   "items": {
+    "wearingHtml::ui.shopHtml": 1,
+    "wearingHtml::ui.shopDoor ?? ''": 1
+   }
   }
  ]
 }
