@@ -157,3 +157,15 @@ describe('every story step with a place has a mark in the world', () => {
     expect(r.aim(0, { x: 8, z: 11 }, goal, 2)).toBe(goal); // 11 m off, open ground
   });
 });
+
+describe('story findable: the story prompt wins, with room to reach', () => {
+  it('is offered last, over any other line, and the three tested stories reach at least 2.2 m', async () => {
+    const ip = readSource('src/game/interactprompts.js'), host = readSource('src/placestory/host.js');
+    const at = ip.indexOf('s.story?.offer(s, setPrompt)');
+    expect(at).toBeGreaterThan(ip.indexOf("s.prompt = { kind: 'drop' }")); // after the walk's own lines (bat, noses, drop)
+    expect(host).toContain("s.prompt = { kind: 'story', data: api };"); // over whatever was chosen
+    const rw = await import('../src/placestory/redwoodfog/beats.js'), fj = await import('../src/placestory/fjord/beats.js'), cy = await import('../src/placestory/canyon/spots.js');
+    for (const r of [...Object.values(rw.REACH), fj.GREET_REACH, fj.RACK_REACH, fj.FLOAT_REACH, fj.FISH_REACH, cy.RIM_REACH, cy.GLINT_R, cy.JAR_REACH, cy.LAMP_REACH]) expect(r).toBeGreaterThanOrEqual(2.2);
+    // (the Canyon's tune stones stay 1.7: they stand 3.5 m apart and one press must touch one stone; a world-file rule, not changed here)
+  });
+});
