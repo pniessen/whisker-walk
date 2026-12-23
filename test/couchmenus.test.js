@@ -43,7 +43,7 @@ describe('which pad answers which menu', () => {
 
   it('on the world map with its own pad steering (src/worldwalk/padmap.js), the menu presses nothing and Circle goes back one step', () => {
     let backs = 0, owned = false;
-    const r = menuRig('walk', { padOwned: () => owned, padBack: () => { backs++; } });
+    const r = menuRig('walk', { padOwned: () => owned, stickWalks: () => owned, padBack: () => { backs++; } });
     r.pause('map'); owned = true;
     r.presses.length = 0;
     r.tap(0, A); expect(r.presses.length).toBe(0);

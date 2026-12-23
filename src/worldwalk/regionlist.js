@@ -50,5 +50,5 @@ export function groupedListHtml(/** @type {import('./model.js').WalkModel} */ mo
     parts.push(sectionHtml('tour', tourWords().atlas, rows, ''));
   }
   return `<div class="wwm-list" role="dialog" aria-labelledby="wwm-list-title"><div class="wwm-list-head"><h3 id="wwm-list-title">${escapeHtml(phrase('wwm.list.title'))}</h3>`
-    + `<button type="button" class="wwm-x" data-wwm-list-close aria-label="${escapeHtml(phrase('wwm.list.back'))}">✕</button></div><div class="wwm-groups" style="flex: 1 1 auto; overflow-y: auto">${lastPlaceHtml(hereStop)}${parts.join('')}</div></div>`;
+    + `<button type="button" class="wwm-x" data-wwm-list-close aria-label="${escapeHtml(phrase('wwm.list.back'))}">✕</button></div><div class="wwm-groups" style="flex: 1 1 auto; overflow-y: auto; padding: 0 8px">${lastPlaceHtml(hereStop)}${parts.join('')}</div></div>`;
 }

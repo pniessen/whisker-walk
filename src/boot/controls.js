@@ -57,7 +57,7 @@ export function createControls(d) {
     menuNavFactory: () => createNav({ doc: document }),
     padBack: () => padBack(),
     stickWalks: () => walkMapIsTop(document),
-    padOwned: () => walkMapIsTop(document) && !!document.querySelector('.wwm[data-pad-own]'), // (worldwalk/padmap.js steers the map)
+    padOwned: () => !!document.querySelector('.wwm[data-pad-own]'), // (worldwalk/padmap.js steers the map)
     canResume: () => !!getSession() && !getSession()?.walkingOn && !!overlay.querySelector('#btn-resume'),
     onMove: (v) => player.setTouchMove(v),
     onOrbit: (/** @type {number} */ dx, /** @type {number} */ dy) => player.addOrbit(dx, dy),
