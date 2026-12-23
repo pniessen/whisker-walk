@@ -4,6 +4,8 @@ import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
 import * as P from '../src/world/redwoodfogplan.js';
+import { PLAN as LIVELY } from '../src/world/lively/plans/redwoodfog.js';
+import { clusterColliders } from '../src/world/lively/plan.js';
 import { STEP_MAX, MAX_GRADE, MAX_PATH_GRADE } from '../src/ground.js';
 
 stubCanvasDocument();
@@ -164,13 +166,15 @@ describe('Redwood Fog: the built world', async () => {
     expect(area.name).toBe(P.REDWOODFOG_NAME);
     expect(area.bounds).toEqual(B);
     expect(area.spawn).toEqual(S);
-    expect(area.colliders.length).toBe(colliders().length);
+    expect(area.colliders.length).toBe(colliders().length + LIVELY.stacks.length + clusterColliders(LIVELY).length); // (the lively plan adds its stacks and its clusters' solid pieces)
     expect(area.ground).toBe(G);
     expect(area.pois).toEqual(P.REDWOODFOG_POIS.map((p) => ({ ...p })));
     expect(area.waters).toEqual([]);
   });
-  it('is nothing alive: no collectibles, no critters, no moments', () => {
-    for (const k of ['collectibles', 'scenics', 'tippables', 'boxes', 'critterSpawns', 'moments', 'perches']) expect(area[k], k).toEqual([]);
+  it('carries the lively plan: its finds, scenics, tips, boxes, animals, moments and perches (test/lively.contract.test.js)', () => {
+    expect(area.collectibles.map((c) => c.id)).toEqual(LIVELY.finds.map((f) => f.id));
+    expect(area.perches).toHaveLength(LIVELY.stacks.length);
+    for (const k of ['scenics', 'tippables', 'boxes', 'critterSpawns', 'moments']) expect(area[k].length, k).toBeGreaterThan(0);
   });
   it('adds no light and keeps its fog soft and bright (near 5 m or more, far 35 m or more, pale)', () => {
     scene.traverse((o) => expect(o.isLight, o.name).not.toBe(true));

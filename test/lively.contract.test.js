@@ -42,6 +42,15 @@ const WORLDS = {
     },
     water: async () => (await import('../src/world/fjordharbourplan.js')).inWater,
   },
+  redwoodfog: {
+    build: async () => {
+      const { loadRedwoodfogStages } = await import('../src/world/redwoodfogstages.js');
+      await loadRedwoodfogStages();
+      const { build } = await import('../src/world/redwoodfog.js');
+      return build(new THREE.Scene());
+    },
+    water: async () => (await import('../src/world/redwoodfogplan.js')).inWater,
+  },
 };
 
 const files = readdirSync(new URL('../src/world/lively/plans/', import.meta.url)).filter((f) => f.endsWith('.js'));
