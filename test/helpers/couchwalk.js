@@ -12,6 +12,12 @@ import { CATALOG } from '../../src/progression.js';
 import '../../src/coop/acts.js'; // (warm: index.js fetches it by itself)
 
 export const DT = 1 / 20;
+/** The same dice on every run: Math.random replaced by a seeded one until the returned function is called. */
+export function sameDice(seed = 7) {
+  const was = Math.random; let n = seed;
+  Math.random = () => { n = (n + 0x6d2b79f5) | 0; let x = Math.imul(n ^ (n >>> 15), 1 | n); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
+  return () => { Math.random = was; };
+}
 const quiet = () => new Proxy({}, { get: () => () => {} });
 
 export async function couchWalk(areaId, { save = () => {}, two = true, split = true } = {}) {

@@ -3,7 +3,7 @@
 // story opens with (talk, reach, pick up, bring, stand by, follow, dig), cat two must get as far as cat one did. A new story is in here by its row in list.js.
 import './jobtools.js';
 import { it, expect, beforeAll, afterAll, afterEach } from 'vitest';
-import { couchWalk } from './couchwalk.js';
+import { couchWalk, sameDice } from './couchwalk.js';
 import { areas, fakeDocument } from './walkharness.js';
 import { setCuesForced } from '../../src/cues.js';
 import { loadPlaceStory } from '../../src/placestory/hook.js';
@@ -13,6 +13,7 @@ const ROUNDS = 40;
 export const PLACES = Object.keys(PLACE_STORIES);
 
 async function play(place, i) {
+  const dice = sameDice();
   const c = await couchWalk(place, { save: (p) => { p.state.unlocked.areas.push(place); }, two: i === 1 });
   const pins = new Set(), kinds = new Set(), refused = [];
   try {
@@ -34,7 +35,7 @@ async function play(place, i) {
     }
     const r = c.progression.state.placeStories?.[PLACE_STORIES[place].record ?? place];
     return { record: r ? { step: r.step, done: r.done, flags: r.flags, keeps: r.keeps } : null, pins: pins.size, kinds, refused };
-  } finally { c.end(); }
+  } finally { c.end(); dice(); }
 }
 
 export function storySuite(places) {

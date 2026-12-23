@@ -3,7 +3,7 @@ import './helpers/jobtools.js';
 // nothing paid twice, the lead, and cat one's prompts unchanged.
 import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest';
 import * as THREE from 'three';
-import { couchWalk, DT } from './helpers/couchwalk.js';
+import { couchWalk, sameDice, DT } from './helpers/couchwalk.js';
 import { areas, fakeDocument } from './helpers/walkharness.js';
 import { loadPlaceStory } from '../src/placestory/hook.js';
 import { coop } from '../src/coopseam.js';
@@ -24,11 +24,11 @@ import { oneOnly } from '../src/coop/acts.js';
 const FAR = { x: -30, z: -30 }, FAR2 = { x: -32, z: -30 };
 const REC = { step: 0, done: 0, flags: 0, keeps: 0, best: [0, 0, 0, 0], time: [0, 0, 0, 0], slot: [0, 0, 0, 0, 0, 0, 0, 0] };
 const BUTTERFLY = RECIPES.find((r) => r.id === 'park-butterfly');
-let c = null;
+let c = null, dice = null;
 
 beforeAll(async () => { await areas.ensureAll(['park']); await loadPlaceStory('park', false); }, 120_000);
-beforeEach(() => { pays.length = 0; globalThis.document = fakeDocument(); globalThis.innerWidth = 1920; globalThis.innerHeight = 1080; setNestDayForced(true); });
-afterEach(() => { c?.end(); c = null; vi.restoreAllMocks(); setNestDayForced(null); delete globalThis.document; delete globalThis.innerWidth; delete globalThis.innerHeight; });
+beforeEach(() => { pays.length = 0; dice = sameDice(); globalThis.document = fakeDocument(); globalThis.innerWidth = 1920; globalThis.innerHeight = 1080; setNestDayForced(true); });
+afterEach(() => { c?.end(); c = null; vi.restoreAllMocks(); dice(); setNestDayForced(null); delete globalThis.document; delete globalThis.innerWidth; delete globalThis.innerHeight; });
 
 async function park(rec = null, opts = {}) {
   c = await couchWalk('park', { save: (p) => { if (rec) p.state.placeStories = { park: { ...REC, ...rec } }; }, ...opts });
@@ -111,6 +111,7 @@ describe('one press, one pay', () => {
     const v = { type: 'villager', id: 'v1', scratched: false, group: Object.assign(new THREE.Group(), { visible: true }) };
     v.group.position.set(-20, 0, -20);
     c.session.critters.list.push(v);
+    c.session.strayCats.strays.length = 0;
     c.session.critters.update = () => {}; c.session.critters.scratchHello = vi.fn();
     c.go(0, { x: -21, z: -20 }); c.go(1, { x: -19, z: -20 }, 0.3);
     expect(c.cats[0].prompt()).toBe('E — get head scratches');
