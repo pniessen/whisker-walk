@@ -2,6 +2,7 @@
 // Slice 1 (the layout) walks the plan's own ground with the walk's rules: the flood below asks the ground's canStep and the colliders for every 0.25 m step.
 import { describe, it, expect, beforeAll } from 'vitest';
 import * as P from '../src/world/soukplan.js';
+import { PLAN as LIVELY } from '../src/world/lively/plans/souk.js';
 import * as LP from '../src/world/marrakechsouklifeplan.js';
 import * as Z from '../src/world/soukpose.js';
 import { readSource } from './helpers/readsrc.js';
@@ -142,8 +143,8 @@ describe('Marrakech Souk: the built place', () => {
     expect(area.ground).toBe(P.MARRAKECHSOUK_GROUND);
     expect(area.colliders.length).toBeGreaterThan(300);
     expect(area.pois.length).toBeGreaterThanOrEqual(5);
-    expect(area.collectibles).toEqual([]);
-    expect(area.critterSpawns).toEqual([]);
+    expect(area.collectibles.map((c) => c.id)).toEqual(LIVELY.finds.map((f) => f.id)); // the lively plan's finds and animals (test/lively.contract.test.js)
+    expect(area.critterSpawns).toHaveLength(LIVELY.animals.length);
     expect(area.ground.y(area.spawn.x, area.spawn.z)).toBe(0);
     expect(scene.children.length).toBeGreaterThan(10);
   });

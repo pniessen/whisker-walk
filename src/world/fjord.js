@@ -58,7 +58,7 @@ export function build(/** @type {import('three').Scene} */ scene, /** @type {{ w
     drawRidges(kit, M);
     addKit(scene, kit);
     ST.b?.draw?.(scene, opts?.water?.quality, opts?.water);
-    return {
+    const area = {
       name: P.FJORDHARBOUR_NAME,
       bounds: { ...P.FJORDHARBOUR_BOUNDS },
       spawn: { ...P.FJORDHARBOUR_SPAWN },
@@ -83,5 +83,6 @@ export function build(/** @type {import('three').Scene} */ scene, /** @type {{ w
       evening: true, // the walk's one switch for "always the dusk look, no weather": a fixed blue hour at every clock time
       life: (/** @type {Record<string, unknown>} */ ctx) => ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, tier: ctx?.tier }) ?? { update() {}, dispose() {} },
     };
+    return ST.b?.lively?.(scene, area) ?? area; // the lively plan (lively/plans/fjord.js), added by the stage that draws it
   });
 }
