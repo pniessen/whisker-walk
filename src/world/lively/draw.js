@@ -3,9 +3,10 @@
 // Nothing here is random and nothing is timed: hash01 of a spot picks a wall's next little thing, so the same wall is dressed the same every walk.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { createKit, hollowMaterials, paint } from '../hollowkit.js';
+import { createKit, hollowMaterials, paint, place } from '../hollowkit.js';
 import { hash01 } from '../hashmath.js';
-import { pieceParts, TOP } from './pieces.js';
+import { pieceParts, TOP, SOLID_R } from './pieces.js';
+import { familyOf, familyPiece } from './families.js';
 
 /** @typedef {import('./plan.js').Plan} Plan */
 /** @typedef {import('./plan.js').Stack} Stack */
@@ -58,26 +59,66 @@ export function dressRoof(/** @type {(kind: string, x: number, y: number, z: num
   }
 }
 
+/** @typedef {(kind: string, x: number, y: number, z: number, o: { s?: number, yaw?: number, c?: number }) => void} Put */
+/** @typedef {(x: number, z: number) => number} GroundY */
+/** @typedef {(geo: THREE.BufferGeometry) => void} Shader */
+/** Rocks sit deeper in the ground than made things do. */
+const SUNK = new Set(['boulder', 'mossrock', 'stone', 'snowrock', 'pebbles']);
+
+/** A soft, flat shadow on the ground under a thing (rx by rz metres, turned by yaw): it seats the thing, so nothing looks dropped on the grass. It goes in the
+ * things' own bucket (one mesh still), so it must not set that bucket's shadow casting: `kit` here is the plan's piece-putter. */
+function putShade(/** @type {Shader} */ kit, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ rx, /** @type {number} */ rz, /** @type {number} */ yaw, /** @type {number} */ hex) {
+  kit(paint(place(new THREE.CircleGeometry(1, 8), x, y + 0.014, z, { sx: rx, sy: rz, pitch: -Math.PI / 2, yaw }), hex));
+}
+
+/** A cluster, as its family has it: each piece turned its own way and sunk a little, and a tight shadow just under each solid one (no mat under the whole: it read as a rug on the grass). */
+function drawCluster(/** @type {import('./plan.js').Cluster} */ cl, /** @type {import('./families.js').Family} */ fam, /** @type {Put} */ put, /** @type {GroundY} */ gy, /** @type {Shader} */ kit) {
+  const yaw0 = cl.yaw ?? 0, cy = Math.cos(yaw0), sy = Math.sin(yaw0);
+  for (const [k0, dx, dz, o = {}] of cl.pieces) {
+    const { kind, c } = familyPiece(fam, k0, o.c);
+    const x = cl.x + dx * cy + dz * sy, z = cl.z - dx * sy + dz * cy, s = o.s ?? 1;
+    const lifted = (o.y ?? 0) > 0.1, base = cl.y ?? gy(x, z);
+    put(kind, x, base + (o.y ?? 0) - (lifted ? 0 : (SUNK.has(kind) ? 0.06 : 0.02) * s), z, { s, c, yaw: yaw0 + (o.yaw ?? 0) });
+    if (!lifted && cl.y == null && SOLID_R[kind]) putShade(kit, x, base, z, SOLID_R[kind] * s, SOLID_R[kind] * s, 0, fam.shade);
+  }
+}
+
+/** A climbable stack, built of its family's pieces (a part sized 0 is fitted so the top is where the perch is), with a shadow under it. */
+function drawStack(/** @type {Stack} */ st, /** @type {import('./families.js').Family} */ fam, /** @type {Put} */ put, /** @type {GroundY} */ gy, /** @type {Shader} */ kit) {
+  const g = gy(st.x, st.z);
+  let y = g;
+  for (const [kind, size] of stackParts(st, fam)) {
+    put(kind, st.x, y, st.z, { s: size, yaw: st.yaw ?? 0, c: st.c ?? fam.tint[kind] });
+    y += TOP[kind] * size;
+  }
+  putShade(kit, st.x, g, st.z, STACKS[st.kind].r * 1.2, STACKS[st.kind].r * 1.2, 0, fam.shade);
+}
+
+/** The parts of a stack as its family builds it, bottom to top, each [piece, size]; the perch height and collider stay the stack kind's (STACKS). */
+export function stackParts(/** @type {Stack} */ st, /** @type {import('./families.js').Family} */ fam) {
+  const top = STACKS[st.kind].top, own = fam.stacks[st.kind];
+  if (!own) return STACKS[st.kind].parts.map(([k, size]) => /** @type {[string, number]} */ ([k, size]));
+  /** @type {[string, number][]} */
+  const out = [];
+  let y = 0;
+  for (const [kind, size] of own) {
+    const sz = size || (top - y) / TOP[kind];
+    out.push([kind, sz]);
+    y += TOP[kind] * sz;
+  }
+  return out;
+}
+
 /** One mesh with every small thing of a plan; `ground` seats each on the walk's floor (a plan's `y` lifts it). */
 export function drawPlan(/** @type {Plan} */ plan, /** @type {Ground} */ ground, /** @type {THREE.Material} */ mat = hollowMaterials().paint) {
   const kit = createKit(`lively:${plan.id}`);
   const gy = (/** @type {number} */ x, /** @type {number} */ z) => ground.y(x, z);
   const put = (/** @type {string} */ kind, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {{ s?: number, yaw?: number, c?: number }} */ o) => putPiece(kit, mat, kind, x, y, z, { ...o, noCast: plan.noCast });
-  for (const cl of plan.clusters ?? []) {
-    const cy = Math.cos(cl.yaw ?? 0), sy = Math.sin(cl.yaw ?? 0);
-    for (const [kind, dx, dz, o = {}] of cl.pieces) {
-      const x = cl.x + dx * cy + dz * sy, z = cl.z - dx * sy + dz * cy;
-      put(kind, x, (cl.y ?? gy(x, z)) + (o.y ?? 0), z, { s: o.s, c: o.c, yaw: (cl.yaw ?? 0) + (o.yaw ?? 0) });
-    }
-  }
-  for (const s of plan.stacks ?? []) {
-    let y = gy(s.x, s.z);
-    for (const [kind, size] of stackTop(s).parts) {
-      put(kind, s.x, y, s.z, { s: /** @type {number} */ (size), yaw: s.yaw ?? 0, c: s.c });
-      y += TOP[/** @type {string} */ (kind)] * /** @type {number} */ (size);
-    }
-  }
-  for (const bx of plan.boxes ?? []) put('box', bx.x, gy(bx.x, bx.z), bx.z, { yaw: bx.yaw ?? 0 });
+  const shadeOf = (/** @type {THREE.BufferGeometry} */ geo) => kit.put('things', mat, geo, { noCast: !!plan.noCast });
+  for (const cl of plan.clusters ?? []) drawCluster(cl, familyOf(plan, cl.family), put, gy, shadeOf);
+  for (const st of plan.stacks ?? []) drawStack(st, familyOf(plan, st.family), put, gy, shadeOf);
+  const fam = familyOf(plan);
+  for (const bx of plan.boxes ?? []) put(familyPiece(fam, 'box').kind, bx.x, gy(bx.x, bx.z), bx.z, { yaw: bx.yaw ?? 0 });
   for (const w of plan.walls ?? []) dressWall(put, w, w.base ?? 0);
   for (const r of plan.roofs ?? []) dressRoof(put, r, r.base ?? 0);
   return kit.meshes((m) => { if (plan.noCast) m.userData.noCast = true; }); // the shadow pass and the budget read userData.noCast
