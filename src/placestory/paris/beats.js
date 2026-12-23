@@ -28,6 +28,7 @@ export const RIDE_REACH = 3;
 /** Zinc's way to the carousel (over the footbridge, never through the river): he walks it while the lamps light. */
 export const ROUTE = Object.freeze([ZINC_AT, pt(ZINC_AT.x + 3, 5.5), pt(FOOTBRIDGE.x, 5.5), pt(FOOTBRIDGE.x, -18), RIDE_AT]);
 export const WALK_MPS = 2.2;
+export const ZINC_WAIT_FAR = 12; // metres: farther ahead than this and Zinc stops, turns round and waits
 /** The four bridge lamps in the order she meets them coming from the quay, with the height of each globe. */
 export const LAMPS = Object.freeze([...FOOTBRIDGE.lamps].sort((a, b) => b.z - a.z || a.x - b.x).map((l) => Object.freeze({ x: l.x, z: l.z, y: bridgeY(l.z) + 2.6 + 0.16 })));
 export const SPOTS = Object.freeze({ ZINC: ZINC_AT, BOX, LOAF: LOAF_AT, FOOT, RIDE: RIDE_AT, OUT: OUT_AT, OUT_LOAF });
