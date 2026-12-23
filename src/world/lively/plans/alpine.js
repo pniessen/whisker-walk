@@ -70,6 +70,13 @@ export const PLAN = {
   ],
   boxes: [{ x: -24, z: 36 }, { x: 30, z: -16 }],
   yarn: [{ x: -16, z: -4 }, { x: 36, z: 24 }],
+  playthings: [ // things that answer (../playkinds.js): one in sight of the start, the rest spread over the open ground
+    { id: 'alpine-bell', kind: 'bell', x: -6, z: 30 },
+    { id: 'alpine-cowbells', kind: 'bells', x: 24, z: 18 },
+    { id: 'alpine-swing', kind: 'swing', x: -22, z: -10 },
+    { id: 'alpine-chimes', kind: 'chimes', x: 18, z: -30 },
+    { id: 'alpine-pump', kind: 'pump', x: -30, z: 12 },
+  ],
   strayCap: 4,
   strayHomes: [{ x: -34, z: -28, roam: 4 }, { x: 36, z: -30, roam: 4 }, { x: 38, z: 34, roam: 4 }, { x: -38, z: 28, roam: 4 }],
 };

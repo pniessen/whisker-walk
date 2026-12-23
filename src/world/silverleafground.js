@@ -1,10 +1,11 @@
 // =============================================================================
-// GREECE: THE GROUND. The hill as one vertex-coloured mesh (a 1.2 m grid through the walk, a coarse one out to the haze), the Amphitheatre's tiers as a second, polar mesh that lies over the
+// GREECE: THE GROUND. The hill as one vertex-coloured mesh (a 1.6 m grid through the walk, a coarse one out to the haze), the Amphitheatre's tiers as a second, polar mesh that lies over the
 // grid where the bowl is (the grid is let down 0.25 m under it), the sea as one plane and the two far island cards. Heights are silverleafheight.js (surfaceY); the colour is baked from the
 // plan: dry grass, silver-green grove, stone dust on the paths, cut stone on the quay, the court, the maze floor, the yard and the tiers. No random number.
 // =============================================================================
 
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { litMaterial } from '../render/materials.js';
 import * as P from './greeceplan.js';
 import * as H from './silverleafheight.js';
@@ -51,10 +52,10 @@ export function groundColour(/** @type {number} */ x, /** @type {number} */ z, /
   out[0] = _a.r; out[1] = _a.g; out[2] = _a.b;
 }
 
-/** The grid lines of one axis: a 1.2 m grid through the walk, coarser lines out to the edge of the drawn ground. */
+/** The grid lines of one axis: a 1.6 m grid through the walk, coarser lines out to the edge of the drawn ground. */
 function lines(/** @type {number} */ min, /** @type {number} */ max) {
   const out = [-FAR, -FAR * 0.8, -FAR * 0.62, -FAR * 0.48, -FAR * 0.36, min - 18, min - 10, min - 5, min - 2.5];
-  const n = Math.round((max - min) / 1.2);
+  const n = Math.round((max - min) / 1.6);
   for (let i = 0; i <= n; i++) out.push(min + ((max - min) * i) / n);
   out.push(max + 2.5, max + 5, max + 10, max + 18, FAR * 0.36, FAR * 0.48, FAR * 0.62, FAR * 0.8, FAR);
   return out;
@@ -104,7 +105,7 @@ export function groundGeometry() {
 
 /** The Amphitheatre's tiers: a polar grid over the bowl's north half (rings every 0.3 m, a segment every 3.6 degrees), the stone alternating a shade tier by tier. */
 export function tierGeometry() {
-  const r0 = 0.3; const dr = 0.3; const rings = Math.round((COVER_R - r0) / dr) + 1; const segs = 50;
+  const r0 = 0.3; const dr = 0.4; const rings = Math.round((COVER_R - r0) / dr) + 1; const segs = 46;
   const n = rings * (segs + 1);
   const pos = new Float32Array(n * 3);
   const col = new Float32Array(n * 3);
@@ -159,15 +160,17 @@ function drawSea(/** @type {THREE.Scene} */ scene) {
   Object.assign(sea.userData, { noCast: true, noContactShadow: true, noMerge: true });
   scene.add(sea);
   const haze = new THREE.MeshBasicMaterial({ color: 0xa9b9c4, fog: false, side: THREE.DoubleSide });
-  for (const [cx, cz, w, h] of [[-95, 190, 80, 10], [85, 215, 120, 15]]) { // two flat islands, a long low swell and a short one
+  const cards = [];
+  for (const [cx, cz, w, h] of [[-95, 190, 80, 10], [85, 215, 120, 15]]) { // two flat islands, a long low swell and a short one (one mesh: the cards are baked where they stand)
     const shape = new THREE.Shape();
     shape.moveTo(-w / 2, 0); shape.quadraticCurveTo(-w * 0.2, h * 1.3, 0, h); shape.quadraticCurveTo(w * 0.25, h * 1.1, w / 2, 0); shape.lineTo(-w / 2, 0);
-    const card = new THREE.Mesh(new THREE.ShapeGeometry(shape, 6), haze);
-    card.position.set(cx, -0.5, cz);
-    card.name = 'silverleaf:island';
-    Object.assign(card.userData, { noCast: true, noContactShadow: true, noMerge: true });
-    scene.add(card);
+    cards.push(new THREE.ShapeGeometry(shape, 6).translate(cx, -0.5, cz));
   }
+  const card = new THREE.Mesh(mergeGeometries(cards), haze);
+  for (const c of cards) c.dispose();
+  card.name = 'silverleaf:island';
+  Object.assign(card.userData, { noCast: true, noContactShadow: true, noMerge: true });
+  scene.add(card);
 }
 
 export function drawGround(/** @type {THREE.Scene} */ scene) {

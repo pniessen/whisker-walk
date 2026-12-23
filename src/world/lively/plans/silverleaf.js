@@ -69,6 +69,13 @@ export const PLAN = {
   ],
   boxes: [{ x: -6, z: 26 }, { x: 14, z: 28 }],
   yarn: [{ x: 6, z: 32 }, { x: -12, z: 4 }],
+  playthings: [ // things that answer (../playkinds.js): one in sight of the start, the rest spread over the open ground
+    { id: 'silverleaf-seesaw', kind: 'seesaw', x: 4, z: 30, c: 0x6a8aa0 },
+    { id: 'silverleaf-pump', kind: 'pump', x: 14, z: 26 },
+    { id: 'silverleaf-bell', kind: 'bell', x: -26, z: 22 },
+    { id: 'silverleaf-chimes', kind: 'chimes', x: 22, z: -6 },
+    { id: 'silverleaf-stones', kind: 'stones', x: -10, z: -16 },
+  ],
   strayCap: 4,
   strayHomes: [{ x: -8, z: 30, roam: 3 }, { x: 18, z: 30, roam: 3 }, { x: -14, z: 18, roam: 3 }, { x: 14, z: 6, roam: 3 }],
 };

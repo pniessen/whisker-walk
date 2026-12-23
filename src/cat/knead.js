@@ -66,6 +66,7 @@ function pressPaw(leg, k) {
 export function kneadLook(cat, state, t, reducedMotion) {
   const ud = cat.userData, parts = ud.parts;
   const rec = ud.knead ??= { s: 0, last: NaN, on: false, lid: 0 };
+  if (rec.loaf) return; // a lively-world loaf (src/world/lively/cat.js): a nap with her eyes open and no kneading, its lid share is fixed
   rec.lid = 0; // how far lids() opens her eyes this frame (0 = shut)
   const folds = parts?.legs[0].userData.folds && ud.breed !== 'hagrid';
   const settled = !(ud.napRec?.p < 1); // no record: nothing eases her in, so the loaf is whole

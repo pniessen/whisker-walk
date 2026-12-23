@@ -67,6 +67,13 @@ export const PLAN = {
   ],
   boxes: [{ x: -24, z: 28 }, { x: 26, z: -26 }],
   yarn: [{ x: -8, z: 22 }, { x: 28, z: -2 }],
+  playthings: [ // things that answer (../playkinds.js): one in sight of the start, the rest spread over the open ground
+    { id: 'aurora-bell', kind: 'bell', x: 4, z: 23, yaw: Math.PI / 2 },
+    { id: 'aurora-singing', kind: 'stones', x: -20, z: 6, s: 1.2 },
+    { id: 'aurora-chimes', kind: 'chimes', x: 20, z: -14 },
+    { id: 'aurora-drum', kind: 'drum', x: -20, z: -24 },
+    { id: 'aurora-seesaw', kind: 'seesaw', x: 18, z: 12, c: 0x6a8aa0 },
+  ],
   strayCap: 4,
   strayHomes: [{ x: -28, z: 28, roam: 4 }, { x: 26, z: 28, roam: 4 }, { x: 0, z: -28, roam: 4 }, { x: -28, z: -22, roam: 4 }],
 };

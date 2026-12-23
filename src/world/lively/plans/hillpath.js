@@ -9,12 +9,10 @@ export const PLAN = {
     { x: -26, z: 52, pieces: [['basket', 0, 0], ['sack', 0.8, 0.2], ['broom', -0.7, 0.2]] },
     { x: -18, z: 58, yaw: 0.3, pieces: [['bale', 0, 0], ['bucket', 0.9, 0.1], ['tool', -0.8, 0.3]] },
     { x: 10, z: 56, pieces: [['logs', 0, 0], ['tool', 0.9, 0.2], ['basket', -0.8, 0.2]] },
-    { x: 26, z: 52, pieces: [['sack', 0, 0], ['sack', 0.7, 0.2, { s: 0.8 }], ['bucket', -0.7, 0.3]] },
-    { x: -8, z: 60, pieces: [['basket', 0, 0], ['basket', 0.8, 0.1, { s: 0.8 }], ['broom', -0.7, 0.3]] },
     { x: 16, z: 36, pieces: [['bale', 0, 0], ['bale', 0.9, 0.2, { s: 0.8 }], ['tool', -0.8, 0.2]] },
-    { x: 22, z: 40, pieces: [['logs', 0, 0], ['bucket', 0.9, 0.2], ['sack', -0.7, 0.3]] },
     { x: -24, z: 18, pieces: [['basket', 0, 0], ['bucket', 0.8, 0.2], ['tool', -0.7, 0.1]] },
-    { x: -24, z: 9, pieces: [['bale', 0, 0], ['sack', 0.8, 0.1], ['broom', -0.7, 0.3]] },
+    { x: -8, z: 60, pieces: [['bale', 0, 0], ['tool', 0.8, 0.2], ['broom', -0.7, 0.2]] },
+    { x: 26, z: 52, pieces: [['bale', 0, 0], ['broom', 0.8, 0.1], ['tool', -0.7, 0.2]] },
     { x: 9, z: -60, pieces: [['logs', 0, 0], ['logs', 0.2, 0.7, { s: 0.8 }], ['tool', 1, 0]] },
   ],
   stacks: [
@@ -64,6 +62,13 @@ export const PLAN = {
   ],
   boxes: [{ x: 24, z: 60 }, { x: -22, z: 12 }],
   yarn: [{ x: 8, z: 54 }, { x: -22, z: 16 }],
+  playthings: [ // things that answer (../playkinds.js): one in sight of the start, the rest spread over the open ground
+    { id: 'hillpath-chimes', kind: 'chimes', x: -8, z: 52 },
+    { id: 'hillpath-drum', kind: 'drum', x: 14, z: 48 },
+    { id: 'hillpath-bell', kind: 'bell', x: -6, z: 28 },
+    { id: 'hillpath-windmill', kind: 'windmill', x: 12, z: 8, s: 1.2 },
+    { id: 'hillpath-stones', kind: 'stones', x: -10, z: -20 },
+  ],
   strayCap: 3,
   strayHomes: [{ x: -26, z: 58, roam: 3 }, { x: 22, z: 40, roam: 3 }, { x: -22, z: 20, roam: 3 }],
 };
