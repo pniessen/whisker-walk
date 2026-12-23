@@ -7,14 +7,15 @@
 //    corner map fade out as (1 - t) and the two half HUDs fade in as t (the crossfade runs with the 400 ms slide).
 //  - two containers (#sp-hud-0 left = cat one, #sp-hud-1 right = cat two) sit inside the 5 % safe margins, scaled
 //    by --tv-s. Each holds: its own corner minimap (centred on its own cat), the goal line (mirrors the one
-//    objective: quests are one per walk, as the single goal line in couch play), the next goal with its "how"
-//    line, the badge row, and a low stack with that cat's toasts, its finder chip and its prompt slot.
+//    objective: quests are one per walk, as the single goal line in couch play), the story step while a story
+//    runs (splitlayout.js) or else the next goal with its "how" line, the badge row, and a low stack with that cat's toasts, its finder chip and its prompt slot.
 //  - the per-cat prompt slots (src/coop/hud.js), the finder chip and the toasts that have an owner move into the
 //    owning half; a toast with no owner (the walk's own, or both found it) stays centred. Everything goes back
 //    when the split goes away.
 //  - the pause card, the Ready card, story and tally cards and the world map live in #overlay (z-index 10) and
 //    are not touched: the half HUDs sit at z-index 9, under them.
 import { coop } from '../coopseam.js';
+import { LAYOUT_CSS, storyStep } from './splitlayout.js';
 const chipHook = { set fn(f) { coop.chipHook = f; }, get fn() { return coop.chipHook ?? null; } }; // the coop HUD (hud.js) calls this when it shows a finder chip
 
 export const CSS = `
@@ -50,7 +51,7 @@ export const CSS = `
 :root.coop-split .coop-hints{gap:calc(32px * var(--sp-s))}
 :root.coop-split .coop-hints span{box-sizing:border-box;max-width:calc(50% - 16px * var(--sp-s));border-radius:calc(20px * var(--sp-s))}
 :root.coop-split .coop-hints span+span{text-align:right}
-:root.coop-split .hud-hint{top:calc(130px * var(--sp-s)) !important;bottom:auto !important;max-width:30vw !important}
+:root.coop-split .hud-hint{max-width:30vw !important} /* its place: splitlayout.js */
 .sp-hud .coop-slot,.sp-hud .coop-chip{position:static;transform:none;max-width:100%;font-size:calc(24px * var(--sp-s))}
 `;
 
@@ -67,7 +68,7 @@ const norm = (/** @type {unknown} */ s) => String(s ?? '').toLowerCase().replace
 export function createSplitHud(/** @type {{ doc?: Document, deps?: import('../types/coop.js').MinimapKit | null, now?: () => number }} */ { doc = document, deps = null, now = () => Date.now() } = {}) {
   const root = doc.documentElement;
   let style = /** @type {HTMLStyleElement | null} */ (null);
-  let boxes = /** @type {{ el: HTMLElement, map: HTMLElement, area: HTMLElement, obj: HTMLElement, goals: HTMLElement, badges: HTMLElement, toasts: HTMLElement, low: HTMLElement, mini: { dispose?: () => void, update: (v: unknown, f: unknown) => void } | null, frame?: { race: unknown, quest: unknown, scenics: unknown[], visitedScenics: unknown, remotes: { x: number, z: number, color: unknown }[], camp: unknown, posts: unknown, ladder: boolean } }[]} */ (/** @type {unknown} */ (null)); // [{ el, map, area, obj, goals, badges, toasts, low, mini, frame }]
+  let boxes = /** @type {{ el: HTMLElement, map: HTMLElement, area: HTMLElement, obj: HTMLElement, job: HTMLElement, goals: HTMLElement, badges: HTMLElement, toasts: HTMLElement, low: HTMLElement, mini: { dispose?: () => void, update: (v: unknown, f: unknown) => void } | null, frame?: { race: unknown, quest: unknown, scenics: unknown[], visitedScenics: unknown, remotes: { x: number, z: number, color: unknown }[], camp: unknown, posts: unknown, ladder: boolean } }[]} */ (/** @type {unknown} */ (null)); // [{ el, map, area, obj, goals, badges, toasts, low, mini, frame }]
   let t = 0;
   let layerFor = /** @type {object | null} */ (null); let layer = /** @type {ReturnType<import('../types/coop.js').MinimapKit['buildMapLayer']> | null} */ (null);
   let sig = '';
@@ -86,7 +87,7 @@ export function createSplitHud(/** @type {{ doc?: Document, deps?: import('../ty
   };
 
   function build() {
-    if (!style) { style = /** @type {HTMLStyleElement} */ (doc.createElement('style')); style.textContent = CSS; (doc.head ?? doc.body).appendChild(style); }
+    if (!style) { style = /** @type {HTMLStyleElement} */ (doc.createElement('style')); style.textContent = CSS + LAYOUT_CSS; (doc.head ?? doc.body).appendChild(style); }
     boxes = [0, 1].map((i) => {
       const box = el(`sp-hud sp${i}`);
       box.id = `sp-hud-${i}`;
@@ -97,9 +98,10 @@ export function createSplitHud(/** @type {{ doc?: Document, deps?: import('../ty
       map.appendChild(area);
       const info = el('sp-info');
       const obj = el('hud-objective hidden');
+      const job = el('sp-job hidden');
       const goals = el('sp-goals hidden');
       const badges = el('sp-badges hidden');
-      info.append(obj, goals, badges);
+      info.append(obj, job, goals, badges);
       head.append(map, info);
       const low = el('sp-low');
       const toasts = el('sp-toasts');
@@ -107,7 +109,7 @@ export function createSplitHud(/** @type {{ doc?: Document, deps?: import('../ty
       low.appendChild(toasts);
       box.append(head, low);
       doc.body.appendChild(box);
-      return { el: box, map, area, obj, goals, badges, toasts, low, mini: /** @type {{ dispose?: () => void, update: (v: unknown, f: unknown) => void } | null} */ (null) };
+      return { el: box, map, area, obj, job, goals, badges, toasts, low, mini: /** @type {{ dispose?: () => void, update: (v: unknown, f: unknown) => void } | null} */ (null) };
     });
     sig = '';
     // the per-cat prompt slots and the chip join their half
@@ -129,18 +131,21 @@ export function createSplitHud(/** @type {{ doc?: Document, deps?: import('../ty
     pending.length = 0;
   }
 
-  // The walk's one goal line, goals column and badge row, copied into both halves when they change.
+  // The walk's one goal line, story box or goals column, and badge row, copied into both halves when they change.
   function mirror() {
     const q = (/** @type {string} */ id) => doc.getElementById(id);
     const o = q('hud-objective'); const g = q('hud-goals'); const bd = q('hud-badges'); const a = q('hud-area');
-    const next = `${o?.className}|${o?.innerHTML}|${g?.className}|${g?.innerHTML}|${bd?.className}|${bd?.innerHTML}|${a?.textContent}`;
+    const story = storyStep(q('hud'));
+    const next = `${story.running}|${story.html}|${o?.className}|${o?.innerHTML}|${g?.className}|${g?.innerHTML}|${bd?.className}|${bd?.innerHTML}|${a?.textContent}`;
     if (next === sig) return;
     sig = next;
     for (const b of boxes) {
       b.obj.className = `hud-objective${o && !o.classList.contains('hidden') ? '' : ' hidden'}`;
       b.obj.innerHTML = o?.innerHTML ?? '';
+      b.job.replaceChildren(...story.shown.map((n) => n.cloneNode(true)));
+      b.job.classList.toggle('hidden', !story.shown.length);
       b.goals.innerHTML = g?.innerHTML ?? '';
-      const open = !!g && !g.classList.contains('hidden') && /class="goal [^"]*\bnext\b/.test(b.goals.innerHTML);
+      const open = !story.running && !!g && !g.classList.contains('hidden') && /class="goal [^"]*\bnext\b/.test(b.goals.innerHTML);
       b.goals.classList.toggle('hidden', !open);
       b.badges.innerHTML = bd?.innerHTML ?? '';
       b.badges.classList.toggle('hidden', !bd || bd.classList.contains('hidden') || !bd.children.length);
