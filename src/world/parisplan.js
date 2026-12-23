@@ -2,9 +2,9 @@
 // THE ZINC QUAYS (slice 1: the place). THE PLAN: the made-up river town at golden hour: the two heights (the upper quay and the towpath
 // under it), the river the cat never enters (a plane behind a wall, crossable only on the footbridge), the eight booksellers' boxes on
 // their stone shelf, the footbridge with its four lamps, the carousel garden with the cafe terrace, the little paved square with the
-// bakery and the mansard block, the zinc roof (a landmark, reached by leaps in a later slice), and the tower far away as scenery nobody
-// can reach: pure data and pure functions (no THREE, no clock, no Math.random; the scatters use seeded streams). North is -z, east is +x,
-// metres. Nothing real is named: no real place, street or building; the tower is a plain iron card in haze, never lit, never a prop.
+// bakery and the mansard block, the zinc roof (a landmark, reached by leaps in a later slice), and the iron tower on its lawn to the west
+// (paristowerplan.js; she walks to it and climbs it, owner 2026-12-22): pure data and pure functions (no THREE, no clock, no Math.random;
+// the scatters use seeded streams). North is -z, east is +x, metres. Nothing real is named: no real place, street or building; the tower is never lit.
 // The story, the jobs and the ride are later slices.
 //
 //   [4] CAROUSEL GARDEN (gravel: the carousel, the cafe terrace, the fountain pond)
@@ -21,6 +21,7 @@
 
 import { mulberry32 } from '../rng.js';
 import { createGround } from '../ground.js';
+import { towerFloors, GIRDER_GRADE } from './paristowerplan.js';
 
 export const PARIS_NAME = 'The Zinc Quays';
 export const PARIS_BOUNDS = Object.freeze({ minX: -42, maxX: 42, minZ: -36, maxZ: 36 });
@@ -101,20 +102,22 @@ export function bridgeY(/** @type {number} */ z) {
 }
 export function parisGroundSpec() {
   const B = PARIS_BOUNDS, Q = LEVELS;
-  /** @type {{ x0: number, z0: number, x1: number, z1: number, width: number, y?: number, y0?: number, y1?: number }[]} */
+  /** @type {{ x0: number, z0: number, x1: number, z1: number, width: number, y?: number, y0?: number, y1?: number, terrain?: boolean }[]} */
   const strips = [
     { x0: B.minX, z0: (Q.quayEdgeZ + B.maxZ) / 2, x1: B.maxX, z1: (Q.quayEdgeZ + B.maxZ) / 2, width: B.maxZ - Q.quayEdgeZ, y: Q.quayY },
     ...Q.stairs.map((s) => ({ x0: s.x, z0: Q.stairFootZ, x1: s.x, z1: Q.quayEdgeZ, width: Q.stairW, y0: Q.towpathY, y1: Q.quayY })),
   ];
   for (let i = 1; i < BRIDGE_PROFILE.length; i++) strips.push({ x0: FOOTBRIDGE.x, z0: BRIDGE_PROFILE[i - 1][0], x1: FOOTBRIDGE.x, z1: BRIDGE_PROFILE[i][0], width: FOOTBRIDGE.deck.maxX - FOOTBRIDGE.deck.minX, y0: BRIDGE_PROFILE[i - 1][1], y1: BRIDGE_PROFILE[i][1] });
-  return { base: 0, strips, discs: [], ceilings: [] };
+  for (const s of strips) s.terrain = true; // the town's ground lies under no floor; the tower's floors stack over the lawn (paristowerplan.js)
+  strips.push(...towerFloors());
+  return { base: 0, strips, discs: [], ceilings: [], maxGrade: GIRDER_GRADE, stack: { cell: { y: Infinity, x: 0, z: 0, under: false }, walkers: true } };
 }
 export const PARIS_GROUND = createGround(parisGroundSpec());
 
 // ---- the horizon (out of bounds: cut-out cards in fog, never walkable, never reached) -----------------------------------------------------------------------------
 export const HORIZON = freeze({
   skyline: freeze({ count: 8, minZ: -140, maxZ: -60 }), // about eight buildings with zinc roofs, flat cards in fog
-  tower: freeze({ x: -220, z: -20, h: 110, lit: false }), // the far tower (h was 320 m at 220 m, a third of the sky: drawn 110 m, a card in haze, about 24 degrees tall from the bridge): one plain iron cut-out card in the west by day, dark and unlit at night. No lights, no sparkle, never a prop, never climbable.
+  tower: freeze({ x: -220, z: -20, h: 110, lit: false }), // the far tower, the iron tower's far form until its stage is drawn on the lawn (paristowerplan.js) (h was 320 m at 220 m, a third of the sky: drawn 110 m, a card in haze, about 24 degrees tall from the bridge): one plain iron cut-out card in the west by day, dark and unlit at night. No lights, no sparkle, never a prop, never climbable.
 });
 
 // ---- the paths: [x1, z1, x2, z2] segments by width (metres) --------------------------------------------------------------------------------------------------------------

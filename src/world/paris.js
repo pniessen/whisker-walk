@@ -10,6 +10,7 @@ import { withLocalUuids } from './localuuids.js';
 import { addTrails } from './pathribbon.js';
 import { tintGround, smoothstep, lerp3, lin } from './dressing.js';
 import * as P from './parisplan.js';
+import * as T from './paristowerplan.js';
 import * as K from './hollowkit.js';
 import { parisMaterials, box, slope, addKit } from './pariskit.js';
 import { ST } from './parisstages.js'; // the stage's slot (filled by its chunk, loaded with this one: areas.js)
@@ -91,9 +92,9 @@ export function build(/** @type {import('three').Scene} */ scene, { water = /** 
     ST.b?.draw?.(scene, water.quality, water.reducedMotion);
     return {
       name: P.PARIS_NAME,
-      bounds: { ...P.PARIS_BOUNDS },
+      bounds: { ...T.PARIS_WALK_BOUNDS }, // the old town and the tower's lawn to the west (paristowerplan.js)
       spawn: { ...P.PARIS_SPAWN },
-      colliders: P.quaysColliders(),
+      colliders: [...P.quaysColliders(), ...T.lawnColliders()],
       ground: P.PARIS_GROUND, // the quay and the town edge 1.5 m up, the two stairs, and the footbridge's arch, raised and walkable
       waters: [], // nobody swims: the river is shut off by the walls and the bridge's rails (parisplan.js), the pond by its own circle
       waterFx: [],

@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
 import { readSource } from './helpers/readsrc.js';
 import * as P from '../src/world/parisplan.js';
+import * as T from '../src/world/paristowerplan.js';
 import { validateGround } from '../src/ground.js';
 import { hash01 } from '../src/world/hashmath.js';
 
@@ -85,7 +86,7 @@ describe('The Zinc Quays (Paris): the plan', () => {
 // Slice 1 (the layout): the world builder USES the plan: the walk on the real ground (the quay 1.5 m up, the stairs, the footbridge's arch), the built place and its budget, the seams.
 // ---------------------------------------------------------------------------------------------------------------------------------------------------------------------
 const G = P.PARIS_GROUND;
-const allColliders = P.quaysColliders();
+const allColliders = [...P.quaysColliders(), ...T.lawnColliders()]; // the town's and the tower lawn's (paristowerplan.js)
 /** The cells a cat WALKING can stand on from the spawn, on the real ground: 0.25 m grid, eight neighbours, each step asked of the ground's own canStep and of the colliders. */
 function walk(spawn = P.PARIS_SPAWN, step = 0.25) {
   const nx = Math.round((B.maxX - B.minX) / step) + 1, nz = Math.round((B.maxZ - B.minZ) / step) + 1;
@@ -115,6 +116,8 @@ const walked = walk();
 describe('The Zinc Quays (Paris): the walk on the real ground', () => {
   it('has a ground the walk accepts (no strip steeper than 1 in 3), the quay 1.5 m up, and a footbridge that humps 1.6 m over the river and lands level with the quay', () => {
     expect(validateGround(P.parisGroundSpec())).toEqual([]);
+    // only the tower's cat-only beams (scramble) use the plan's higher cap; every other floor keeps 1 in 3
+    expect(validateGround({ ...P.parisGroundSpec(), maxGrade: undefined, strips: P.parisGroundSpec().strips.filter((s) => !('scramble' in s)) })).toEqual([]);
     expect(G.y(0, 31)).toBe(1.5);
     expect(G.y(-30, 4)).toBe(0);
     expect(G.y(-8, -25)).toBe(0);
@@ -185,7 +188,7 @@ describe('The Zinc Quays (Paris): the built place', () => {
   const area = build(scene);
   it('is the plan\'s place: name, bounds, spawn, colliders, the ground, no water to swim, no life, no strays', () => {
     expect(area.name).toBe('The Zinc Quays');
-    expect(area.bounds).toEqual(P.PARIS_BOUNDS);
+    expect(area.bounds).toEqual(T.PARIS_WALK_BOUNDS);
     expect(area.spawn).toEqual(P.PARIS_SPAWN);
     expect(area.colliders).toEqual(allColliders);
     expect(area.ground).toBe(G);
@@ -680,7 +683,7 @@ describe('The Zinc Quays: rock and bark (beauty pass)', async () => {
     const tris = sum(ms.map(trisOf));
     expect(tris, `rock and bark triangles ${tris}`).toBeLessThanOrEqual(2500);
     for (const m of ms) expect(/** @type {THREE.Mesh} */ (m).castShadow).toBe(false);
-    expect(a.colliders).toEqual(P.quaysColliders());
+    expect(a.colliders).toEqual(allColliders);
   });
   it('draws no tree skin at all (the trees belong to the big-plants pass)', () => {
     expect(RBK.chosenTrunks).toBeUndefined();
@@ -977,7 +980,7 @@ describe('The Zinc Quays: light and colour (beauty pass)', async () => {
     expect(total(s), `light triangles ${total(s)}`).toBeLessThanOrEqual(500);
     for (const m of ms) expect(/** @type {THREE.Mesh} */ (m).castShadow).toBe(false);
     expect(/** @type {any} */ (ms[0]).material.blending).toBe(THREE.MultiplyBlending);
-    expect(build(new THREE.Scene()).colliders).toEqual(P.quaysColliders());
+    expect(build(new THREE.Scene()).colliders).toEqual(allColliders);
   });
   it('keeps every shade at most a tenth darker at its centre and every disc round (12 sides or more)', () => {
     const { shade } = LT.lightBuffers(1);
@@ -1178,5 +1181,99 @@ describe('The Zinc Quays: the wild animals (beauty pass, the shared nature kit, 
   });
   it("keeps the animals' source plain: no random number, no clock, no canvas, no light, no glowing points", () => {
     expect(readSource('src/world/parislifewild.js')).not.toMatch(/canvas|CanvasTexture|fillText|Math\.random\(|Date\.now\(|performance\.now\(|PointLight|emissive|THREE\.Points/i);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------------------------------------------------------------
+// The iron tower she can explore (paristowerplan.js, the owner 2026-12-22): the lawn, the stair, both platforms and back, on the real stacked ground.
+// ---------------------------------------------------------------------------------------------------------------------------------------------------------------------
+/** Every (cell, floor) a cat WALKING reaches from a start, over the whole walk: 0.5 m grid, eight neighbours, the ground focused on the floor she stands on. */
+function walk3d(start, startY = 0, step = 0.5) {
+  const W = T.PARIS_WALK_BOUNDS;
+  const nx = Math.round((W.maxX - W.minX) / step) + 1, nz = Math.round((W.maxZ - W.minZ) / step) + 1;
+  const free = new Int8Array(nx * nz); // 0 unknown, 1 free, -1 blocked
+  const at = (i, j) => [W.minX + i * step, W.minZ + j * step];
+  const ok = (i, j) => {
+    const k = i * nz + j;
+    if (!free[k]) { const [x, z] = at(i, j); free[k] = allColliders.every((c) => Math.hypot(x - c.x, z - c.z) >= c.r + CAT_R) && !P.inWater(x, z) ? 1 : -1; }
+    return free[k] > 0;
+  };
+  const seen = new Set(), out = [];
+  const key = (i, j, y) => i + ',' + j + ',' + Math.round(y * 4);
+  const s = [Math.round((start.x - W.minX) / step), Math.round((start.z - W.minZ) / step), startY];
+  const stack = [s];
+  seen.add(key(s[0], s[1], s[2]));
+  while (stack.length) {
+    const [i, j, y] = stack.pop();
+    const [x, z] = at(i, j);
+    out.push({ x, z, y });
+    for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+      const p = i + di, q = j + dj;
+      if (p < 0 || q < 0 || p >= nx || q >= nz || !ok(p, q)) continue;
+      const [x2, z2] = at(p, q);
+      G.focus(y, x, z);
+      if (!G.canStep(x, z, x2, z2)) continue;
+      const y2 = G.y(x2, z2);
+      const k = key(p, q, y2);
+      if (seen.has(k)) continue;
+      seen.add(k);
+      stack.push([p, q, y2]);
+    }
+  }
+  G.focus(Infinity, 0, 0);
+  return out;
+}
+
+describe('The Zinc Quays: the iron tower she can explore (paristowerplan.js)', () => {
+  const up = walk3d(P.PARIS_SPAWN, G.y(P.PARIS_SPAWN.x, P.PARIS_SPAWN.z));
+  const near = (cells, x, z, y, d = 0.8) => cells.some((c) => Math.hypot(c.x - x, c.z - z) <= d && Math.abs(c.y - y) < 0.3);
+  const t = (u, v) => T.towerXZ(u, v);
+  it('stands about 26 m across and 55 to 65 m tall, on a lawn west of the garden that the walk takes in; its foot is a 20 to 30 s walk from the bridge', () => {
+    const across = 2 * T.TOWER.foot + T.TOWER.footSize;
+    expect(across).toBeGreaterThanOrEqual(24);
+    expect(across).toBeLessThanOrEqual(28);
+    expect(T.TOWER.top).toBeGreaterThanOrEqual(55);
+    expect(T.TOWER.top).toBeLessThanOrEqual(65);
+    const W = T.PARIS_WALK_BOUNDS, L = T.LAWN;
+    for (const k of ['minX', 'maxX', 'minZ', 'maxZ']) expect(Math.abs(W[k])).toBeGreaterThanOrEqual(Math.abs(P.PARIS_BOUNDS[k])); // the old town stays inside
+    expect(L.minX).toBeGreaterThanOrEqual(W.minX);
+    expect(T.TOWER.x - T.TOWER.half).toBeGreaterThan(L.minX);
+    expect(T.TOWER.x + T.TOWER.half).toBeLessThan(L.maxX);
+    let len = Math.hypot(T.LAWN_WALK[0][0] - P.FOOTBRIDGE.x, T.LAWN_WALK[0][1] - P.FOOTBRIDGE.deck.minZ); // the bridge's north end to the lawn walk
+    for (const [x0, z0, x1, z1] of T.LAWN_WALK) len += Math.hypot(x1 - x0, z1 - z0);
+    const toFoot = len - (T.TOWER.x + T.TOWER.half - T.LAWN_WALK[2][2]); // the walk stops at the tower's floor
+    expect(toFoot / 3.2).toBeGreaterThan(20);
+    expect(toFoot / 3.2).toBeLessThan(30);
+  });
+  it('lets her walk from the spawn over the bridge, along the lawn, between the legs, up the stair to platform 1, round it, and up the girders to platform 2', () => {
+    expect(near(up, t(0, -15).x, t(0, -15).z, 0)).toBe(true); // the lawn by the lift
+    expect(near(up, t(0, 0).x, t(0, 0).z, 0)).toBe(true); // between the legs, under the arches
+    expect(near(up, t(-5.2, 8).x, t(-5.2, 8).z, 0)).toBe(true); // the stair's foot
+    for (const [u, v] of [[0, -9], [9, 0], [0, 11.4], [-9, 0], [-9, -9], [9, 9], [-9, 9], [9, -9]]) expect(near(up, t(u, v).x, t(u, v).z, T.TOWER.p1.y), 'p1 ' + u + ',' + v).toBe(true);
+    for (const [u, v] of [[0, -4.4], [4.4, 0], [0, 4.4], [-4.4, 0]]) expect(near(up, t(u, v).x, t(u, v).z, T.TOWER.p2.y), 'p2 ' + u + ',' + v).toBe(true);
+    for (const s of T.TOWER_SPOTS) expect(near(up, s.x, s.z, s.y, 1.2), s.id).toBe(true);
+  });
+  it('lets her walk back down from platform 2 to the spawn, and keeps every walked cell inside the walk and every raised one on the tower', () => {
+    const look = T.TOWER_SPOTS.find((s) => s.id === 'look');
+    const down = walk3d(look, look.y);
+    expect(near(down, P.PARIS_SPAWN.x, P.PARIS_SPAWN.z, G.y(P.PARIS_SPAWN.x, P.PARIS_SPAWN.z))).toBe(true);
+    const W = T.PARIS_WALK_BOUNDS;
+    const out = up.filter((c) => !(c.x >= W.minX && c.x <= W.maxX && c.z >= W.minZ && c.z <= W.maxZ));
+    expect(out).toEqual([]);
+    const loose = up.filter((c) => c.y > 2 && Math.max(Math.abs(c.x - T.TOWER.x), Math.abs(c.z - T.TOWER.z)) > T.TOWER.p1.outer + 0.01);
+    expect(loose).toEqual([]);
+  });
+  it('never drops her: from every raised cell she reaches, a 0.6 m step any way is refused or lands within half a metre of where she stood', () => {
+    const bad = [];
+    for (const c of up) {
+      if (c.y < 1) continue;
+      for (let a = 0; a < 8; a++) {
+        const x2 = c.x + 0.6 * Math.cos((a * Math.PI) / 4), z2 = c.z + 0.6 * Math.sin((a * Math.PI) / 4);
+        G.focus(c.y, c.x, c.z);
+        if (G.canStep(c.x, c.z, x2, z2) && Math.abs(G.y(x2, z2) - c.y) > 0.5) bad.push([c.x, c.z, c.y, a]);
+      }
+    }
+    G.focus(Infinity, 0, 0);
+    expect(bad).toEqual([]);
   });
 });
