@@ -30,12 +30,12 @@ describe('seating', () => {
     expect(hub.seats()[0]).toEqual({ index: 0, lost: false });
   });
 
-  it('the second pad joins with A, only while joining is open, and only once cat one is seated', () => {
+  it('the second pad joins with a press, not the D-pad, only while joining is open, and only once cat one is seated', () => {
     const hub = createPadHub();
     // A on the only pad seats cat one; it never also joins
     expect(types(hub.step([mk(0, [A]), mk(1)], { joinOpen: true }))).toEqual(['seat:0']);
     hub.step([mk(0), mk(1)]);
-    expect(types(hub.step([mk(0), mk(1, [PAD_BUTTONS.B])], { joinOpen: true }))).toEqual([]); // not A
+    expect(types(hub.step([mk(0), mk(1, [12])], { joinOpen: true }))).toEqual([]); // not A
     expect(types(hub.step([mk(0), mk(1, [A])], { joinOpen: false }))).toEqual([]); // joining closed
     hub.step([mk(0), mk(1)]);
     expect(types(hub.step([mk(0), mk(1, [A])], { joinOpen: true }))).toEqual(['join:1']);
