@@ -11,7 +11,7 @@ export function lazyPlaythings(/** @type {Life} */ life, /** @type {Parameters<t
   let gone = false;
   const ready = import('./play.js').then((m) => { if (!gone) cur = m.joinedPlaythings(life, plan, ctx, mat, colliders); }, () => {});
   /** @type {Life & { ready: Promise<void> }} */
-  const out = {
+  const own = {
     ...life, ready,
     update: (dt, t, pos, camera, s) => cur.update?.(dt, t, pos, camera, s),
     promptAt: (c) => cur.promptAt?.(c) ?? null,
@@ -19,5 +19,7 @@ export function lazyPlaythings(/** @type {Life} */ life, /** @type {Parameters<t
     second: (c, s) => cur.second?.(c, s),
     dispose() { gone = true; cur.dispose?.(); },
   };
-  return out;
+  // the world's own getters (gateDown) stay live: a spread would freeze them at their first value
+  for (const [k, d] of Object.entries(Object.getOwnPropertyDescriptors(life))) if (d.get) Object.defineProperty(own, k, d);
+  return own;
 }

@@ -7,6 +7,7 @@
 import { bus } from '../../events.js';
 import { KINDS, STONE_STEPS } from './playkinds.js';
 import { ACTS, PLAY_LABELS } from './playact.js';
+import { copyLife } from './lifecopy.js';
 import { createPlaySound } from './playsound.js';
 import { PLAY_REACH, playPoint, playPerches, playColliders, playPrompt } from './playshape.js';
 export { PLAY_REACH, playPoint, playPerches, playColliders, playPrompt };
@@ -112,8 +113,7 @@ export function withPlaythings(life, plan, ctx, mat, colliders) {
     if (k.touch === 'walk' && d < 0.7 * st.s && c.speed > 0.3 && st.t > 1.2) press(st);
     else if (k.touch === 'hop' && hopped && d < 1.2 * st.s) press(st);
   };
-  const out = {
-    ...life,
+  const out = copyLife(life, {
     promptAt(/** @type {P3} */ c) {
       const st = nearest(c);
       if (!st) { queued = null; return life.promptAt?.(c) ?? null; }
@@ -166,7 +166,7 @@ export function withPlaythings(life, plan, ctx, mat, colliders) {
       sound.dispose();
       life.dispose?.();
     },
-  };
+  });
   /** Which ends of a seat thing are taken (-1 the left end, 1 the right, 0 a middle seat): hers by her perch, the second cat's by where she stands. */
   function seatsTaken(/** @type {Play} */ st, /** @type {{ x: number, z: number } | null} */ perch, /** @type {P3} */ pos) {
     const k = KINDS[/** @type {keyof typeof KINDS} */ (st.kind)];
@@ -198,9 +198,8 @@ export function joinedPlaythings(life, plan, ctx, mat, colliders) {
   const inner = withPlaythings(life, plan, ctx, mat, [...colliders, ...solid]);
   /** @type {{ colliders?: unknown[], perches?: unknown[] } | null} */
   let into = null;
-  return {
-    ...inner,
-    update(dt, t, pos, camera, s) {
+  return copyLife(inner, {
+    update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {P3} */ pos, /** @type {unknown} */ camera, /** @type {unknown} */ s) {
       const area = /** @type {{ areaData?: { colliders?: unknown[], perches?: unknown[] } } | undefined} */ (s)?.areaData;
       if (!into && area) {
         into = area;
@@ -214,5 +213,5 @@ export function joinedPlaythings(life, plan, ctx, mat, colliders) {
       drop(into?.colliders, solid);
       drop(into?.perches, seats);
     },
-  };
+  });
 }
