@@ -5,7 +5,7 @@
 import { hollowMaterials } from '../hollowkit.js';
 import { drawPlan, stackTop, tipBuild } from './draw.js';
 import { SOLID_R } from './pieces.js';
-import { playColliders, playPerches, withPlaythings } from './play.js';
+import { lazyPlaythings } from './playlazy.js';
 
 /** @typedef {[string, number, number, { y?: number, s?: number, c?: number, yaw?: number }?]} Piece */
 /** @typedef {{ x: number, z: number, y?: number, yaw?: number, pieces: Piece[] }} Cluster */
@@ -54,8 +54,8 @@ export function applyPlan(/** @type {Record<string, unknown>} */ area, /** @type
   const add = (/** @type {string} */ key, /** @type {unknown[]} */ more) => [.../** @type {unknown[]} */ (area[key] ?? []), ...more];
   return {
     ...area,
-    colliders: add('colliders', [...made.map((m) => m.collider), ...clusterColliders(plan), ...playColliders(plan.playthings ?? [])]),
-    perches: add('perches', [...made.map((m) => m.perch), ...playPerches(plan.playthings ?? [])]),
+    colliders: add('colliders', [...made.map((m) => m.collider), ...clusterColliders(plan)]), // (the playthings' own join on their first frame: playlazy.js)
+    perches: add('perches', made.map((m) => m.perch)),
     collectibles: add('collectibles', (plan.finds ?? []).map((f) => findSpot(plan, f))),
     scenics: add('scenics', (plan.scenics ?? []).map((s) => ({ ...s }))),
     critterSpawns: add('critterSpawns', (plan.animals ?? []).map((a) => ({ ...a }))),
@@ -78,6 +78,6 @@ export function livelyStage(/** @type {Plan} */ plan) {
     if (!plan.playthings?.length) return done;
     const inner = /** @type {((ctx: Record<string, unknown>) => import('./play.js').Life | null | undefined) | undefined} */ (area.life);
     const solid = /** @type {{ x: number, z: number, r: number }[]} */ (done.colliders);
-    return { ...done, life: (/** @type {Record<string, unknown>} */ ctx) => withPlaythings(inner?.(ctx) ?? { update() {}, dispose() {} }, plan, { ...ctx, scene: /** @type {import('three').Object3D} */ (ctx?.scene ?? scene) }, mat, solid) }; // (the playthings: play.js, built when the walk starts)
+    return { ...done, life: (/** @type {Record<string, unknown>} */ ctx) => lazyPlaythings(inner?.(ctx) ?? { update() {}, dispose() {} }, plan, { ...ctx, scene: /** @type {import('three').Object3D} */ (ctx?.scene ?? scene) }, mat, solid) }; // (the playthings: play.js, a lazy chunk fetched when the walk starts)
   };
 }

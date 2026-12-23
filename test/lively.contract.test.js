@@ -225,7 +225,7 @@ for (const file of files) {
       const ground = area.ground ?? { y: () => 0 };
       const meshes = drawPlan(PLAN, ground, new THREE.MeshBasicMaterial());
       expect(meshes.length + (PLAN.tips ?? []).length).toBeLessThanOrEqual(6);
-      for (const f of ['plan.js', 'draw.js', 'pieces.js', 'cat.js', 'play.js', 'playkinds.js', 'playact.js', 'playsound.js', `plans/${file}`]) {
+      for (const f of ['plan.js', 'draw.js', 'pieces.js', 'cat.js', 'play.js', 'playkinds.js', 'playact.js', 'playsound.js', 'playshape.js', 'playlazy.js', `plans/${file}`]) {
         expect(readSource(`src/world/lively/${f}`), f).not.toMatch(/localStorage|sessionStorage|saveKey|SAVE_KEYS|price|cost\b/);
       }
       expect(readSource('src/main.js')).not.toMatch(/lively/);
@@ -244,9 +244,14 @@ describe('the playthings kit (src/world/lively/play*.js)', () => {
   });
 
   it('is imported module by module, never through a barrel, and never at start-up', () => {
-    for (const f of ['play.js', 'playkinds.js', 'playact.js', 'playsound.js']) {
+    for (const f of ['play.js', 'playkinds.js', 'playact.js', 'playsound.js', 'playshape.js', 'playlazy.js']) {
       expect(readSource(`src/world/lively/${f}`), f).not.toMatch(/natureplant|naturewater|natureground|render\/grass/);
     }
     for (const f of ['src/main.js', 'src/game/walkstartfn.js']) expect(readSource(f), f).not.toMatch(/lively\/play/);
+    // a world's stage carries only the door (playlazy.js, no imports); the data, meshes, answers and sound come in their own chunk when the walk starts
+    expect(readSource('src/world/lively/plan.js')).not.toMatch(/from '\.\/play(kinds|act|sound|shape)?\.js'/);
+    expect(readSource('src/world/lively/playlazy.js')).not.toMatch(/^import /m);
+    expect(readSource('src/world/lively/playlazy.js')).toMatch(/import\('\.\/play\.js'\)/);
+    expect(readSource('src/world/lively/playshape.js')).not.toMatch(/^import /m);
   });
 });

@@ -1,17 +1,16 @@
 // LIVELY WORLDS: THE PLAYTHINGS' SHAPES. Every plaything a plan can stand (playthings in plan.js), made in code from a few painted boxes, cylinders and
 // spheres: one merged mesh for what stays still and one for each part that moves (a bell, a seat, a lid). Each is built in its own frame (it stands on
-// y 0 and faces +z), coloured by the plan's `c` and sized by its `s`. Its solid spots (colliders) and its seats (perches) are data here too, so plan.js
-// can hand them to the walk at build without drawing anything. What each does when she plays with it is in playact.js. No clock, no random number.
+// y 0 and faces +z), coloured by the plan's `c` and sized by its `s`. Its words, solid spots (colliders) and seats (perches) are data in playshape.js, so
+// plan.js hands them to the walk at build without this chunk. What each does when she plays with it is in playact.js. No clock, no random number.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { paint, place } from '../hollowkit.js';
+import { SHAPES, STONE_STEPS } from './playshape.js';
 
 /** @typedef {{ sx?: number, sy?: number, sz?: number, yaw?: number, pitch?: number, roll?: number }} Turn */
 /** @typedef {{ root: THREE.Group, parts: Record<string, THREE.Object3D>, glow?: THREE.MeshBasicMaterial, line?: THREE.Line }} Built */
-/** @typedef {'hop' | 'step' | 'walk' | 'bump' | 'perch' | null} Touch */
-/**
- * @typedef {{ prompts: string[], touch: Touch, solid: [number, number, number][], seats: [number, number, number][], c: number, build: (c: number, mat: THREE.Material, p: { steps?: [number, number][] }) => Built }} Kind
- */
+/** @typedef {import('./playshape.js').Touch} Touch */
+/** @typedef {import('./playshape.js').Shape & { build: (c: number, mat: THREE.Material, p: { steps?: [number, number][] }) => Built }} Kind */
 
 const WOOD = 0x8a6440, DARK = 0x4a3a2c, IRON = 0x55585e, ROPE = 0xc8b48a, CLOTH = 0xe8dcc0;
 
@@ -52,7 +51,7 @@ const bellGeo = (/** @type {number} */ r, /** @type {number} */ drop, /** @type 
 /** @type {Record<string, Kind>} */
 export const KINDS = {
   bell: {
-    prompts: ['Ring the bell', 'Ring it again', 'Ring it hard'], touch: 'hop', solid: [[-0.5, 0, 0.12], [0.5, 0, 0.12]], seats: [], c: 0xc9a23a,
+    ...SHAPES.bell,
     build(c, mat) {
       const b = start();
       b.root.add(mesh([box(0.12, 1.7, 0.12, -0.5, 0.85, 0, WOOD), box(0.12, 1.7, 0.12, 0.5, 0.85, 0, WOOD), box(1.2, 0.12, 0.14, 0, 1.72, 0, DARK)], mat, 'bell-frame'));
@@ -61,7 +60,7 @@ export const KINDS = {
     },
   },
   bells: {
-    prompts: ['Play the bells', 'Play the next tune', 'Play them all'], touch: 'hop', solid: [[-1.1, 0, 0.12], [1.1, 0, 0.12]], seats: [], c: 0xd0a640,
+    ...SHAPES.bells,
     build(c, mat) {
       const b = start();
       b.root.add(mesh([box(0.1, 1.5, 0.1, -1.1, 0.75, 0, WOOD), box(0.1, 1.5, 0.1, 1.1, 0.75, 0, WOOD), box(2.4, 0.1, 0.12, 0, 1.5, 0, DARK)], mat, 'bells-frame'));
@@ -70,7 +69,7 @@ export const KINDS = {
     },
   },
   chimes: {
-    prompts: ['Bat the chimes', 'Bat them again', 'Give them a swipe'], touch: 'hop', solid: [[0, -0.35, 0.1]], seats: [], c: 0xb8c4cc,
+    ...SHAPES.chimes,
     build(c, mat) {
       const b = start();
       b.root.add(mesh([box(0.1, 1.6, 0.1, 0, 0.8, -0.35, WOOD), box(0.08, 0.08, 0.5, 0, 1.58, -0.12, DARK), cyl(0.2, 0.2, 0.04, 0, 1.4, 0, DARK)], mat, 'chimes-frame'));
@@ -82,7 +81,7 @@ export const KINDS = {
     },
   },
   drum: {
-    prompts: ['Thump the drum', 'Thump it twice', 'Drum a roll'], touch: 'perch', solid: [[0, 0, 0.42]], seats: [[0, 0, 0.62]], c: 0xa0522d,
+    ...SHAPES.drum,
     build(c, mat) {
       const b = start();
       b.parts.body = pivot(b.root, 0, 0, 0, mesh([cyl(0.36, 0.4, 0.56, 0, 0.28, 0, c, {}, 14), cyl(0.37, 0.37, 0.03, 0, 0.58, 0, CLOTH, {}, 14), cyl(0.405, 0.405, 0.05, 0, 0.12, 0, DARK, {}, 14), cyl(0.385, 0.385, 0.05, 0, 0.46, 0, DARK, {}, 14)], mat, 'drum'));
@@ -90,7 +89,7 @@ export const KINDS = {
     },
   },
   pump: {
-    prompts: ['Work the pump', 'Pump it harder', 'Make it splash'], touch: null, solid: [[0, 0, 0.2]], seats: [], c: 0x3f6f73,
+    ...SHAPES.pump,
     build(c, mat) {
       const b = start();
       b.root.add(mesh([cyl(0.1, 0.12, 1.0, 0, 0.5, 0, c), cyl(0.05, 0.05, 0.34, 0, 0.86, 0.17, c, { pitch: Math.PI / 2 }), cyl(0.3, 0.26, 0.24, 0, 0.12, 0.5, WOOD, {}, 12), cyl(0.27, 0.27, 0.02, 0, 0.22, 0.5, 0x6aa7c9, {}, 12)], mat, 'pump'));
@@ -99,7 +98,7 @@ export const KINDS = {
     },
   },
   windmill: {
-    prompts: ['Spin the windmill', 'Spin it faster', 'Spin it the other way'], touch: null, solid: [[0, 0, 0.16]], seats: [], c: 0xd8d0c0,
+    ...SHAPES.windmill,
     build(c, mat) {
       const b = start();
       b.root.add(mesh([cyl(0.06, 0.09, 1.8, 0, 0.9, 0, WOOD), box(0.2, 0.2, 0.36, 0, 1.85, -0.05, 0xa04a3a), box(0.04, 0.3, 0.5, 0, 1.9, -0.35, 0xa04a3a)], mat, 'windmill'));
@@ -109,7 +108,7 @@ export const KINDS = {
     },
   },
   swing: {
-    prompts: ['Push the swing', 'Push it higher', 'Let it slow'], touch: 'perch', solid: [[-0.75, 0, 0.12], [0.75, 0, 0.12]], seats: [[0, 0, 0.5]], c: 0x8a6440,
+    ...SHAPES.swing,
     build(c, mat) {
       const b = start();
       b.root.add(mesh([box(0.12, 1.75, 0.12, -0.75, 0.87, 0, WOOD), box(0.12, 1.75, 0.12, 0.75, 0.87, 0, WOOD), box(1.7, 0.12, 0.14, 0, 1.75, 0, DARK)], mat, 'swing-frame'));
@@ -118,7 +117,7 @@ export const KINDS = {
     },
   },
   seesaw: {
-    prompts: ['Tip the plank', 'Tip it back', 'Bounce the plank'], touch: 'perch', solid: [[0, 0, 0.2]], seats: [[-1.15, 0, 0.42], [1.15, 0, 0.42]], c: 0x9a7a4a,
+    ...SHAPES.seesaw,
     build(c, mat) {
       const b = start();
       b.root.add(mesh([box(0.3, 0.3, 0.4, 0, 0.15, 0, DARK)], mat, 'seesaw-block'));
@@ -127,7 +126,7 @@ export const KINDS = {
     },
   },
   awning: {
-    prompts: ['Shake the awning', 'Shake it again', 'Give it a bounce'], touch: 'perch', solid: [[-0.8, -0.5, 0.08], [0.8, -0.5, 0.08], [-0.8, 0.5, 0.08], [0.8, 0.5, 0.08]], seats: [[0, 0, 0.95]], c: 0xc24a3a,
+    ...SHAPES.awning,
     build(c, mat) {
       const b = start();
       b.root.add(mesh([-0.8, 0.8].flatMap((x) => [-0.5, 0.5].map((z) => cyl(0.04, 0.04, 0.9, x, 0.45, z, WOOD, {}, 6))), mat, 'awning-poles'));
@@ -137,7 +136,7 @@ export const KINDS = {
     },
   },
   branch: {
-    prompts: ['Shake the branch', 'Shake it again', 'Give it a bounce'], touch: 'perch', solid: [[-0.9, 0, 0.35]], seats: [[0.5, 0, 0.75]], c: 0x6f8a3a,
+    ...SHAPES.branch,
     build(c, mat) {
       const b = start();
       b.root.add(mesh([cyl(0.3, 0.38, 0.6, -0.9, 0.3, 0, DARK, {}, 9)], mat, 'branch-stump'));
@@ -146,7 +145,7 @@ export const KINDS = {
     },
   },
   pulley: {
-    prompts: ['Pull the rope', 'Let it down', 'Haul it up'], touch: null, solid: [[0, 0, 0.14]], seats: [], c: 0xb08850,
+    ...SHAPES.pulley,
     build(c, mat) {
       const b = start();
       b.root.add(mesh([box(0.14, 2.5, 0.14, 0, 1.25, 0, WOOD), box(0.1, 0.1, 0.8, 0, 2.45, 0.35, DARK), cyl(0.1, 0.1, 0.05, 0, 2.38, 0.7, IRON, { roll: Math.PI / 2 }, 10)], mat, 'pulley'));
@@ -158,7 +157,7 @@ export const KINDS = {
     },
   },
   ball: {
-    prompts: ['Bat the ball', 'Bat it again', 'Give it a big bat'], touch: 'bump', solid: [], seats: [], c: 0xd04a4a,
+    ...SHAPES.ball,
     build(c, mat) {
       const b = start();
       b.parts.ball = pivot(b.root, 0, 0.2, 0, mesh([ball(0.2, 0, 0, 0, c), cyl(0.205, 0.205, 0.06, 0, 0, 0, CLOTH, {}, 12)], mat, 'ball'));
@@ -166,7 +165,7 @@ export const KINDS = {
     },
   },
   pile: {
-    prompts: ['Jump in the pile', 'Jump in again', 'Scatter it'], touch: 'walk', solid: [], seats: [], c: 0xc89a3a,
+    ...SHAPES.pile,
     build(c, mat) {
       const b = start();
       const lumps = [[0, 0, 0.55], [0.5, 0.2, 0.4], [-0.45, 0.15, 0.42], [0.1, -0.45, 0.4], [-0.2, 0.5, 0.35]].map(([x, z, r], i) => ball(r, x, r * 0.35, z, i % 2 ? c : c - 0x101008, { sy: 0.55 }));
@@ -175,7 +174,7 @@ export const KINDS = {
     },
   },
   stones: {
-    prompts: ['Hop the stones', 'Play the stones', 'Play them back'], touch: 'step', solid: [], seats: [], c: 0x8c8c86,
+    ...SHAPES.stones,
     build(c, mat, p) {
       const b = start();
       for (const [i, [x, z]] of (p.steps ?? STONE_STEPS).entries()) b.parts[`s${i}`] = pivot(b.root, x, 0, z, mesh([cyl(0.34, 0.38, 0.12, 0, 0.06, 0, i % 2 ? c : c + 0x0a0a08, {}, 9)], mat, `stone-${i}`));
@@ -183,7 +182,7 @@ export const KINDS = {
     },
   },
   lid: {
-    prompts: ['Lift the lid', 'Look again', 'Peek once more'], touch: null, solid: [[0, 0, 0.38]], seats: [], c: 0xc08a4a,
+    ...SHAPES.lid,
     build(c, mat) {
       const b = start();
       b.root.add(mesh([cyl(0.34, 0.3, 0.55, 0, 0.275, 0, c, {}, 12), cyl(0.35, 0.35, 0.04, 0, 0.2, 0, DARK, {}, 12)], mat, 'lid-basket'));
@@ -195,7 +194,7 @@ export const KINDS = {
     },
   },
   lamp: {
-    prompts: ['Light the lamp', 'Change its glow', 'Put it out'], touch: null, solid: [[0, 0, 0.14]], seats: [], c: 0x3a3a3a,
+    ...SHAPES.lamp,
     build(c, mat) {
       const b = start();
       b.root.add(mesh([cyl(0.05, 0.08, 1.5, 0, 0.75, 0, c, {}, 8), cyl(0.18, 0.14, 0.06, 0, 1.52, 0, c, {}, 8), cyl(0.04, 0.16, 0.14, 0, 1.95, 0, c, {}, 8)], mat, 'lamp'));
@@ -207,7 +206,7 @@ export const KINDS = {
     },
   },
   kite: {
-    prompts: ['Tug the kite', 'Tug it again', 'Make it loop'], touch: null, solid: [[0, 0, 0.14]], seats: [], c: 0xe0503a,
+    ...SHAPES.kite,
     build(c, mat) {
       const b = start();
       b.root.add(mesh([box(0.12, 0.6, 0.12, 0, 0.3, 0, WOOD), cyl(0.08, 0.08, 0.16, 0, 0.5, 0, ROPE, { roll: Math.PI / 2 }, 8)], mat, 'kite-post'));
@@ -222,7 +221,7 @@ export const KINDS = {
     },
   },
   telescope: {
-    prompts: ['Look through it', 'Look somewhere else', 'Look again'], touch: null, solid: [[0, 0, 0.32]], seats: [], c: 0xb08a3a,
+    ...SHAPES.telescope,
     build(c, mat) {
       const b = start();
       b.root.add(mesh([-1, 0, 1].map((i) => box(0.05, 1.05, 0.05, Math.sin(i * 2.1) * 0.22, 0.5, Math.cos(i * 2.1) * 0.22, DARK, { pitch: Math.cos(i * 2.1) * 0.2, roll: -Math.sin(i * 2.1) * 0.2 })), mat, 'scope-legs'));
@@ -232,8 +231,4 @@ export const KINDS = {
   },
 };
 
-/** Where stepping stones lie when the plan does not say: five in a gentle curve, 0.9 m apart, along +z. */
-export const STONE_STEPS = Object.freeze(/** @type {[number, number][]} */ ([[0, 0], [0.3, 0.9], [0.2, 1.8], [-0.2, 2.7], [-0.3, 3.6]]));
-
-/** Every plaything kind, for the tests and the docs. */
-export const PLAY_KINDS = Object.freeze(Object.keys(KINDS));
+export { STONE_STEPS, PLAY_KINDS } from './playshape.js';

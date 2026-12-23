@@ -2,41 +2,23 @@
 // answer her: the nearest one in reach (PLAY_REACH) shows what to press, and E, Cross or a touch presses it; hopping on it, landing on its seat, stepping on
 // a stone, running into a ball or through a pile presses it too. The first press of each plaything in a walk pays the 'play' award once (log.awardOnce,
 // no save key); every later press is just for fun. The second cat (coop) counts as a press where she touches, and makes the two-cat extras (a seesaw with
-// both ends taken, a duet on the bells). Built at life time, not at build time: the start-up and the world's build budget are untouched.
+// both ends taken, a duet on the bells). Built at life time, not at build time, in a lazy chunk of its own (the door: playlazy.js): the start-up
+// and the world's stage are untouched.
 import { bus } from '../../events.js';
 import { KINDS, STONE_STEPS } from './playkinds.js';
 import { ACTS, PLAY_LABELS } from './playact.js';
 import { createPlaySound } from './playsound.js';
+import { PLAY_REACH, playPoint, playPerches, playColliders, playPrompt } from './playshape.js';
+export { PLAY_REACH, playPoint, playPerches, playColliders, playPrompt };
 
-/** @typedef {{ id: string, kind: string, x: number, z: number, yaw?: number, s?: number, c?: number, y?: number, prompt?: string[], steps?: [number, number][], looks?: string[], roam?: number }} Plaything */
+/** @typedef {import('./playshape.js').Plaything} Plaything */
 /** @typedef {import('./playact.js').Play} Play */
 /** @typedef {{ fx?: { burst?: (p: { x: number, y: number, z: number }, hex: number, count: number, o?: Record<string, number>) => void }, pounceTime?: number, perched?: { x: number, z: number } | null }} Walk */
 /** @typedef {{ x: number, z: number, y?: number }} P3 */
 /** @typedef {{ update?: (dt: number, t: number, pos: P3, camera: unknown, s: unknown) => void, dispose?: () => void, promptAt?: (p: P3) => string | null | undefined, interact?: () => unknown, second?: (c: { x: number, z: number, speed?: number }, s?: unknown) => void } & Record<string, unknown>} Life */
 
-/** How near she must be for a plaything to offer its press (the standard: at least 2.2 m). */
-export const PLAY_REACH = 2.4;
 /** Within this of the second cat a plaything counts as the two of them playing. */
 const TWO_NEAR = 3;
-
-/** A plaything's own point (lx, lz) turned and sized into the world. */
-export function playPoint(/** @type {Plaything} */ p, /** @type {number} */ lx, /** @type {number} */ lz) {
-  const cy = Math.cos(p.yaw ?? 0), sy = Math.sin(p.yaw ?? 0), s = p.s ?? 1;
-  return { x: p.x + (lx * cy + lz * sy) * s, z: p.z + (-lx * sy + lz * cy) * s };
-}
-
-/** The colliders a plan's playthings add (their posts and bodies: the ball, the pile and the stones have none, she plays through them). */
-export function playColliders(/** @type {Plaything[]} */ list) {
-  return list.flatMap((p) => (KINDS[/** @type {keyof typeof KINDS} */ (p.kind)]?.solid ?? []).map(([lx, lz, r]) => ({ ...playPoint(p, lx, lz), r: r * (p.s ?? 1) })));
-}
-
-/** The perches a plan's playthings add (a swing's seat, a seesaw's ends, a drum's top): plain furniture perches, so she sits and leaves as on any other. */
-export function playPerches(/** @type {Plaything[]} */ list) {
-  return list.flatMap((p) => (KINDS[/** @type {keyof typeof KINDS} */ (p.kind)]?.seats ?? []).map(([lx, lz, y]) => ({ ...playPoint(p, lx, lz), y: y * (p.s ?? 1) + (p.y ?? 0), kind: 'furniture', label: `the ${p.kind}`, play: p.id })));
-}
-
-/** The words her press shows by a plaything: its own (the plan's `prompt`), else its kind's, by how many times she has pressed it. */
-export const playPrompt = (/** @type {Plaything} */ p, /** @type {number} */ n) => p.prompt?.[n % 3] ?? KINDS[/** @type {keyof typeof KINDS} */ (p.kind)].prompts[n % 3];
 
 /**
  * The world's own life with its playthings added: their meshes in the scene, their prompts ahead of the life's own when she is in reach, and their answers
@@ -198,4 +180,38 @@ export function withPlaythings(life, plan, ctx, mat, colliders) {
     return taken;
   }
   return out;
+}
+
+/** @typedef {{ x: number, z: number, r: number }} Solid */
+/** Takes `mine` out of a list in place (the walk holds on to its lists). */
+const drop = (/** @type {unknown[] | undefined} */ arr, /** @type {unknown[]} */ mine) => { for (let i = (arr?.length ?? 0) - 1; i >= 0; i--) if (arr && mine.includes(arr[i])) arr.splice(i, 1); };
+/**
+ * withPlaythings for a walk already under way (the lazy door, playlazy.js): its solids and seats join the walk's own lists on its first frame (the walk
+ * reads them every frame, as the docks' footprints do) and leave them again on dispose. The ball rolls off the world's colliders and the playthings' own.
+ * @param {Life} life @param {Parameters<typeof withPlaythings>[1]} plan @param {Parameters<typeof withPlaythings>[2]} ctx @param {import('three').Material} mat @param {Solid[]} colliders
+ * @returns {Life}
+ */
+export function joinedPlaythings(life, plan, ctx, mat, colliders) {
+  const list = plan.playthings ?? [];
+  const solid = playColliders(list), seats = /** @type {unknown[]} */ (playPerches(list));
+  const inner = withPlaythings(life, plan, ctx, mat, [...colliders, ...solid]);
+  /** @type {{ colliders?: unknown[], perches?: unknown[] } | null} */
+  let into = null;
+  return {
+    ...inner,
+    update(dt, t, pos, camera, s) {
+      const area = /** @type {{ areaData?: { colliders?: unknown[], perches?: unknown[] } } | undefined} */ (s)?.areaData;
+      if (!into && area) {
+        into = area;
+        (area.colliders ??= []).push(...solid);
+        (area.perches ??= []).push(...seats);
+      }
+      inner.update?.(dt, t, pos, camera, s);
+    },
+    dispose() {
+      inner.dispose?.();
+      drop(into?.colliders, solid);
+      drop(into?.perches, seats);
+    },
+  };
 }

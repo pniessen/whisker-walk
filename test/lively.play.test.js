@@ -3,7 +3,8 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { withPlaythings, PLAY_REACH } from '../src/world/lively/play.js';
-import { PLAY_KINDS } from '../src/world/lively/playkinds.js';
+import { PLAY_KINDS, playColliders, playPerches } from '../src/world/lively/playshape.js';
+import { lazyPlaythings } from '../src/world/lively/playlazy.js';
 
 const mat = new THREE.MeshStandardMaterial();
 const ids = PLAY_KINDS.map((kind, i) => ({ id: `t-${kind}`, kind, x: i * 30, z: 0, looks: kind === 'telescope' ? ['far'] : undefined }));
@@ -72,5 +73,32 @@ describe('the playthings kit at work', () => {
     life.dispose?.();
     const bare = { update() {}, dispose() {} };
     expect(withPlaythings(bare, { id: 'x' }, {}, mat, [])).toBe(bare);
+  });
+
+  it('joins a world\'s life when its lazy chunk arrives, its solids and seats join the walk\'s lists and leave them, and a walk that ends first builds nothing', async () => {
+    const scene = new THREE.Group();
+    const plan = { id: 'test', playthings: ids.slice(0, 3) };
+    const life = lazyPlaythings({ update() {}, dispose() {} }, plan, { scene }, mat, []);
+    expect(life.promptAt?.({ x: 0.5, z: 0 })).toBe(null);
+    await life.ready;
+    expect(scene.children.length).toBe(3);
+    expect(typeof life.promptAt?.({ x: 0.5, z: 0 })).toBe('string');
+    const own = { x: 99, z: 99, r: 1 };
+    const areaData = { colliders: [own], perches: [] };
+    const s = { areaData };
+    const held = areaData.colliders;
+    life.update?.(0.016, 1, { x: 0, z: 0 }, null, s);
+    life.update?.(0.016, 1.1, { x: 0, z: 0 }, null, s);
+    expect(areaData.colliders.length).toBe(1 + playColliders(plan.playthings).length);
+    expect(areaData.perches.length).toBe(playPerches(plan.playthings).length);
+    life.dispose?.();
+    expect(scene.children.length).toBe(0);
+    expect(areaData.colliders).toEqual([own]);
+    expect(areaData.colliders).toBe(held);
+    expect(areaData.perches).toEqual([]);
+    const early = lazyPlaythings({ update() {}, dispose() {} }, plan, { scene }, mat, []);
+    early.dispose?.();
+    await early.ready;
+    expect(scene.children.length).toBe(0);
   });
 });
