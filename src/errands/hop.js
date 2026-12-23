@@ -5,7 +5,7 @@ import { Group, Mesh } from 'three';
 import { RING_LOOK, RING_RADIUS, candyHoopGeometry, thinHoopGeometry } from '../hoopgeo.js';
 import { litMaterial } from '../render/materials.js';
 import { createMarkErrand, flat } from './markerrand.js';
-import { chalkMark } from './errandprops.js';
+import { chalkMark } from './startmarks.js';
 import { phrase } from '../clanphrases.js';
 
 export const HOOP_R = 0.6; // metres: the hoop's radius
@@ -51,9 +51,12 @@ export function createHopErrand(/** @type {HopCtx} */ ctx) {
     mat.opacity = look.opacity;
   }
 
+  const chalk = chalkMark();
+  if (course.length) chalk.rotation.y = Math.atan2(course[0].x - spot.x, course[0].z - spot.z); // (the hopscotch leads to the first hoop)
+
   const self = createMarkErrand(ctx, {
     kind: 'hop',
-    mark: chalkMark(),
+    mark: chalk,
     line: () => phrase('errand.hop.done'),
     begin() {
       if (hoops.length < 5 || hidden()) return false;

@@ -151,3 +151,114 @@ describe('Steppe: the layout (slice 1)', () => {
     expect(readSource('src/world/steppestageb.js')).not.toMatch(/blue|offering|prayer|sacred/i);
   });
 });
+
+// ---- slice 3: the story (Where Did the Herd Go?, src/placestory/steppe/) ----------------------------------------------------------------------------------------------------------------------------
+describe('Steppe: the story (Where Did the Herd Go?)', () => {
+  /** A stand-in host: records every way a story could write the save (there must be none) and every line said. */
+  async function rigUp({ reducedMotion = true } = {}) {
+    const [{ start }, FB, far, { phrase }] = await Promise.all([import('../src/placestory/steppe/index.js'), import('../src/placestory/steppe/beats.js'), import('../src/placestory/steppe/farplaces.js'), import('../src/clanphrases.js')]);
+    const sc = new THREE.Scene(), cat = new THREE.Object3D();
+    cat.position.set(S.x, 0, S.z);
+    const writes = [], said = [], solid = [];
+    const never = (name) => (...args) => { writes.push([name, ...args]); return false; };
+    const host = {
+      place: 'steppe', resumed: false, marks: false, reducedMotion, scene: sc, cat, rng: () => 0.5, ground: area.ground,
+      session: { fx: { burst() {} } }, walk: { audio: { chime() {}, findChime() {} } },
+      record: () => ({ step: 0, done: 0, flags: 0 }),
+      add: (o) => { sc.add(o); return o; }, say: (t) => { said.push(t); }, addCollider: (c) => { solid.push(c); }, addItem: () => true, removeItem() {}, holding: () => null, hold: () => false,
+      advance: never('advance'), finish: never('finish'), part: never('part'), rank: never('rank'), setFlags: never('setFlags'), keep: never('keep'), best: never('best'), time: never('time'), setSlot: never('setSlot'),
+    };
+    const story = start(/** @type {any} */ (host));
+    let t = 0;
+    const frame = (dt = 0.1) => { story.update(dt, t, cat.position); t += dt; };
+    const rig = {
+      FB, far, phrase, sc, cat, writes, said, solid, story, frame,
+      frames: (secs) => { for (let i = 0; i < secs * 4; i++) frame(0.25); },
+      at(p) { cat.position.set(p.x, area.ground.y(p.x, p.z), p.z); frame(); },
+      press() { const line = story.prompt(cat.position); if (line) { story.interact(); frame(); } return line; },
+      /** the whole story by the player's own steps; returns every prompt she was shown */
+      play() {
+        const { FAR, FELT_AT } = far, shown = [];
+        this.at(FELT_AT); shown.push(this.press());
+        this.at(FAR.herd); this.frames(4);
+        this.at(FAR.spring); shown.push(this.press()); this.frames(16);
+        this.at(FAR.rise); shown.push(this.press()); shown.push(this.press()); this.frames(7);
+        this.at(FELT_AT);
+        return shown;
+      },
+    };
+    return rig;
+  }
+
+  it('is registered as a dev-switch story, saves nothing and needs no new saved key (the reserved id)', async () => {
+    const [hook, save, cards] = await Promise.all([import('../src/placestory/hook.js'), import('../src/placestory/save.js'), import('../src/placestory/cards.js')]);
+    expect(hook.storyRow('steppe')).toBeTruthy();
+    expect(save.STORY_PLACE_IDS).toContain('steppe');
+    expect(cards.STORY_CARDS.steppe.title).toBe('Where Did the Herd Go?');
+    for (const f of ['index', 'beats', 'farplaces', 'props', 'cue', 'camp', 'words']) {
+      const src = readSource(`src/placestory/steppe/${f}.js`);
+      expect(src, f).not.toMatch(/host\.(advance|finish|part|rank|setFlags|keep|best|time|setSlot)\b|savePlaceStory|writePlaceStory/);
+      expect(src, f).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(|innerHTML|emissive|PointLight/);
+    }
+  });
+
+  it('plays whole in order, says what to press at each step, and writes nothing', async () => {
+    const rig = await rigUp();
+    expect(rig.said[0]).toBe(rig.phrase('steppe.story.look'));
+    const shown = rig.play();
+    expect(shown).toEqual(['hello', 'sit', 'look', 'listen'].map((k) => rig.phrase(`steppe.prompt.${k}`)));
+    for (const line of shown) expect(line).toMatch(/^E — /);
+    expect(rig.story.beat).toBe(rig.FB.BEAT.DONE);
+    expect(rig.story.state.jobs).toEqual({ dust: true, cranes: true, home: true });
+    for (const k of ['cranes', 'spring', 'landed', 'drank', 'top', 'called']) expect(rig.said, k).toContain(rig.phrase(`steppe.story.${k}`));
+    expect(rig.story.cue()).toBeNull();
+    expect(rig.story.prompt(rig.cat.position)).toBe(rig.phrase('steppe.prompt.nose'));
+    expect(rig.writes).toEqual([]);
+    rig.story.dispose();
+  });
+
+  it('always has a next goal and card until home, waits as long as she likes, and lets her ask Felt again', async () => {
+    const rig = await rigUp({ reducedMotion: false });
+    const check = () => { const c = rig.story.cue(); expect(c.goal, c.key).toBeTruthy(); expect(c.cueText.length).toBeGreaterThan(5); };
+    check();
+    rig.at(rig.far.FELT_AT); rig.press(); check();
+    rig.frames(200);
+    expect(rig.story.beat).toBe(rig.FB.BEAT.DUST);
+    expect(rig.story.prompt(rig.cat.position)).toBe(rig.phrase('steppe.prompt.ask'));
+    rig.at(rig.far.FAR.herd); check(); rig.frames(30);
+    expect(rig.story.beat).toBe(rig.FB.BEAT.CRANES);
+    rig.at(rig.far.FAR.spring); check(); rig.press(); rig.frames(20); check();
+    rig.at(rig.far.FAR.rise); check();
+  });
+
+  it('keeps Felt, the spring and the rise walkable and reached on foot, and the camp in sight from everywhere', async () => {
+    const rig = await rigUp();
+    const { FAR, FELT_AT, campInSight } = rig.far, { reaches } = floodAll();
+    for (const p of [FAR.herd, FAR.spring, FAR.rise, FELT_AT]) expect(reaches(p.x, p.z, 2.5), `reached ${p.x},${p.z}`).toBe(true);
+    for (const p of [FELT_AT, FAR.rise]) for (const c of P.steppeColliders()) expect(Math.hypot(p.x - c.x, p.z - c.z) - c.r, `clear ${p.x},${p.z}`).toBeGreaterThan(0.3);
+    for (let x = B.minX; x <= B.maxX; x += 20) for (let z = B.minZ; z <= B.maxZ; z += 20) expect(campInSight({ x, z }), `${x},${z}`).toBe(true);
+    for (const c of rig.solid) expect(Math.hypot(P.CAIRN.x - c.x, P.CAIRN.z - c.z)).toBeGreaterThan(3);
+  });
+
+  it('takes her back to camp from anywhere: beside Felt, on open ground', async () => {
+    const rig = await rigUp();
+    rig.at(rig.far.FAR.rise);
+    rig.story.backToCamp();
+    const p = rig.cat.position;
+    expect(Math.hypot(p.x - rig.far.FELT_AT.x, p.z - rig.far.FELT_AT.z)).toBeLessThanOrEqual(rig.FB.HELLO_REACH);
+    expect(OPEN(p.x, p.z)).toBe(true);
+    for (const c of [...P.steppeColliders(), ...rig.solid]) expect(Math.hypot(p.x - c.x, p.z - c.z) - c.r).toBeGreaterThan(CAT_R);
+  });
+
+  it('keeps its words plain: the same in both word sets, no series word, nothing sacred', async () => {
+    const { phrase } = await import('../src/clanphrases.js');
+    await import('../src/placestory/steppe/words.js');
+    const ids = [...readSource('src/placestory/steppe/words.js').matchAll(/'(steppe\.(?:story|prompt)\.\w+)'/g)].map((m) => m[1]);
+    expect(ids.length).toBeGreaterThan(20);
+    for (const id of ids) {
+      const line = phrase(id);
+      expect(line, id).not.toBe(id);
+      expect(line, id).not.toMatch(/\b(clan|warrior|apprentice|leader|medicine|kittypet)\b|blue|pray|shrine|offering|sacred|shaman/i);
+    }
+  });
+});

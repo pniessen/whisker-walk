@@ -52,7 +52,7 @@ export const STORY_HOOKS = Object.freeze({
   windisle: 'an old grey cat points up the windy hill, looking for four floats', // (on for everyone; ?windisle=0 turns it off; Four Floats)
   cenote: 'a village cat sits by a bell with no rope', // (on for everyone; ?cenote=0 turns it off; The Bell Has No Rope)
   chimneyvale: 'a balloon keeper has one basket still waiting, with its red lines lying loose', // (on for everyone; ?chimneyvale=0 turns it off; The Balloon Morning)
-  mangroveboardwalk: 'a lantern cat points at a dark lantern on a boardwalk', // (a dev-switch world: ?mangroveboardwalk=1; The Lantern Walk)
+  mangroveboardwalk: 'a lantern cat points at a dark lantern on a boardwalk', // (on for everyone; ?mangroveboardwalk=0 turns it off; The Lantern Walk)
   piratecove: 'gulls in paper hats all look at an old ship, where a map is waiting', // (on for everyone; ?piratecove=0 turns it off; Old Marrow's Map)
   redwoodfog: 'a little blue jay waits by a lantern hook in the fog', // (behind ?redwoodfog=1; The Ranger's Lantern: nothing points here yet)
   railwayhalt: 'a stationmaster has a paper ticket to stamp, and it blew under the bench', // (on for everyone; ?railwayhalt=0 turns it off; The Ticket Cat)
@@ -67,6 +67,7 @@ export const STORY_HOOKS = Object.freeze({
   kettlequay: 'the last boat is waiting for its kitten', // (on for everyone; ?kettlequay=0 turns it off; Last Boat Home)
   starobservatory: 'an owl nods at the first dark lamp on the hill', // (on for everyone; ?starobservatory=0 turns it off; Light the Hill)
   tidepoolcove: 'a hermit crab has outgrown his shell', // (on for everyone; ?tidepoolcove=0 turns it off; Button's New House)
+  steppe: 'a tent cat looks out at a far cloud of dust', // (a dev-switch world: nothing points here yet; Where Did the Herd Go?, ?steppe=1)
 });
 
 export const NEXT_TIME = 'Next time';

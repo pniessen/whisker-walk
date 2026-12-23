@@ -1,8 +1,8 @@
 # Play-test inventory: every story, job and errand
 
-Written by `node scripts/playtest/inventory.mjs` from `scripts/playtest/items.mjs`, which reads the game's own tables where it has them. 225 items: 221 released, 4 behind a flag. Released ones run first.
+Written by `node scripts/playtest/inventory.mjs` from `scripts/playtest/items.mjs`, which reads the game's own tables where it has them. 229 items: 225 released, 4 behind a flag. Released ones run first.
 
-By kind: story 39, errand of the day 38, finds 12, neighbour quest 4, daily tallies 1, errand 125, job 6.
+By kind: story 43, errand of the day 38, finds 12, neighbour quest 4, daily tallies 1, errand 125, job 6.
 
 ## reef
 
@@ -358,6 +358,30 @@ By kind: story 39, errand of the day 38, finds 12, neighbour quest 4, daily tall
 | `granite-errand-race` | errand | errand: race | yes | the errand's own state and its award |
 | `granite-errand-hop` | errand | errand: hop | yes | the errand's own state and its award |
 | `granite-errand-stalk` | errand | errand: stalk | yes | the errand's own state and its award |
+
+## bamboo
+
+| Item | Kind | What it is | Released | The judge watches |
+|---|---|---|---|---|
+| `bamboo-story` | story | the story, from arrival | yes | each step the story names (its own cue) and its end |
+
+## bonebrook
+
+| Item | Kind | What it is | Released | The judge watches |
+|---|---|---|---|---|
+| `bonebrook-story` | story | the story, from arrival | yes | each step the story names (its own cue) and its end |
+
+## canallock
+
+| Item | Kind | What it is | Released | The judge watches |
+|---|---|---|---|---|
+| `canallock-story` | story | the story, from arrival | yes | each step the story names (its own cue) and its end |
+
+## cenote
+
+| Item | Kind | What it is | Released | The judge watches |
+|---|---|---|---|---|
+| `cenote-story` | story | the story, from arrival | yes | each step the story names (its own cue) and its end |
 
 ## Not judged
 
