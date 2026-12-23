@@ -189,7 +189,7 @@ describe('Floating Market: the story (A Lunch for Gran, slice 3)', () => {
       add: (o) => { sc.add(o); return o; },
       say: (t) => { said.push(t); },
       addCollider: () => {},
-      addItem: (it) => { items.set(it.id, { x: it.x, z: it.z }); return true; },
+      addItem: (it) => { items.set(it.id, { x: it.x, z: it.z, reach: it.reach }); return true; },
       removeItem: (id) => { items.delete(id); if (held.id === id) held.id = null; },
       holding: () => held.id,
       advance: never('advance'), finish: never('finish'), part: never('part'), rank: never('rank'), setFlags: never('setFlags'), keep: never('keep'), best: never('best'), time: never('time'), setSlot: never('setSlot'),
@@ -336,6 +336,43 @@ describe('Floating Market: the story (A Lunch for Gran, slice 3)', () => {
     rig.pick('posy'); expect(say()).toMatch(/^Put the flowers/);
     rig.at(SR.MAT); rig.press();
     expect(rig.story.state.told).toBe(true);
+  });
+  it('puts the blue bird the herbs card names in the world: it flies in, lands by the herbs, hops, and flies off once she has them (play-test 16)', () => {
+    const rig = storyRig({ reducedMotion: false });
+    const bird = rig.sc.getObjectByName('floatingmarket-story:bird');
+    expect(bird.visible).toBe(false);
+    rig.pick('fruit'); rig.at(SR.SELLERS.gran); rig.press();
+    expect(rig.story.beat).toBe(SR.BEAT.HERBS);
+    expect(bird.visible).toBe(true);
+    rig.frames(3.2);
+    expect(rig.said).toContain(phraseOf('floatingmarket.story.bird'));
+    expect(Math.hypot(bird.position.x - SR.AT.herbs.x, bird.position.z - SR.AT.herbs.z)).toBeLessThan(1.2);
+    const ys = []; for (let i = 0; i < 12; i++) { rig.frame(); ys.push(bird.children[0].position.y); }
+    expect(Math.max(...ys)).toBeGreaterThan(0.02); // (it hops: lively, not a still model)
+    rig.pick('herbs'); rig.frames(2);
+    expect(bird.visible).toBe(false);
+    expect(rig.story.cue().cueText).toMatch(/blue bird|noodle seller/);
+    const calm = storyRig({ reducedMotion: true });
+    calm.pick('fruit'); calm.at(SR.SELLERS.gran); calm.press();
+    const b2 = calm.sc.getObjectByName('floatingmarket-story:bird');
+    expect(Math.hypot(b2.position.x - SR.AT.herbs.x, b2.position.z - SR.AT.herbs.z)).toBeLessThan(1.2); // (reduced motion: it is there at once)
+    expect(calm.said).toContain(phraseOf('floatingmarket.story.bird'));
+  });
+  it('offers each thing from further off than a carried thing, with a glint over it and "press E" on its card, so a running cat is told in time (play-test 16)', async () => {
+    const { CARRY_REACH } = await import('../src/game/interactcarry.js');
+    const rig = storyRig({ reducedMotion: false });
+    expect(rig.items.get('fruit').reach).toBeGreaterThanOrEqual(CARRY_REACH * 2);
+    const shine = rig.sc.getObjectByName('floatingmarket-story:glint');
+    rig.frame();
+    expect(shine.visible).toBe(true);
+    expect(Math.hypot(shine.position.x - SR.AT.fruit.x, shine.position.z - SR.AT.fruit.z)).toBeLessThan(0.01);
+    expect(rig.story.cue().cueText).toMatch(/press E/);
+    rig.pick('fruit');
+    expect(shine.visible).toBe(false);
+    expect(rig.story.cue().cueText).toMatch(/press E/);
+    rig.at(SR.SELLERS.gran); rig.press();
+    expect(rig.items.get('herbs').reach).toBeGreaterThanOrEqual(CARRY_REACH * 2);
+    expect(rig.story.cue().cueText).toMatch(/blue bird.*press E/);
   });
   it('has every line in the phrase table (no series words, no foreign word, none from the banned list) and disposes twice', () => {
     for (const id of Object.keys(lines)) expect(phraseOf(id), id).toBe(lines[id]);

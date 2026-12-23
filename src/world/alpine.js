@@ -62,7 +62,7 @@ export function build(/** @type {import('three').Scene} */ scene) {
     const trails = addTrails(scene, P.PATHS.map((g) => ({ w: g.w, segs: g.segs })), { surface: 'sand', color: 0xcdbb94 }, 'alpine', { edge: P.ALPINE_BOUNDS.maxZ, extend: 4 });
     if (trails.mesh) lay(trails.mesh, false);
     ST.b?.draw?.(scene);
-    return {
+    const area = {
       name: P.ALPINE_NAME,
       bounds: { ...P.ALPINE_BOUNDS },
       spawn: { ...P.ALPINE_SPAWN },
@@ -84,5 +84,6 @@ export function build(/** @type {import('three').Scene} */ scene) {
       skyDusk: { top: 0x7f9fc8, horizon: 0xf0cfa0 }, // the evening is a warm gold, never darkness
       life: (/** @type {Record<string, unknown>} */ ctx) => ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, tier: ctx?.tier }) ?? { update() {}, dispose() {} },
     };
+    return ST.lively?.lively?.(scene, area) ?? area; // the lively plan (lively/plans/alpine.js), added by its lazy stage (alpinestagelively.js)
   });
 }

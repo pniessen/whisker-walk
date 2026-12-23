@@ -29,6 +29,10 @@
    "touch": "Someone small waits near the ladder. Say hello!",
    "keys": "Someone small waits near the ladder. Say hello!"
   },
+  "hint.garden": {
+   "touch": "Your other cats rest here.",
+   "keys": "Your other cats rest here."
+  },
   "hint.look": {
    "touch": "Drag here to look around.",
    "keys": "Move the mouse to look around."
@@ -491,6 +495,10 @@
   "hint.reef": {
    "touch": "Someone small waits near the ladder. Say hello!",
    "keys": "Someone small waits near the ladder. Say hello!"
+  },
+  "hint.garden": {
+   "touch": "Your other cats rest here.",
+   "keys": "Your other cats rest here."
   },
   "hint.look": {
    "touch": "Drag here to look around.",

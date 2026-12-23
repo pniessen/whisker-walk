@@ -4,6 +4,6 @@
   "gaps": {"catalog":"mapstep","region":"mapstep","map":"mapstep","layout":"mapstep","land":"mapstep","icon":"mapstep","jobplaces":"devswitch","jobloader":"devswitch"},
   "coop": true,
   "life": true,
-  "staged": {"label":"hillpath stages","stageCeiling":65,"totalCeiling":150,"stages":[["hillpathb","b",["src/world/hillpathstageb.js"],"the drawn pieces: out of the landing"]]},
+  "staged": {"label":"hillpath stages","stageCeiling":66,"totalCeiling":150,"stages":[["hillpathb","b",["src/world/hillpathstageb.js"],"the drawn pieces: out of the landing"],["hillpathlively","lively",["src/world/hillpathstagelively.js"],"the lively layer: the lively plan and the shared lively kit (src/world/lively/), out of stage b so it stays under its ceiling"]]},
   "budget": {"meshes":17,"casters":13,"triangles":16800,"note":"The Long Hill slice 1 (2026-12-21). Built (instances counted once): about 15 meshes, 11 casters, 15,000 triangles (the ground, the earth ribbons, the cedars and rocks, the tea house, the bell, the bench in merged buckets; the 64 posts and 320 bamboo stalks are one instanced mesh each: 6,144 and 5,120 drawn), +12%."}
 }

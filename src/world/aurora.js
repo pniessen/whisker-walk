@@ -51,7 +51,7 @@ export function build(/** @type {import('three').Scene} */ scene) {
     }
     addTrails(scene, P.PATHS.map((g) => ({ w: g.w, segs: g.segs })), { surface: 'sand', color: P.LOOK.path }, 'aurora', { edge: P.AURORA_BOUNDS.maxZ, extend: 8 });
     ST.b?.draw?.(scene);
-    return {
+    const area = {
       name: P.AURORA_NAME,
       bounds: { ...P.AURORA_BOUNDS },
       spawn: { ...P.AURORA_SPAWN },
@@ -88,5 +88,6 @@ export function build(/** @type {import('three').Scene} */ scene) {
         return { ...base, update(/** @type {Parameters<typeof base.update>} */ ...a) { base.update(...a); drips.update(a[0], a[1], a[2]); }, dispose() { base.dispose(); drips.dispose(); } };
       },
     };
+    return ST.b?.lively?.(scene, area) ?? area; // the lively plan (lively/plans/aurora.js), added by the stage that draws it
   });
 }

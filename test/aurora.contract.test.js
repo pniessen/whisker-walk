@@ -5,6 +5,8 @@ import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
 import { readSource } from './helpers/readsrc.js';
 import * as P from '../src/world/auroraplan.js';
+import { PLAN as LIVELY } from '../src/world/lively/plans/aurora.js';
+import { stackPerch, clusterColliders, LIVELY_GOALS } from '../src/world/lively/plan.js';
 
 stubCanvasDocument();
 const { loadAuroraStages } = await import('../src/world/aurorastages.js');
@@ -17,6 +19,7 @@ const { createGoals, GOAL_POOL, goalFits } = await import('../src/goals.js');
 const B = P.AURORA_BOUNDS;
 const inside = (x, z, m = 0) => x >= B.minX + m && x <= B.maxX - m && z >= B.minZ + m && z <= B.maxZ - m;
 const CAT = 0.3;
+const withLively = () => [...P.auroraColliders(), ...LIVELY.stacks.map((x) => stackPerch(x).collider), ...clusterColliders(LIVELY)]; // the place's colliders, then the lively plan's stacks and cluster pieces (test/lively.contract.test.js)
 const free = (x, z) => inside(x, z) && P.auroraColliders().every((c) => Math.hypot(c.x - x, c.z - z) >= c.r + CAT);
 /** The half-metre grid cells a cat can walk to from the arrival. */
 function walkable() {
@@ -82,9 +85,9 @@ describe('Aurora Ice Bay: the built place', () => {
     expect(area.name).toBe('Aurora Ice Bay');
     expect(area.bounds).toEqual(B);
     expect(area.spawn).toEqual(P.AURORA_SPAWN);
-    expect(area.colliders).toEqual(P.auroraColliders());
+    expect(area.colliders).toEqual(withLively());
     expect(area.evening).toBe(true);
-    expect(area.strayCap).toBe(0);
+    expect(area.strayCap).toBe(LIVELY.strayCap); // (the lively plan's friendly cats)
     expect(area.pois).toHaveLength(5);
   });
   it('draws the shore, the trails, the landmarks and the northern lights in a handful of meshes under a triangle ceiling', () => {
@@ -127,7 +130,7 @@ describe('Aurora Ice Bay: the seams', () => {
 describe('Aurora Ice Bay: today\'s errands', () => {
   it('offers only errands that can be finished here', () => {
     const area = build(new THREE.Scene());
-    expect(GOAL_POOL.filter((g) => goalFits(g, area)).map((g) => g.type).sort()).toEqual(['friend', 'photo', 'treasure']); // no animals yet: no spotting errand
+    expect(GOAL_POOL.filter((g) => goalFits(g, area)).map((g) => g.type).sort()).toEqual([...LIVELY_GOALS].sort()); // (the lively plan's finds, animals and strays open every errand)
     for (const r of [0, 0.3, 0.6, 0.99]) expect(createGoals(() => r, area).goals).toHaveLength(3);
   });
 });
@@ -587,7 +590,7 @@ describe('Aurora Ice Bay beauty pass: rock and bark (aurorarockbark.js)', () => 
     expect(tris(low)).toBeLessThanOrEqual(tris(full) * 0.6);
     expect(tris(low)).toBeGreaterThan(tris(full) * 0.3);
     expect(bare.children).toHaveLength(0);
-    expect(P.auroraColliders()).toEqual(build(new THREE.Scene()).colliders);
+    expect(withLively()).toEqual(build(new THREE.Scene()).colliders);
     a.dispose(); b.dispose(); c.dispose();
     expect(full.children).toHaveLength(0);
   });
@@ -626,7 +629,7 @@ describe('Aurora Ice Bay beauty pass: landmark and walls (aurorawalls.js)', () =
     expect(count(low)).toBeLessThanOrEqual(count(full) * 0.6);
     expect(count(low)).toBeGreaterThan(count(full) * 0.3);
     expect(bare.children).toHaveLength(0);
-    expect(P.auroraColliders()).toEqual(build(new THREE.Scene()).colliders);
+    expect(withLively()).toEqual(build(new THREE.Scene()).colliders);
     a.dispose(); b.dispose(); c.dispose();
     expect(full.children).toHaveLength(0);
   });
@@ -767,7 +770,7 @@ describe('Aurora Ice Bay beauty pass: big plants (aurorabigplants.js)', () => {
       expect(c.r).toBeLessThan(0.7);
       expect(c.r).toBeGreaterThan(0.3);
     }
-    expect(cols).toEqual(build(new THREE.Scene()).colliders);
+    expect(withLively()).toEqual(build(new THREE.Scene()).colliders);
     expect(free(P.AURORA_SPAWN.x, P.AURORA_SPAWN.z)).toBe(true);
     const reach = walkable();
     for (const [x, z] of [[P.CROSS.x, P.CROSS.z], [P.SLIDE_START.x, P.SLIDE_START.z], [P.COLONY.x + 2, P.COLONY.z], [P.LOOKOUT.x - 1, P.LOOKOUT.z + 1]]) expect(reach(x, z), `${x},${z}`).toBe(true);
@@ -967,7 +970,7 @@ describe('Aurora Ice Bay beauty pass: light and colour (aurorashade.js)', () => 
     const alpha = a.mesh.geometry.attributes.color;
     expect(alpha.itemSize).toBe(4);
     for (let i = 0; i < alpha.count; i += 3) { expect(alpha.getW(i)).toBeGreaterThan(0); expect(alpha.getW(i)).toBeLessThanOrEqual(0.7); expect(alpha.getW(i + 1)).toBe(0); } // soft: opaque only in the middle, clear at the rim
-    expect(P.auroraColliders()).toEqual(build(new THREE.Scene()).colliders);
+    expect(withLively()).toEqual(build(new THREE.Scene()).colliders);
     a.dispose(); b.dispose(); c.dispose();
     expect(full.children).toHaveLength(0);
   });
@@ -993,7 +996,7 @@ describe('Aurora Ice Bay beauty pass: first view (aurorafirstview.js)', () => {
       expect(P.pathGap(p.x, p.z), `${p.x},${p.z} is off the trails`).toBeGreaterThan(0.2);
       expect(P.auroraColliders().every((c) => Math.hypot(c.x - p.x, c.z - p.z) > c.r + 0.2), `${p.x},${p.z} is off every collider`).toBe(true);
     }
-    expect(P.auroraColliders()).toEqual(build(new THREE.Scene()).colliders);
+    expect(withLively()).toEqual(build(new THREE.Scene()).colliders);
     expect(readSource('src/world/aurorafirstview.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
   });
   it('draws one mesh, at most half on LOW, none on LITE, and the geometry is the same twice (nothing moves, so reduced motion is the same picture)', async () => {
@@ -1120,7 +1123,7 @@ describe('Aurora Ice Bay beauty pass: water and weather (aurorawater.js)', () =>
     expect(bare.children).toHaveLength(0);
     const area = build(new THREE.Scene());
     expect(area.waters, 'the world has no wading water: the pass only draws').toEqual([]);
-    expect(P.auroraColliders()).toEqual(area.colliders);
+    expect(withLively()).toEqual(area.colliders);
     a.dispose(); b.dispose(); c.dispose();
     expect(full.children).toHaveLength(0);
   });

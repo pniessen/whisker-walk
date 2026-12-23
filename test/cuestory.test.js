@@ -252,6 +252,43 @@ describe('the step\'s words stay up until the step is over (play-test 2026-12-22
     expect(words()[0].textContent).toBe('The Gate seat, up on the wall');
     eng.dispose();
   });
+  it('keeps the line out of sight while a story card is open, and shows it again when the card is shut', () => {
+    page();
+    const card = { style: { display: 'none' }, isConnected: true };
+    globalThis.document.querySelector = (q) => (q === '[data-story-card]' ? card : null);
+    const { host } = fakeHost();
+    const eng = createStoryCues(host);
+    const cat = { x: 0, z: 0 };
+    const cue = { key: 'a', goal: { x: 30, z: 0 }, cueText: 'Walk up the ramp' };
+    for (let i = 0; i < 40; i++) eng.update(1, cat, cue);
+    expect(words()).toHaveLength(1);
+    expect(words()[0].style.visibility).toBe('');
+    card.style.display = 'block'; // a story card opens over the line
+    eng.update(0.1, cat, cue);
+    expect(words()[0].style.visibility).toBe('hidden');
+    card.style.display = 'none';
+    eng.update(0.1, cat, cue);
+    expect(words()[0].style.visibility).toBe('');
+    eng.dispose();
+  });
+  it('story first: no story line while a light job is open (its card says what to do), back when the job is done or left', () => {
+    page();
+    const { host, session } = fakeHost();
+    const eng = createStoryCues(host);
+    const cat = { x: 0, z: 0 };
+    const cue = { key: 'a', goal: { x: 30, z: 0 }, cueText: "Walk up the ramp onto the ship's deck" };
+    session.job = { active: true }; // the job opens before the line was ever shown
+    for (let i = 0; i < 40; i++) eng.update(1, cat, cue);
+    expect(words().filter((w) => w.style.visibility !== 'hidden')).toHaveLength(0);
+    session.job = { active: false }; // done or left
+    eng.update(0.1, cat, cue);
+    expect(words()).toHaveLength(1);
+    expect(words()[0].style.visibility).not.toBe('hidden');
+    session.job = { active: true }; // a second job opens over the shown line
+    eng.update(0.1, cat, cue);
+    expect(words()[0].style.visibility).toBe('hidden');
+    eng.dispose();
+  });
   it('swaps the words for the next step (as when the game takes a step itself) and takes them down with the last', () => {
     page();
     const { host } = fakeHost();

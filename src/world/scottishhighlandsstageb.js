@@ -181,8 +181,11 @@ function drawScatter(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
 }
 
 import { createScottishhighlandsLife } from './scottishhighlandslife.js';
+import { livelyStage } from './lively/plan.js';
+import { PLAN as LIVELY } from './lively/plans/scottishhighlands.js';
 
 ST.b = Object.freeze({
+  lively: livelyStage(LIVELY),
   draw(/** @type {THREE.Scene} */ scene) {
     const M = K.hollowMaterials();
     const kit = K.createKit('scottishhighlandsb');
