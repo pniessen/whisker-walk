@@ -2,7 +2,7 @@
 // Brave it: a big paw ring with a paw standing on a stick; Sniff out: scent rings with motes rising. Sized to be seen from 9 m on a TV, dark-edged so they
 // read on snow, sand, stone, wood and at night; never gold, never a star (those are the cue language's). Each lies along the ground (userData.drape) and
 // breathes slowly (userData.pulse; held still with reduced motion). A lazy file (the errands chunk).
-import { BufferGeometry, CylinderGeometry, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial, SphereGeometry } from 'three';
+import { BufferGeometry, CylinderGeometry, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial, SphereGeometry, TorusGeometry, BackSide } from 'three';
 import { litMaterial } from '../render/materials.js';
 import { candyHoopGeometry, RING_RADIUS } from '../hoopgeo.js';
 
@@ -12,7 +12,7 @@ export const PAW = 0xf08a30;
 export const SCENT = 0x18e0e8; // bright turquoise: not the quest's violet, nor the collectibles' pink, nor the sniff's yellow
 export const EDGE = 0x2a2620;
 export const LIFT = 0.06; // metres over the ground
-export const START_HOOP_R = 0.55;
+export const START_HOOP_R = 0.75;
 export const PULSE_S = 2.6;
 const STEP = 0.3; // metres: a flat shape is cut this fine, to follow a slope
 
@@ -105,7 +105,7 @@ const solid = (/** @type {BufferGeometry} */ geo, /** @type {number} */ colour, 
 const SQUARE = 0.36;
 const SQUARES = /** @type {readonly P2[]} */ ([[0, -0.72], [0, -0.36], [-0.18, 0], [0.18, 0], [0, 0.36], [-0.18, 0.72], [0.18, 0.72]]);
 
-/** The chalk marks of a Hop course, with one candy hoop standing on them (faint: it is not one of the five yet). */
+/** The chalk marks of a Hop course, with one candy hoop standing on them: solid, and dark-edged, so it reads on sand, brick and grass. */
 export function chalkMark() {
   const edge = /** @type {Tris} */ ([]), white = /** @type {Tris} */ ([]), warm = /** @type {Tris} */ ([]);
   const h = SQUARE / 2;
@@ -118,7 +118,8 @@ export function chalkMark() {
     }
     if (i !== 1 && i !== 4) stroke([x, z - h + 0.07], [x, z + h - 0.07], SQUARE - 0.14, warm);
   }
-  const hoop = new Mesh(candyHoopGeometry(), litMaterial(0xffffff, { vertexColors: true, transparent: true, opacity: 0.8, emissive: 0x553333 }));
+  const hoop = new Mesh(candyHoopGeometry(), litMaterial(0xffffff, { vertexColors: true, emissive: 0x7a2420 }));
+  hoop.add(new Mesh(new TorusGeometry(RING_RADIUS, 0.15, 8, 36), new MeshBasicMaterial({ color: EDGE, side: BackSide }))); // the dark edge
   hoop.name = 'errand:mark:hoop';
   hoop.scale.setScalar(START_HOOP_R / RING_RADIUS);
   hoop.position.y = START_HOOP_R + LIFT;
