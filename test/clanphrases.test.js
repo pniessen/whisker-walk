@@ -29,6 +29,7 @@ import { LINES as TELE_LINES } from '../src/teleui.js';
 import { LINES as TUNNEL_LINES } from '../src/tunnelui.js';
 import { REGION_LINES } from '../src/regions.js';
 import { PASSPORT_LINES } from '../src/passport.js';
+import { PAD_LINES } from '../src/worldwalk/padjoin.js';
 import { RANK_WORDS, OUTSIDE_WORDS, PLACE_WORDS, CLAN_SUFFIX } from '../src/clanwords.js';
 import { contestToast } from '../src/markcontest.js';
 import { neutralise } from './helpers/readsrc.js';
@@ -52,6 +53,7 @@ addPhrases(TELE_LINES); // the teleport gates' chunk (src/teleui.js)
 addPhrases(TUNNEL_LINES); // the secret tunnels' words, in the same chunk (src/tunnelui.js)
 addPhrases(REGION_LINES); // the regions' names (src/regions.js)
 addPhrases(PASSPORT_LINES); // the passport page's title and empty line (src/passport.js)
+addPhrases(PAD_LINES); // the world map's line for a controller the browser cannot read (src/worldwalk/padjoin.js, the pad's lazy file)
 
 const FILES = globSync('src/**/*.js').map((f) => f.split('\\').join('/'));
 const read = (f) => neutralise(readFileSync(f, 'utf8'));

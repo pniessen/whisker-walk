@@ -13,6 +13,13 @@ addPhrases(REGION_LINES);
 
 /** @typedef {import('./listrow.js').Stop} Stop */
 
+/** Paint the list anew; the row that had the focus gets it back (a pad's ring stays on the list). */
+export function repaintKeepingFocus(/** @type {Element} */ slot, /** @type {Document} */ doc, /** @type {() => void} */ paint) {
+  const had = slot.contains(doc.activeElement);
+  paint();
+  if (had) /** @type {HTMLElement | null} */ (slot.querySelector('.wwm-row.here, .wwm-row'))?.focus?.({ preventScroll: true });
+}
+
 /** The World Tour stops on offer as rows ([] unless the door is installed; the practice stop is not a place). */
 export function tourRows(search = globalThis.location?.search ?? '') {
   if (!tourSeam.open) return [];
@@ -21,8 +28,8 @@ export function tourRows(search = globalThis.location?.search ?? '') {
 }
 
 function sectionHtml(/** @type {string} */ id, /** @type {string} */ title, /** @type {string[]} */ rows, /** @type {string} */ count) {
-  return `<section class="wwm-region" aria-labelledby="wwm-region-${id}"><h4 id="wwm-region-${id}">${escapeHtml(title)}</h4>`
-    + `${count ? `<small class="wwm-region-count">${escapeHtml(count)}</small>` : ''}<ul>${rows.join('')}</ul></section>`;
+  return `<section class="wwm-group" aria-labelledby="wwm-region-${id}"><h4 id="wwm-region-${id}">${escapeHtml(title)}</h4>`
+    + `${count ? `<small class="wwm-group-count">${escapeHtml(count)}</small>` : ''}<ul>${rows.join('')}</ul></section>`;
 }
 
 export function groupedListHtml(/** @type {import('./model.js').WalkModel} */ model, { first = false, tour = tourRows() } = {}) {
@@ -50,5 +57,5 @@ export function groupedListHtml(/** @type {import('./model.js').WalkModel} */ mo
     parts.push(sectionHtml('tour', tourWords().atlas, rows, ''));
   }
   return `<div class="wwm-list" role="dialog" aria-labelledby="wwm-list-title"><div class="wwm-list-head"><h3 id="wwm-list-title">${escapeHtml(phrase('wwm.list.title'))}</h3>`
-    + `<button type="button" class="wwm-x" data-wwm-list-close aria-label="${escapeHtml(phrase('wwm.list.back'))}">✕</button></div>${lastPlaceHtml(hereStop)}${parts.join('')}</div>`;
+    + `<button type="button" class="wwm-x" data-wwm-list-close aria-label="${escapeHtml(phrase('wwm.list.back'))}">✕</button></div><div class="wwm-groups" style="flex: 1 1 auto; overflow-y: auto; padding: 4px 8px">${lastPlaceHtml(hereStop)}${parts.join('')}</div></div>`;
 }
