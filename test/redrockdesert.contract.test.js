@@ -227,7 +227,7 @@ describe('Red Rock Desert: the story (The First Water)', async () => {
     const card = JSON.parse(readFileSync(new URL('../features/worlds/redrockdesert.json', import.meta.url), 'utf8'));
     expect(card.row).toMatchObject({ flag: null, gate: null, map: null, storyPlace: true, storyRecord: 'redrockdesert', walksKey: 'redrockdesert', jobs: 'src/jobs/places/redrockdesert.js' });
     expect(card.edition.switches).toEqual(['?redrockdesert']);
-    expect(card.edition.default).toMatch(/^off; \?redrockdesert=1/);
+    expect(card.edition.default).toMatch(/^on for everyone.*\?redrockdesert=0 turns it off/);
     const src = ['index', 'beats', 'props', 'cue', 'spots', 'words', 'actors'].map((f) => readSource(`src/placestory/redrockdesert/${f}.js`)).join('\n');
     expect(src).not.toMatch(/host\.(advance|finish|part|rank|setFlags|keep|best|time|setSlot)\b|savePlaceStory|writePlaceStory/);
     expect(src).not.toMatch(/Math\.random\(|performance\.now\(|Date\.now\(/);

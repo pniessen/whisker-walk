@@ -3,6 +3,7 @@
 import { buildBuilderModel, doneLabel, DONE_WAIT_CLASS } from './catbuilder.js';
 import { lookKey } from '../customcats.js';
 import { liveStats } from '../catstats/liveload.js';
+import { tintsOn, readTints } from '../shoptints.js';
 
 const ROOM_POSE = 'stand'; // the dressing room (the launch screen included) always stands
 const YOUR_CAT = 'Your cat'; // the builder's hero name while the name box is empty
@@ -126,7 +127,7 @@ export function showOnStage({ stage, ui, model, builderKey, builderPose, lastSho
   // Fight moves and scars: a cat she owns shows its own scars (by its preset
   // or custom id); a preview of one she doesn't, none.
   const scars = m.hero.owned ? (progression.catScars?.(m.hero.id) ?? []) : [];
-  const key = JSON.stringify([m.hero.breed, accessories, m.hero.look ? lookKey(m.hero.look) : null, scars, ROOM_POSE]);
+  const key = JSON.stringify([m.hero.breed, accessories, m.hero.look ? lookKey(m.hero.look) : null, scars, ROOM_POSE, tintsOn() ? readTints() : 0]); // a new colour (the Shop's paint box) redraws her
   if (key !== lastShown || stage.failed) {
     lastShown = key;
     stage.setPose?.(ROOM_POSE, { redraw: false });

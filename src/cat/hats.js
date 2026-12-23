@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { SA, SB, SC, rgb, mix, shade, skullNormal, skullY, drape, ringPoint, upSkull, grid, orient, backFace, tube, blob, finish, bow } from './hatfit.js';
 import { crown, leafcrown, WREATH, LAUREL } from './hatwreath.js';
-import { CART_CAPS, CART_BRIMS, CART_HAT_IDS, cartHatBuild } from './cartwear.js';
+import { CART_CAPS, CART_BRIMS, CART_HAT_IDS, cartHatBuild } from './cartwear.js'; import { shopEntry } from '../shophook.js';
 import { starfishclip, featherplume, partyhat, birthdayhat, crystalcirclet, pearlcrown, reindeerantlers, starfishAt, featherAt, CLIPS_SHAPES } from './hatclips.js';
 
 // HATS THAT SIT ON THE HEAD (accessories polish Task 1, 2026-11-03).
@@ -655,8 +655,8 @@ const PAPERBOY = { shell: 1.05, rimFront: 0.125, rimBack: 0.045, lipH: 0.016, pu
   detectivecap: { panel: [0xb49268, 0x6e5236, 0xb49268], check: 1, peak: 0x54402c, stitch: 0xe8d8b0, button: 0x8a2f28 }, kindnesscap: { panel: [0xe58aa0, 0xd4748c], peak: 0xf6e3e8, stitch: 0xffffff, button: 0xc4506a }, clovercap: { panel: [0x4db866, 0x3fa058], peak: 0xf3f6ee, stitch: 0xffffff, button: 0xe9c24a }, // the Odd Sock Mystery's prize; then the monthly pieces (src/monthly.js)
 };
 const paperboyRim = (/** @type {number} */ phi) => (PAPERBOY.rimFront + PAPERBOY.rimBack) / 2 + ((PAPERBOY.rimFront - PAPERBOY.rimBack) / 2) * Math.cos(phi);
-function peakedCap(/** @type {string} */ id, /** @type {boolean} */ simple) {
-  const L = CAP_LOOKS[id], PEAK = L.peak;
+function peakedCap(/** @type {string} */ id, /** @type {boolean} */ simple, /** @type {CapLook} */ look = CAP_LOOKS[id]) {
+  const L = look, PEAK = L.peak;
   const segs = simple ? 16 : 32, rows = simple ? 5 : 8, per = segs / 8;
   const panel = (/** @type {number} */ i, /** @type {number} */ j) => {
     if (!simple && i % per === 0 && j < rows - 1) return shade(L.panel[1], 0.72);  // a seam
@@ -714,10 +714,11 @@ export function lyingClip(/** @type {string} */ id) {
 export function buildHat(/** @type {string | null | undefined} */ id, /** @type {{ simple?: boolean, centred?: boolean }} */ { simple = false, centred = false } = {}) {
   if (centred && Object.hasOwn(BRIM_HATS, id ?? '')) return brimHat(/** @type {string} */ (id), { ...BRIM_HATS[/** @type {string} */ (id)], at: [0, 0] }, simple);
   const make = Object.hasOwn(BUILD, id ?? '') ? BUILD[/** @type {string} */ (id)] : null;
-  return make ? make(simple) : null;
+  return make ? make(simple) : (shopEntry('HATS', id)?.(simple, centred) ?? null); // the bigger shop's hats (src/cat/shopkit.js), once its kit is loaded
 }
 
 // for tests / tuning
+export const HAT_KIT = Object.freeze({ beanie, brimHat, peakedCap, rosette, frontPeak, BRIM_HATS, CAP_LOOKS }); // the bigger shop's toolbox (src/cat/shophats.js)
 export const HAT_SHAPES = Object.freeze({ TOPHAT, WIZARD, BEANIE, PARTY, LAUREL, CAKE, WREATH, PAPER, ACORN, PAPERBOY, BRIM_HATS, ...CLIPS_SHAPES });
 
 // re-exports: the clips now live in hatclips.js

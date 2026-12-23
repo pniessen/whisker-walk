@@ -8,7 +8,7 @@ import { findPath } from './pathfind.js';
 import { isWadeableAt } from './player.js';
 
 /** @typedef {import('./types/session.js').WalkSession} Walk */
-/** @typedef {{ update?: (dt: number, t: number, p: unknown) => void, cue?: () => { key?: string, goal?: Pt & { level?: number } | null, cueText?: string | null, take?: readonly Pt[] | null } | null, state?: { told?: boolean, step?: number, idle?: number, beat?: number } }} StoryLive */
+/** @typedef {{ update?: (dt: number, t: number, p: unknown) => void, cue?: () => { key?: string, goal?: Pt & { level?: number } | null, cueText?: string | null, take?: readonly Pt[] | null } | null, state?: { told?: boolean, beat?: number, step?: number, idle?: number } }} StoryLive */
 /** @typedef {{ x: number, y?: number, z: number }} Pt */
 /** @typedef {{ job?: string, step: number, two?: boolean }} Credit */
 /** @typedef {{ recipe?: { id?: string, steps?: { kind?: string, kidSays?: string, where?: Pt, itemAt?: Pt }[] } | null, run?: { index?: number } | null, active?: boolean, done?: boolean, troubles?: string[], credit?: (ev: Credit) => void, claim?: (id: string) => boolean, release?: (id: string) => void }} Job */
@@ -89,7 +89,7 @@ export function install({ audio, player, getSession }, target = /** @type {Recor
     try { cue = live.cue?.() ?? null; } catch { cue = null; }
     const st = live.state ?? {};
     seenKey = seenKey || !!cue?.key; noCue = cue?.key ? 0 : noCue + 1; // Silverleaf and the Great Wall end with no cue and no `told`: three empty reads after a step is "told"
-    return { key: cue?.key ?? null, goal: spot(cue?.goal), level: cue?.goal?.level ?? null, words: cue?.cueText ?? null, take: (cue?.take ?? []).map(spot), told: st.told === true || (seenKey && noCue >= 3) || (cue === null && typeof st.beat === 'number' && st.beat >= 4), step: typeof st.step === 'number' ? st.step : null, nudged: nudged.slice() };
+    return { key: cue?.key ?? null, goal: spot(cue?.goal), level: cue?.goal?.level ?? null, words: cue?.cueText ?? null, take: (cue?.take ?? []).map(spot), told: (st.told ?? st.beat === 5) === true || (seenKey && noCue >= 3) || (cue === null && typeof st.beat === 'number' && st.beat >= 4), step: typeof st.step === 'number' ? st.step : null, nudged: nudged.slice() };
   };
   const api = {
     sounds: () => heard.splice(0),
