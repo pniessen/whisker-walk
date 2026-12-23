@@ -80,6 +80,42 @@ const WORLDS = {
     },
     water: async () => (await import('../src/world/fjordharbourplan.js')).inWater,
   },
+  scentmeadow: {
+    build: async () => {
+      const { loadScentmeadowStages } = await import('../src/world/scentmeadowstages.js');
+      await loadScentmeadowStages();
+      const { build } = await import('../src/world/scentmeadow.js');
+      return build(new THREE.Scene());
+    },
+    water: async () => () => false, // a dry meadow: no water to keep clear of
+  },
+  redrockdesert: {
+    build: async () => {
+      const { loadRedrockdesertStages } = await import('../src/world/redrockdesertstages.js');
+      await loadRedrockdesertStages();
+      const { build } = await import('../src/world/redrockdesert.js');
+      return build(new THREE.Scene());
+    },
+    water: async () => (await import('../src/world/redrockdesertplan.js')).inWater,
+  },
+  steppe: {
+    build: async () => {
+      const { loadSteppeStages } = await import('../src/world/steppestages.js');
+      await loadSteppeStages();
+      const { build } = await import('../src/world/steppe.js');
+      return build(new THREE.Scene());
+    },
+    water: async () => (await import('../src/world/steppeplan.js')).inWater,
+  },
+  scottishhighlands: {
+    build: async () => {
+      const { loadScottishhighlandsStages } = await import('../src/world/scottishhighlandsstages.js');
+      await loadScottishhighlandsStages();
+      const { build } = await import('../src/world/scottishhighlands.js');
+      return build(new THREE.Scene());
+    },
+    water: async () => (await import('../src/world/scottishhighlandsplan.js')).inWater,
+  },
   hollow: {
     build: async () => {
       const { loadHollowStages } = await import('../src/world/hollowstages.js');
