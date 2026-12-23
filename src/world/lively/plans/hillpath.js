@@ -5,15 +5,16 @@
 /** @type {import('../plan.js').Plan} */
 export const PLAN = {
   id: 'hillpath',
-  clusters: [
-    { x: -26, z: 52, pieces: [['basket', 0, 0], ['sack', 0.8, 0.2], ['broom', -0.7, 0.2]] },
-    { x: -18, z: 58, yaw: 0.3, pieces: [['bale', 0, 0], ['bucket', 0.9, 0.1], ['tool', -0.8, 0.3]] },
-    { x: 10, z: 56, pieces: [['logs', 0, 0], ['tool', 0.9, 0.2], ['basket', -0.8, 0.2]] },
-    { x: 16, z: 36, pieces: [['bale', 0, 0], ['bale', 0.9, 0.2, { s: 0.8 }], ['tool', -0.8, 0.2]] },
-    { x: -24, z: 18, pieces: [['basket', 0, 0], ['bucket', 0.8, 0.2], ['tool', -0.7, 0.1]] },
-    { x: -8, z: 60, pieces: [['bale', 0, 0], ['tool', 0.8, 0.2], ['broom', -0.7, 0.2]] },
-    { x: 26, z: 52, pieces: [['bale', 0, 0], ['broom', 0.8, 0.1], ['tool', -0.7, 0.2]] },
-    { x: 9, z: -60, pieces: [['logs', 0, 0], ['logs', 0.2, 0.7, { s: 0.8 }], ['tool', 1, 0]] },
+  family: 'grove',
+  clusters: [ // baked by scripts/livelyplace.mjs: each leans on an anchor (docs/lively.md)
+    { x: -12.19, z: 55.18, yaw: 0.25, pieces: [['crate', -0.3, -0.05, { s: 1.05, yaw: 0.2 }], ['jar', 0.55, 0.05, { s: 0.9, yaw: 0.16 }], ['mossrock', -0.9, 0.45, { s: 0.86, yaw: 0.64 }], ['mushrooms', 0.2, 0.75, { s: 0.95, yaw: -0.51 }]] },
+    { x: 12.58, z: -61.26, yaw: -1.02, pieces: [['crate', -0.3, -0.05, { s: 0.96, yaw: 0.72 }], ['mossrock', 0.55, 0.05, { s: 0.78, yaw: -0.78 }], ['jar', -0.9, 0.45, { s: 0.79, yaw: 0.57 }], ['fern', 0.2, 0.75, { s: 0.92, yaw: 0.44 }]] },
+    { x: -3.34, z: 55.28, yaw: -1.37, pieces: [['crate', -0.3, -0.05, { s: 1.02, yaw: 0.09 }], ['jar', 0.55, 0.05, { s: 0.81, yaw: -0.12 }], ['stump', -0.9, 0.45, { s: 0.91, yaw: -0.24 }], ['mushrooms', 0.2, 0.75, { s: 0.83, yaw: 0.26 }]] },
+    { x: -26.76, z: 24.16, yaw: 2.68, pieces: [['boulder', -0.3, -0.05, { s: 1.05, yaw: 0.23 }], ['stump', 0.55, 0.05, { s: 0.89, yaw: -0.47 }], ['mossrock', -0.9, 0.45, { s: 0.89, yaw: -0.34 }], ['fern', 0.2, 0.75, { s: 0.95, yaw: -0.69 }], ['stone', 0.9, 0.6, { s: 0.72, yaw: 0.35 }], ['stone', -0.3, 1, { s: 0.84, yaw: -0.13 }]] },
+    { x: 18.9, z: 35.34, yaw: -1.27, pieces: [['crate', -0.3, -0.05, { s: 0.98, yaw: 0.44 }], ['mossrock', 0.55, 0.05, { s: 0.79, yaw: 0.71 }], ['jar', -0.9, 0.45, { s: 0.85, yaw: 0.55 }], ['mushrooms', 0.2, 0.75, { s: 0.82, yaw: -0.03 }]] },
+    { x: -26.49, z: 53.51, yaw: 2.98, pieces: [['boulder', -0.3, -0.05, { s: 1.09, yaw: -0.33 }], ['stump', 0.55, 0.05, { s: 0.93, yaw: 0.54 }], ['mossrock', -0.9, 0.45, { s: 0.93, yaw: 0.64 }], ['fern', 0.2, 0.75, { s: 0.99, yaw: 0.25 }], ['stone', 0.9, 0.6, { s: 0.76, yaw: -0.33 }], ['stone', -0.3, 1, { s: 0.88, yaw: 0.76 }]] },
+    { x: 9.62, z: -54.91, yaw: 0.52, pieces: [['crate', -0.3, -0.05, { s: 0.96, yaw: 0.65 }], ['mossrock', 0.55, 0.05, { s: 0.87, yaw: 0.44 }], ['stump', -0.9, 0.45, { s: 0.85, yaw: -0.72 }], ['fern', 0.2, 0.75, { s: 0.8, yaw: 0.68 }]] },
+    { x: -17.01, z: 60.6, yaw: -2.59, pieces: [['boulder', -0.3, -0.05, { s: 1.02, yaw: -0.09 }], ['mossrock', 0.55, 0.05, { s: 0.77, yaw: -0.21 }], ['jar', -0.9, 0.45, { s: 0.89, yaw: -0.52 }], ['fern', 0.2, 0.75, { s: 0.9, yaw: -0.51 }], ['stone', 0.9, 0.6, { s: 0.79, yaw: 0.38 }]] },
   ],
   stacks: [
     { id: 'f-low', x: -23, z: 56, kind: 'low' },
