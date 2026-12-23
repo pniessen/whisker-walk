@@ -305,7 +305,7 @@ export function createStoryCues(host) {
     me.h.update(dt, cat, frame);
     me.col?.update(dt, cat);
     if (me.trail && (me.trailLeft -= dt) <= 0) dropTrail();
-    const turning = turnStep(me, dt, cat, paused || jobOpen || !!c.paused || c.turn === false, goalAt ?? aim); // (turn: false: a story that turns the view itself, Long Dry's moor and gorge)
+    const turning = turnStep(me, dt, cat, paused || jobOpen || !!c.paused || c.turn === false, goalAt ?? aim, walk.player, reduced); // (turn: false: a story that turns the view itself, Long Dry's moor and gorge)
     if (me.beatIn > 0 && !event && !c.paused && !cardUp && me.turns?.length === 0) { // (the beat waits for the card: the light is seen after it closes; where her look can turn, the turn leads and no beat flies)
       me.beatIn -= dt;
       if (me.beatIn <= 0 && aim && !beat && c.beat !== false) startBeat(goalAt ?? aim, cat, c.cueText ?? null); // (the camera beat looks at the goal itself)
@@ -314,16 +314,6 @@ export function createStoryCues(host) {
     syncStars(c.take ?? NONE, cat);
     for (let i = 0; i < stars.length; i++) stars[i].t.update(dt, cat);
     rings.update(dt);
-  }
-  // the gentle turn toward the step, once a step, a moment after its card has closed (viewease.js); true while a turn runs
-  function turnStep(/** @type {NonNullable<typeof cur>} */ me, /** @type {number} */ dt, /** @type {Pt} */ cat, /** @type {boolean} */ quiet, /** @type {Pt | null | undefined} */ goal) {
-    if (!me.turns) {
-      if (quiet || !goal || (me.turnIn -= dt) > 0) return false;
-      const split = !!globalThis.document?.documentElement?.classList?.contains?.('coop-split');
-      me.turns = stepTurns(walk.player, cat, { reduced, two: !!coop.two, split, second: coop.secondPlayer, secondAt: coop.secondPos });
-    }
-    let on = false; for (const x of me.turns) if (x.turn.update(dt, x.at() ?? cat, goal) === 'turning') on = true; // (every half's turn runs: no early stop)
-    return on;
   }
   // the tall light on the thing (none while the gold Pillar stands: one tall mark), and the edge pointer while it is off screen (none in a split
   // screen: each half draws its own, coop/splithud.js; none under a card, a job or the camera beat)
@@ -358,4 +348,15 @@ export function createStoryCues(host) {
       if (route && ses2.cueRoute) ses2.cueRoute = null;
     },
   };
+}
+
+// the gentle turn toward the step, once a step, a moment after its card has closed (viewease.js); true while a turn runs
+function turnStep(/** @type {{ turnIn: number, turns: ReturnType<typeof stepTurns> | null }} */ me, /** @type {number} */ dt, /** @type {Pt} */ cat, /** @type {boolean} */ quiet, /** @type {Pt | null | undefined} */ goal, /** @type {Parameters<typeof stepTurns>[0]} */ player, /** @type {boolean} */ reduced) {
+  if (!me.turns) {
+    if (quiet || !goal || (me.turnIn -= dt) > 0) return false;
+    const split = !!globalThis.document?.documentElement?.classList?.contains?.('coop-split');
+    me.turns = stepTurns(player, cat, { reduced, two: !!coop.two, split, second: coop.secondPlayer, secondAt: coop.secondPos });
+  }
+  let on = false; for (const x of me.turns) if (x.turn.update(dt, x.at() ?? cat, goal) === 'turning') on = true; // (every half's turn runs: no early stop)
+  return on;
 }
