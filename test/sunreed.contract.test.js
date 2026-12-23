@@ -385,6 +385,12 @@ describe('Sunreed: the story (slice 3)', async () => {
     live.dispose();
     life.dispose();
   });
+  it('words the first two stages with the action and the place (play-test 2026-12-22: sit, then follow the grain, not eat it)', () => {
+    const base = { holding: null, leading: false };
+    const st = (step) => ({ step, flags: 0, home: false });
+    expect(sunreedCue(st(0), base).cueText).toMatch(/^Walk onto the mat .* sit down beside Mishmish/);
+    expect(sunreedCue(st(1), base).cueText).toMatch(/^Follow the spilled grain .* wet reed nest/);
+  });
   it('gives each stage a cue from the shared marks only (a place to reach, a caller, a Twinkle on the reeds) and none once told', () => {
     const base = { holding: null, leading: false };
     const st = (step, extra = {}) => ({ step, flags: 0, home: false, ...extra });
