@@ -198,6 +198,28 @@ describe('the rules', () => {
     expect(a.up()).toBe('swim');
   });
 
+  it('while a place story\'s step is open, a hint that sends her off to do a thing waits; a controls hint still shows', () => {
+    expect(HINTS.filter((h) => h.task).map((h) => h.id)).toEqual(['roofs', 'market', 'house', 'lighthouse', 'greenhouse', 'reef', 'look', 'find', 'photo', 'yarn', 'bat', 'find-kept', 'call', 'sniff', 'box', 'help', 'home', 'chat']);
+    const a = rig();
+    a.h.offer('box');
+    expect(a.up()).toBe('box');
+    a.h.setStory(true);
+    expect(a.up()).toBe(null); // the one on screen gives way
+    expect(a.h.offer('box')).toBe(false);
+    expect(a.counts.box).toBe(1); // a held hint is not counted
+    a.h.update(HINT_GAP_S + 1, quiet({ nearBox: true }));
+    expect(a.up()).toBe(null);
+    a.h.update(0.25, quiet({ nearBox: true, inWater: true }));
+    expect(a.up()).toBe('swim'); // not a task: it is how to move
+    const b = rig();
+    b.h.setStory(true);
+    b.h.update(0.25, quiet({ nearBox: true }));
+    expect(b.up()).toBe(null);
+    b.h.setStory(false);
+    b.h.update(0.25, quiet({ nearBox: true }));
+    expect(b.up()).toBe('box');
+  });
+
   it('the first that is true wins, in the table\'s order', () => {
     const a = rig();
     a.h.update(0.25, quiet({ inWater: true, carrying: true, perched: true }));

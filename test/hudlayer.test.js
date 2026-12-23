@@ -10,6 +10,7 @@ import { readSource } from './helpers/readsrc.js';
 const IN_HUD = {
   '.hud-sound': '.hud-sound',
   'html.phone #hud:not(.lesson-on) .hud-goals': '.hud-goals',
+  '.hud-goals.folded': '.hud-goals', // folded to its title while a story step is open: a press opens it
   '.toast': '.hud-toasts',
   '.hud-job.tap': '.hud-job.tap',
   '.hud-badge': '.hud-badges',
