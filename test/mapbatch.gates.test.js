@@ -5,14 +5,14 @@ import { canvasDocument } from './helpers/canvas.js';
 import { alone } from './helpers/alone.js';
 
 vi.stubGlobal('document', canvasDocument());
-vi.stubGlobal('location', { search: alone('?tidepoolcove=1&mangroveboardwalk=1&starobservatory=1&redwoodfog=1&redrockdesert=1&chimneyvale=1&kettlequay=1&bamboo=1&cenote=1&hillpath=1&aurora=1&sunreed=1&himalayantrail=1&scottishhighlands=1&steppe=1&tumbleford=1') });
+vi.stubGlobal('location', { search: alone('?tidepoolcove=1&mangroveboardwalk=1&starobservatory=1&redwoodfog=1&redrockdesert=1&chimneyvale=1&kettlequay=1&bamboo=1&cenote=1&hillpath=1&aurora=1&sunreed=1&himalayantrail=1&scottishhighlands=1&steppe=1&scentmeadow=1&tumbleford=1') });
 const { GATEWAY_ENDS } = await import('../src/gateways.js');
 const { loadWorld, breaks } = await import('./helpers/gaterules.js');
 
 /** [host, new world, id of the host's signpost, id of the world's own] */
 const PAIRS = [
   ['chimneyvale', 'tidepoolcove'], ['kettlequay', 'mangroveboardwalk'], ['bamboo', 'starobservatory'], ['hollow', 'redwoodfog'], ['cenote', 'redrockdesert'],
-  ['aurora', 'himalayantrail'], ['sunreed', 'scottishhighlands'], ['sunreed', 'steppe'], ['cenote', 'tumbleford'],
+  ['aurora', 'himalayantrail'], ['sunreed', 'scottishhighlands'], ['sunreed', 'steppe'], ['sunreed', 'scentmeadow'], ['cenote', 'tumbleford'],
 ];
 
 describe('batch map steps: every signpost keeps the placement rules', () => {

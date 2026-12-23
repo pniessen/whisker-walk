@@ -14,9 +14,9 @@ import { has } from './dressingroomsnaps.js';
  *   onPlaced?: ((id: string, outcome: unknown) => void) | null, dispatch: (a: Record<string, unknown>) => void,
  *   getUi: () => import('./dressingroomstate.js').DressingUi, myCats: () => MyCat[], autoSync: () => void, profileChanged: () => void,
  *   setFocusAfter: (v: string | null) => void, rerender: () => void,
- *   builderOp: (a: Record<string, unknown>) => void, markDone: () => void, onCatSaved?: (() => void) | null }} ctx
+ *   builderOp: (a: Record<string, unknown>) => void, markDone: () => void, onCatSaved?: (() => void) | null, onBought?: ((id: string) => void) | null }} ctx
  */
-export function createDressingActs({ progression, catalog, confirmSpend, onPlaced, dispatch, getUi, myCats, autoSync, profileChanged, setFocusAfter, rerender, builderOp, markDone, onCatSaved }) {
+export function createDressingActs({ progression, catalog, confirmSpend, onPlaced, dispatch, getUi, myCats, autoSync, profileChanged, setFocusAfter, rerender, builderOp, markDone, onCatSaved, onBought }) {
   // The catalog's tables, indexed by an id from the page (checked with has() first).
   const cats = /** @type {Record<string, { name: string, price: number }>} */ (catalog.cats);
   const accs = /** @type {Record<string, { name: string, price: number, slot: string }>} */ (catalog.accessories);
@@ -159,6 +159,7 @@ export function createDressingActs({ progression, catalog, confirmSpend, onPlace
         dispatch({ type: 'try-on', slot, id: null });
         autoSync();
         if (worn() !== was) profileChanged();
+        onBought?.(id); // the Shop (src/ui/shopscreen.js): "It's on!" and one turn of her cat
       });
     }
   }

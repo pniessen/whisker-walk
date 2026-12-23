@@ -239,3 +239,13 @@ describe('Tidepool Cove: the arrival view (world faults 2026-12-23)', () => {
     expect(readSource('src/world/tidepoolcovecliffs.js')).toMatch(/Math\.abs\(x\) < 7 \? 4 : 0/);
   });
 });
+
+describe('Tidepool Cove: the play-test 2026-12-22 clear-steps pass (shells)', () => {
+  it('tells her to walk to a shell and press E, then to carry it to Button', async () => {
+    const { tidepoolcoveCue } = await import('../src/placestory/tidepoolcove/cue.js');
+    const { BEAT } = await import('../src/placestory/tidepoolcove/beats.js');
+    const lying = [{ id: 's0', x: 1, z: 1 }];
+    expect(tidepoolcoveCue({ beat: BEAT.SHELLS, holding: false, brought: 0, lying, trying: false })?.cueText).toMatch(/^Walk to a shell .*press E/);
+    expect(tidepoolcoveCue({ beat: BEAT.SHELLS, holding: true, brought: 0, lying, trying: false })?.cueText).toMatch(/^Carry the shell to Button.*press E/);
+  });
+});

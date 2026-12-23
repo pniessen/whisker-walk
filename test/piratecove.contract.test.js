@@ -470,3 +470,21 @@ describe('Pirate Cove: the three jobs (the light kit, docs/light-jobs.md)', asyn
     }
   });
 });
+
+describe('Pirate Cove: the play-test 2026-12-22 clear-steps pass (cross three)', () => {
+  it('leads cross three from the boardwalk foot, up the gull stack, along the bridge, and says action, thing and where', async () => {
+    const { pirateCoveCue } = await import('../src/placestory/piratecove/cue.js');
+    const B3 = await import('../src/placestory/piratecove/beats.js');
+    const c = pirateCoveCue({ beat: B3.BEAT.X3 });
+    expect(c?.key).toBe('4.x3');
+    expect(c?.via).toBe(B3.X3_VIA);
+    expect(B3.X3_VIA[0]).toBe(B3.BOARDWALK_FOOT);
+    expect(c?.cueText).toMatch(/^Walk to .*boardwalk.*cross.*press E/);
+  });
+  it('draws a mark at the foot of the boardwalk, hidden until its step', async () => {
+    const { boardwalkMark } = await import('../src/placestory/piratecove/props.js');
+    const m = boardwalkMark();
+    expect(m.visible).toBe(false);
+    expect(m.name).toBe('piratecove-story:boardwalk-mark');
+  });
+});

@@ -14,13 +14,14 @@ import { ST } from './scentmeadowstages.js'; // the stage's slot (filled by its 
 export { SCENTMEADOW_NAME, SCENTMEADOW_BOUNDS, SCENTMEADOW_SPAWN } from './scentmeadowplan.js';
 
 const GRASS = P.LOOK.grass;
-const SKY = Object.freeze({ top: 0x8fc0e6, horizon: 0xf4e6c8 }); // a clear blue overhead, a warm cream haze at the rim: morning
+const SKY = Object.freeze({ top: 0x6fa8de, horizon: 0xdfe6d2 }); // a clear blue overhead, a soft pale haze at the rim: morning (a cream rim washed the whole meadow out)
 // A dry, bright, early day: the walk's dusk machinery with warm daylight numbers (the way Silverleaf holds its day), so no weather rolls and the sun stays low and golden.
+// The sun is the strong light and the sky fill the weak one, so the oak, the hedge and the haycocks have a lit side and a shade side; the haze starts far off.
 const MORNING = Object.freeze({
-  sunColor: 0xffdca4, sunIntensity: 0.92, hemiSky: 0xcfe2f4, hemiIntensity: 0.6, groundDim: 0.9, envScale: 0.6, fogNear: 60, fogFar: 240, collarIntensity: 0,
+  sunColor: 0xffd696, sunIntensity: 1.12, hemiSky: 0xb8d2ec, hemiIntensity: 0.48, groundDim: 0.7, envScale: 0.5, fogNear: 85, fogFar: 270, collarIntensity: 0,
   lawnTint: Object.freeze({ desat: 0, dark: 1, cool: Object.freeze([1.03, 1, 0.96]) }),
 });
-const HORIZON = Object.freeze({ kind: 'hills', inner: 50, outer: 110, height: 5, wavelength: 40, color: 0x9bb27a, salt: 61, nearColor: GRASS });
+const HORIZON = Object.freeze({ kind: 'hills', inner: 50, outer: 110, height: 9, wavelength: 34, color: 0x6f9258, salt: 61, nearColor: GRASS });
 
 export function build(/** @type {import('three').Scene} */ scene, { water = {} } = /** @type {{ water?: { quality?: string, reducedMotion?: boolean } }} */ ({})) {
   return withLocalUuids('scentmeadow-build', () => {

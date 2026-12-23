@@ -917,6 +917,15 @@ describe('Night Market: nature corners (beauty pass, the nature kit)', () => {
     expect(src).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
     expect(src).not.toMatch(/makeShrub|makeVine/); // HQ: the shared kit's shrub and vine are not for worlds yet
   });
+  it('cues: the roof goal leads by the foot of the iron stairs (play-test batch 5)', async () => {
+    const { nightmarketCue } = await import('../src/placestory/nightmarket/cue.js');
+    const base = { kumquat: { x: 0, z: 0 }, holding: null, bellOut: false };
+    const cues = [0, 1, 2, 3, 4].map((beat) => nightmarketCue({ ...base, beat })).filter(Boolean);
+    const roof = cues.find((c) => c && c.key === '2.roof');
+    expect(roof && roof.via).toEqual({ x: P.STAIRS.x, z: P.STAIRS.z });
+    expect(roof && roof.cueText).toMatch(/iron stairs/);
+    for (const c of cues) expect(c && c.cueText).toMatch(/^(Look|Walk|Find|Carry|Pick)/);
+  });
 });
 
 describe('Night Market: the three jobs (the light kit, docs/light-jobs.md)', async () => {

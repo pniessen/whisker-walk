@@ -8,8 +8,8 @@ vi.stubGlobal('document', {
 });
 afterEach(() => { vi.unstubAllGlobals(); });
 
-const NEW = ['tidepoolcove', 'mangroveboardwalk', 'starobservatory', 'redwoodfog', 'redrockdesert', 'himalayantrail', 'scottishhighlands', 'steppe', 'tumbleford'];
-const HOSTS = { tidepoolcove: 'chimneyvale', mangroveboardwalk: 'kettlequay', starobservatory: 'bamboo', redwoodfog: 'hollow', redrockdesert: 'cenote', himalayantrail: 'aurora', scottishhighlands: 'sunreed', steppe: 'sunreed', tumbleford: 'cenote' };
+const NEW = ['tidepoolcove', 'mangroveboardwalk', 'starobservatory', 'redwoodfog', 'redrockdesert', 'himalayantrail', 'scottishhighlands', 'steppe', 'scentmeadow', 'tumbleford'];
+const HOSTS = { tidepoolcove: 'chimneyvale', mangroveboardwalk: 'kettlequay', starobservatory: 'bamboo', redwoodfog: 'hollow', redrockdesert: 'cenote', himalayantrail: 'aurora', scottishhighlands: 'sunreed', steppe: 'sunreed', scentmeadow: 'sunreed', tumbleford: 'cenote' };
 const along = (/** @type {number[][]} */ road) => Array.from({ length: 37 }, (_v, k) => {
   const t = (k + 4) / 40, u = 1 - t, w = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t];
   return [w.reduce((a, wk, q) => a + wk * road[q][0], 0) / 10, w.reduce((a, wk, q) => a + wk * road[q][1], 0) / 10];
