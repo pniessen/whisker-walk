@@ -10,7 +10,7 @@
 import * as THREE from 'three';
 import { litMaterial } from '../render/materials.js';
 import { WIND_DIR } from '../render/winddir.js';
-import { makeReeds } from './natureplant.js';
+import { makeReeds } from './natureplantflora.js';
 import { tierName } from './natureplantbase.js';
 import { hash01 } from './hashmath.js';
 import * as K from './hollowkit.js';

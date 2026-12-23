@@ -4,7 +4,8 @@
 // (they were flat sheets laid on the lawn, which read as cut-outs once the grass has grain). The paths stay the calmest, palest strip; their edges are shaggy with lawn. Then a few half-sunk
 // limestone stones, pebbles and tufts, mostly along the path edges and wall feet. The paint is made at build (no tier is known yet, so HIGH); the life sets the tier (LOW: less grain and half
 // the dressing; LITE: the colours only, no dressing). Nothing moves, so reduced motion is the same picture. The plan (circles, beds, paths) is handed in by garden.js, which keeps its data.
-import { makePaintedGround, makeGroundDressing, dressingPlacements } from './natureground.js';
+import { makePaintedGround } from './naturegroundmat.js';
+import { makeGroundDressing, dressingPlacements } from './naturegrounddress.js';
 
 /** @typedef {import('./naturegroundpaint.js').Zone} Zone */
 /** @typedef {{ x: number, z: number, r: number }} Circle */

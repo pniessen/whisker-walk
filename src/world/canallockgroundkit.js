@@ -5,7 +5,7 @@
 // Part of the lazy stage (canallockstageb.js); nothing here runs at start-up. LOW has less grain, LITE the colours only. Nothing moves, so reduced motion is the same picture.
 import { Box3, PlaneGeometry } from 'three';
 import * as P from './canallockplan.js';
-import { makePaintedGround } from './natureground.js';
+import { makePaintedGround } from './naturegroundmat.js';
 
 /** @typedef {import('./naturegroundpaint.js').Zone} Zone */
 /** The distance from (x, z) to a rectangle (negative inside). */

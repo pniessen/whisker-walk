@@ -8,7 +8,8 @@
 // =============================================================================
 
 import * as P from './nightmarketplan.js';
-import { makeMeadow, makeFern, meadowPlacements } from './natureplant.js';
+import { makeMeadow, meadowPlacements } from './natureplantmeadow.js';
+import { makeFern } from './natureplantflora.js';
 import { hash01 } from './hashmath.js';
 
 export const UNDERGROWTH = Object.freeze({ seed: 53, ferns: 4, maxTris: 2500, keepOffPaths: 0.3, stallClear: 1.3, poiClear: 3.2 });

@@ -1,7 +1,10 @@
 // Scent Meadow: the living green, all from the shared nature kit (natureplant*.js; docs/nature-kit/plants.md). The long grass (one meadow of tufts that sway in the wind and part round the cat),
 // drifts of daisies, poppies and cornflowers (centred on the plan's seeded flower spots), the great oak (keep: 'all', so it is never bare), the hawthorn (a C of blossoming shrubs round the nest
 // hollow) and a lumpy hedge along the boundary with a shrub on it here and there. Seeded only; LOW draws about half, LITE the oak, a few tufts and the bare hedge. Lazy: stage b only.
-import { makeMeadow, makeFlowers, makeShrub, makeTreeCrown, tierName } from './natureplant.js';
+import { makeMeadow } from './natureplantmeadow.js';
+import { makeFlowers } from './natureplantflora.js';
+import { makeShrub, makeTreeCrown } from './natureplantwoody.js';
+import { tierName } from './natureplantbase.js';
 import * as P from './scentmeadowplan.js';
 import { trailGap, TRAMPLE_R } from './scentmeadowtrailplan.js';
 import { mulberry32 } from '../rng.js';

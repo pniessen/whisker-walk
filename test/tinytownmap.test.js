@@ -1,5 +1,5 @@
 // Tiny Town on the maps and its way in (the map step): its own East Sea slot, causeway road, icon, land, catalog row, region, Lake and Fen's east signpost and the table's own,
-// the 3-D map's stop, landmark and way (stick, pad and tap). All exist only while ?tinytown=1 is in the address (the tables spread them in at load),
+// the 3-D map's stop, landmark and way (stick, pad and tap). All exist unless ?tinytown=0 is in the address (the tables spread them in at load),
 // so each test imports fresh modules under its own address.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { alone } from './helpers/alone.js';
@@ -37,7 +37,7 @@ const ON = alone('?tinytown=1&lakefen=1');
 
 describe('Tiny Town on the maps: switch off (nothing changes)', () => {
   it('is in no table, road, sign, region, icon, land or map model, and the land grid and pan outline are the old ones', async () => {
-    const { gw, wm, CATALOG, regions, icons, model, lands, terrain } = await load(alone('?lakefen=1&nightmarket=1&windisle=1&paris=1')); // (the neighbours on, so only the table's absence is judged)
+    const { gw, wm, CATALOG, regions, icons, model, lands, terrain } = await load(alone('?tinytown=0&lakefen=1&nightmarket=1&windisle=1&paris=1')); // (the neighbours on, so only the table's absence is judged)
     expect(gw.GATEWAY_ENDS.tinytown).toBeUndefined();
     expect((gw.GATEWAY_ENDS.lakefen ?? []).map((e) => e.id).sort()).toEqual(['lakefen-farm', 'lakefen-nightmarket', 'lakefen-windisle']);
     expect(wm.LAYOUT.tinytown).toBeUndefined();
@@ -54,7 +54,7 @@ describe('Tiny Town on the maps: switch off (nothing changes)', () => {
   });
 
   it('with no address at all (a node test) it is off, and so is a bare ?tinytown', async () => {
-    const { wm, CATALOG } = await load('');
+    const { wm, CATALOG } = await load('?tinytown=0');
     expect(wm.LAYOUT.tinytown).toBeUndefined();
     expect(CATALOG.areas.tinytown).toBeUndefined();
   });
@@ -170,12 +170,12 @@ describe('Tiny Town on the maps: ?tinytown=1', () => {
 });
 
 describe('Tiny Town on the maps: the switch', () => {
-  it('is on only with ?tinytown=1 in the address, a forced value wins, off with no address bar', async () => {
+  it('is on in a browser address (no value, =1), off only with ?tinytown=0, a forced value wins, off with no address bar', async () => {
     const { tinytownOn, setTinytown } = await import('../src/tinytownflag.js');
     const at = (/** @type {string} */ q) => { vi.stubGlobal('location', { search: q }); return tinytownOn(); };
     try {
-      expect(at('')).toBe(false);
-      expect(at('?other=1')).toBe(false);
+      expect(at('')).toBe(true);
+      expect(at('?other=1')).toBe(true);
       expect(at('?tinytown=0')).toBe(false);
       expect(at('?tinytown=1')).toBe(true);
       setTinytown(false); expect(at('?tinytown=1')).toBe(false);
