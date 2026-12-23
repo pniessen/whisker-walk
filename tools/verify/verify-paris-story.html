@@ -167,8 +167,15 @@
       fixed = null; wait(3);
       cam([ride.x + 6.4, gy(ride.x, ride.z) + 3, ride.z + 6.4], [ride.x - 2.2, gy(ride.x, ride.z) + 1.1, ride.z - 1.2]);
     },
+    // Zinc close-ups (names start with z-; not in the default run, name them in order: z-asleep,z-greet,z-face,card-in,cards-home,loaf,pigeon-fed,z-walk,z-ride,z-beside)
+    'z-asleep': () => { fixed = null; catAt({ x: zinc.x - 3, z: zinc.z + 1.4 }, zinc, 0.5); cam([zinc.x - 1.6, gy(zinc.x, zinc.z) + 0.9, zinc.z + 1.9], [zinc.x, gy(zinc.x, zinc.z) + 0.35, zinc.z], false); },
+    'z-greet': () => { fixed = null; catAt({ x: zinc.x - 1.1, z: zinc.z + 1.0 }, zinc, 0.3); press(); wait(0.6); cam([zinc.x - 1.6, gy(zinc.x, zinc.z) + 0.9, zinc.z + 1.9], [zinc.x, gy(zinc.x, zinc.z) + 0.4, zinc.z], false); },
+    'z-face': () => { fixed = null; wait(3); const zp = scene.getObjectByName('paris-story:zinc').position; const d = { x: zinc.x - cat.position.x, z: zinc.z - cat.position.z }, l = Math.hypot(d.x, d.z); cam([cat.position.x - d.x / l * 0.3 - d.z / l * 0.4, cat.position.y + 0.45, cat.position.z - d.z / l * 0.3 + d.x / l * 0.4], [zp.x, zp.y + 0.45, zp.z], false); },
+    'z-walk': () => { fixed = null; for (const l of SR.LAMPS.slice(0, 2)) catAt({ x: l.x + 0.4, z: l.z }, { x: l.x, z: l.z - 5 }, 0.2); wait(2); const g = scene.getObjectByName('paris-story:zinc'); const zp = g.position, ry = g.rotation.y, fx = -Math.sin(ry), fz = -Math.cos(ry); cam([zp.x + fz * 3 + fx * 1.5, zp.y + 0.8, zp.z - fx * 3 + fz * 1.5], [zp.x, zp.y + 0.35, zp.z], false); },
+    'z-ride': () => { fixed = null; catAt({ x: ride.x + 1.9, z: ride.z + 0.9 }, ride, 0.5); press(); wait(2); const zp = scene.getObjectByName('paris-story:zinc').position; cam([zp.x - 0.4, zp.y + 1.1, zp.z + 3.2], [zp.x + 0.3, zp.y + 0.45, zp.z], false); },
+    'z-beside': () => { fixed = null; wait(1); const zp = scene.getObjectByName('paris-story:zinc').position, c = cat.position; cam([(zp.x + c.x) / 2 + 0.3, zp.y + 0.5, (zp.z + c.z) / 2 + 3.2], [(zp.x + c.x) / 2, zp.y + 0.4, (zp.z + c.z) / 2], false); },
   };
-  window.__spots = [...Object.keys(SHOTS), 'card'];
+  window.__spots = [...Object.keys(SHOTS).filter((n) => !n.startsWith('z-')), 'card'];
   window.__shot = (name) => {
     camera.aspect = innerWidth / innerHeight;
     camera.updateProjectionMatrix();
