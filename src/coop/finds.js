@@ -145,6 +145,9 @@ export function createFinds(/** @type {{ ctx: { progression: import('../types/co
     return { kind: r.kind, label: r.label };
   }
 
+  /** What fn pays is cat two's find, not cat one's (the tally). @template T @param {() => T} fn @returns {T} */
+  function credit(fn) { const was = busy; busy = true; try { return fn(); } finally { busy = was; } }
+
   /** B on cat two's pad: the meow's reactions (the voice itself is the caller's). */
   function meow(/** @type {import('../types/coop.js').CoopSession} */ s, /** @type {import('three').Object3D} */ body) {
     const far = hasSkill(ctx.progression.state, 'far-call');
@@ -220,5 +223,5 @@ export function createFinds(/** @type {{ ctx: { progression: import('../types/co
     s.carry.items.placeAt(id, x, z);
   }
 
-  return { tally, mouth, reach, interact, meow, frame, letGo, get held() { return mouth.held; }, get busy() { return busy; } };
+  return { tally, mouth, credit, reach, interact, meow, frame, letGo, get held() { return mouth.held; }, get busy() { return busy; } };
 }
