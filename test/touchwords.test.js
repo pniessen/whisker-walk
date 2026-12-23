@@ -23,6 +23,27 @@ describe('touchWords', () => {
     expect(touchWords('E — pet Mochi')).toBe('Pet Mochi');
     expect(touchWords('Nothing to say here')).toBe('Nothing to say here');
   });
+  it('mends the lines a young reader found wrong', () => {
+    const rows = [
+      ['←↑↓→/WASD move · Space jump · E do it · V meow · C photo · Esc pause', ''], // every button is on the screen: no key line
+      ['←↑↓→/WASD swim · hold Space to float up · E do it · V meow · C photo · Esc pause', ''],
+      ['Space to pounce', 'Tap the paw to pounce'],
+      ['Pop! E to swoop', 'Pop! Tap the yellow button to swoop'],
+      ['E do it/sniff', 'Tap the yellow button to do it/sniff'],
+      ['C photo', 'Tap 📷 to take a photo'],
+      ['M sound', 'Tap 🔊 to turn sound on or off'],
+      ['The arrow keys move', 'The circle moves you'],
+      ['Click a place or path, or use the arrows. + - zoom, [ ] tilt, Space-drag looks around.', 'Tap a place or path. Pinch to zoom.'],
+      ['E or Enter: first button    Esc: second button', ''],
+      ['Tab next', ''],
+      ['Hold Shift to creep', 'Push gently to creep'], // a gentle push of the circle creeps (player.js isStalkMag)
+      ['Press M for the map', 'Tap 🔊 for the map'], // (M is the sound key, so the speaker; the game has no such line)
+      ['Pick up an apple in the grass (E) and take it', 'Pick up an apple in the grass and take it'],
+      ['Press C. Point at an animal. Click.', 'Tap 📷. Point at an animal. Tap the screen.'],
+      ['Enter a save code first.', 'Enter a save code first.'],
+    ];
+    for (const [from, to] of rows) expect(touchWords(from)).toBe(to);
+  });
   it('leaves no key name in the touch form of any line in the game', () => {
     expect(lines.length).toBeGreaterThan(40);
     const changed = lines.map((s) => [s, touchWords(s)]);
