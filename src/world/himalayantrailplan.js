@@ -202,7 +202,7 @@ export function landings() {
     }
   }
   const turn = (/** @type {number} */ a, /** @type {number} */ b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
-  return [...at.values()].filter((e) => e.dirs.length > 1 && e.dirs.some((a) => e.dirs.some((b) => turn(a, b) < Math.PI - 0.17 && turn(a, b) > 0.17))).map((e) => freeze({ x: e.x, z: e.z, r: round2(e.w / 2 + 0.5), y: e.y }));
+  return [...at.values()].filter((e) => e.dirs.length > 1 && e.dirs.some((a) => e.dirs.some((b) => turn(a, b) < Math.PI - 0.17 && turn(a, b) > 0.17))).map((e) => freeze({ x: e.x, z: e.z, r: round2(e.w / 2 + 1.1), y: e.y })); // (play-test 2026-12-23: a wide worn landing at every turn, so the way on reads plainly)
 }
 export function himalayantrailGroundSpec() {
   const V = VILLAGE_FLAT;

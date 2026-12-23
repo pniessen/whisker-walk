@@ -6,7 +6,7 @@
 import { storyAnswers } from '../../answers/index.js';
 import { phrase } from '../../clanphrases.js';
 import './words.js';
-import { BEAT, NUDGE_S, NEARER_M, CALL_S, FOLLOW_MPS, GUST_S, FLASK_AT, TUFTY_WAIT, FAR_END, STOVE, WOOL_LINE, HANKS, PICK_REACH, HELLO_REACH, STOVE_REACH, LINE_REACH, WAY_LEN, alongWay, beatAfter } from './beats.js';
+import { BEAT, NUDGE_S, NEARER_M, CALL_S, FOLLOW_MPS, GUST_S, FLASK_AT, TUFTY_WAIT, FAR_END, STOVE, WOOL_LINE, HANKS, PICK_REACH, HELLO_REACH, STOVE_REACH, LINE_REACH, WAY_LEN, alongWay, alongTrail, beatAfter } from './beats.js';
 import { flask, stove as makeStove, hank, woolLine, hangSpot, LINE_HALF, bubble, callRing } from './props.js';
 import { himalayantrailCue, isAcross } from './cue.js';
 import { POSTCARD_LINES, POSTCARD_AFTER_S } from './postcard.js';
@@ -52,7 +52,7 @@ export function start(host) {
 
   // ---- the story's state (in memory only) -----------------------------------------------------------------------------------------------------------------------------------------------------
   let beat = /** @type {number} */ (BEAT.FLASK);
-  let idle = 0, clock = 0, callIn = 1, best = Infinity, postIn = -1, postLine = 0, gustT = -1, way = 0, across = false;
+  let idle = 0, clock = 0, callIn = 1, best = Infinity, postIn = -1, postLine = 0, gustT = -1, way = 0, across = false, /** @type {Pt | null} */ catAt = null;
   let taken = false, met = false, called = false, arrived = false, served = false, hungN = 0;
   let flaskOut = false;
   /** @type {{ h: typeof HANKS[number], mesh: import('three').Object3D }[]} */ let flying = [];
@@ -178,7 +178,7 @@ export function start(host) {
     return null;
   }
 
-  const cue = () => himalayantrailCue({ beat, tufty: tufty(), holding: host.holding(), flask: flaskSpot(), hanks: hankSpots(), hung: hungN, across });
+  const cue = () => himalayantrailCue({ beat, tufty: tufty(), holding: host.holding(), flask: flaskSpot(), hanks: hankSpots(), hung: hungN, across, at: catAt });
   let lastAct = /** @type {ReturnType<typeof act>} */ (null);
   let gone = false;
   /** The bubble: what it shows, and over where. */
@@ -198,7 +198,7 @@ export function start(host) {
       const d = Math.min(Math.max(dt, 0), 0.25);
       clock += d;
       idle += d;
-      across = isAcross(p);
+      across = isAcross(p); catAt = p;
       if (beat === BEAT.FLASK && host.holding() === 'flask') take(); // (the walk's own pick-up takes it too)
       if (called) way = Math.min(WAY_LEN, way + FOLLOW_MPS * d);
       arrived = called && way >= WAY_LEN;
@@ -206,7 +206,7 @@ export function start(host) {
       // walking toward the goal is getting on: only standing about (or wandering) lets the 90 seconds run
       const goal = cue()?.goal;
       if (goal) {
-        const to = dist(p, goal);
+        const to = Math.max(dist(p, goal), Math.abs(alongTrail(p) - alongTrail(goal))); // the way left along the trail: up a switchback leg she walks away from him and is still getting on (play-test 2026-12-23)
         if (to < best - NEARER_M) { if (best !== Infinity) idle = 0; best = to; }
       }
       if (idle >= NUDGE_S && beat !== BEAT.TOLD) nudge();
@@ -218,7 +218,9 @@ export function start(host) {
       const t = tufty();
       life()?.story?.calf({ x: t.x, z: t.z, yaw: arrived ? facing(t, STOVE) : t.yaw, walking: called && !arrived, head: !met ? -1 : arrived ? 1 : 0 });
       stoveApi.steam(served ? (reduced ? 0.6 : clock) : null);
-      ring.visible = beat === BEAT.CROSS;
+      const atStove = beat === BEAT.STOVE && !served; // the ring stands round the stove too: a newcomer walked past it to the back of the house (play-test 2026-12-23)
+      ring.visible = beat === BEAT.CROSS || atStove;
+      if (atStove) { ring.position.set(STOVE.x, gy(STOVE) + 0.08, STOVE.z); ring.scale.setScalar(1.5); }
       const pic = picture();
       bubbleApi.show(pic.p ? pic.name : null);
       if (pic.p) bub.position.set(pic.p.x, gy(pic.p) + pic.up + (reduced ? 0 : 0.06 * Math.sin(clock * 2.2)), pic.p.z);
@@ -235,7 +237,7 @@ export function start(host) {
     },
     // (for the tests)
     get beat() { return beat; },
-    get state() { return { beat, taken, met, called, arrived, served, hung: hungN, lying: [...out], tufty: tufty(), idle }; },
+    get state() { return { beat, told: beat === BEAT.TOLD, taken, met, called, arrived, served, hung: hungN, lying: [...out], tufty: tufty(), idle }; },
   };
   running.now = live;
   return live;

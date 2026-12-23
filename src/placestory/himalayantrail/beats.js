@@ -13,11 +13,26 @@ export const CALL_S = 15; // Tufty's low call, this often, while he waits
 export const FOLLOW_MPS = 1.6; // his walk over the bridge
 export const GUST_S = 1.6; // how long the wool is in the air
 
+/** @typedef {{ x: number, z: number }} Pt */
 const pt = (/** @type {number} */ x, /** @type {number} */ z) => Object.freeze({ x, z });
 export const FLASK_AT = pt(-32.2, 25.3); // on the first leg, a few steps from where she arrives
 export const TUFTY_WAIT = pt(-4, -6.8); // on the west rim, beside the bridge's start
-/** Way-points up the winding trail from the gateway to the bridge (play-test 2026-12-23: the newcomer walked off the trail's turns): east to the first bend, back west up the slope, then east again along the rim. */
-export const HELLO_VIA = Object.freeze([pt(-8, 10.5), pt(-26, 6), pt(-9, -3.5)]);
+/** The trail's turns in walking order, gateway to tea house (the plan's PATHS): the cue marks lead from turn to turn, never across the drops. */
+export const TRAIL = Object.freeze([pt(-34, 28), pt(-30, 22), pt(-30, 20), pt(-8, 16), pt(-8, 12), pt(-28, 8), pt(-28, 6), pt(-26, 2), pt(-10, 2), pt(-10, -2), pt(-8, -8), pt(0, -8), pt(14, -8), pt(20, -8), pt(20, -15.1)]);
+const SEG = TRAIL.slice(1).map((b, i) => Math.hypot(b.x - TRAIL[i].x, b.z - TRAIL[i].z)), AT = SEG.reduce((a, l) => [...a, a[a.length - 1] + l], [0]);
+/** How far along the trail the spot nearest to (x, z) is. */
+export function alongTrail(/** @type {Pt} */ p) {
+  let best = Infinity, s = 0;
+  SEG.forEach((len, i) => { const a = TRAIL[i], b = TRAIL[i + 1], t = Math.max(0, Math.min(1, ((p.x - a.x) * (b.x - a.x) + (p.z - a.z) * (b.z - a.z)) / (len * len))), d = Math.hypot(p.x - a.x - (b.x - a.x) * t, p.z - a.z - (b.z - a.z) * t); if (d < best - 1e-9) { best = d; s = AT[i] + t * len; } });
+  return s;
+}
+/** The trail's turns between `from` and `to`, in the order she meets them (play-test 2026-12-23: a pin straight at the goal pointed her over the drops, and back the wrong way). */
+export function trailVia(/** @type {Pt} */ from, /** @type {Pt} */ to) {
+  const a = alongTrail(from), b = alongTrail(to), out = TRAIL.filter((_, i) => (a < b ? AT[i] > a + 0.5 && AT[i] < b - 0.5 : AT[i] < a - 0.5 && AT[i] > b + 0.5));
+  return Object.freeze(a < b ? out : out.reverse());
+}
+/** Way-points up the winding trail from the flask to Tufty: every turn of it (the first draft's points stood off the trail's edge at the first bend). */
+export const HELLO_VIA = trailVia(FLASK_AT, TUFTY_WAIT);
 export const FAR_END = pt(BRIDGE.toX + 1.4, BRIDGE.z); // where she stands to call him
 /** His way: from the rim, over the deck, past the village trunk and up to the tea house. */
 export const TUFTY_WAY = Object.freeze([TUFTY_WAIT, pt(-1, BRIDGE.z), pt(BRIDGE.toX, BRIDGE.z), pt(18, BRIDGE.z), pt(19.6, -11), pt(21.4, -13.8)]);

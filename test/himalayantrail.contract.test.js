@@ -190,6 +190,29 @@ describe('Himalayan Trail: things to do (look 2)', () => {
   });
 });
 
+describe('Himalayan Trail: the way speaks (play-fix, 2026-12-23)', () => {
+  it('stands a cairn at the turns of the trail, on the landing, off the trail, each landing wider than the trail by at least 1 m', async () => {
+    const D = await import('../src/world/himalayantraildress.js');
+    const spots = D.cairnSpots();
+    expect(spots.length).toBeGreaterThanOrEqual(8);
+    for (const [x, z] of spots) { expect(P.landings().some((d) => Math.hypot(x - d.x, z - d.z) <= d.r)).toBe(true); expect(P.pathGap(x, z)).toBeGreaterThan(0.35); }
+    const strips = P.trailStrips();
+    for (const d of P.landings()) { const w = Math.max(...strips.filter((s) => (s.x0 === d.x && s.z0 === d.z) || (s.x1 === d.x && s.z1 === d.z)).map((s) => s.width)); expect(Number.isFinite(w)).toBe(true); expect(d.r).toBeGreaterThanOrEqual(w / 2 + 1); }
+  });
+  it('rings each turn with rim stones where its edge drops, never on the trail, never on the level village, and closes the hairpin bend', async () => {
+    const D = await import('../src/world/himalayantraildress.js');
+    const rim = D.rimStones();
+    expect(rim.length).toBeGreaterThanOrEqual(40);
+    for (const [x, z] of rim) { expect(P.pathGap(x, z)).toBeGreaterThan(0.05); expect(x).toBeLessThan(14); }
+    const bend = rim.filter(([x, z]) => Math.hypot(x + 8, z - 12) < 2.5); // the bend where the newcomer walked off south and east (play-test 2026-12-23)
+    expect(bend.some(([, z]) => z < 10.5)).toBe(true);
+    expect(bend.some(([x]) => x > -6.5)).toBe(true);
+    const solid = D.dressColliders();
+    expect(rim.every(([x, z]) => solid.some((c) => c.x === x && c.z === z))).toBe(true);
+    for (const [x, z] of [[-28.64, 18.44], [-24.25, 0.92], [-28.42, 3.93]]) expect(solid.some((c) => Math.hypot(c.x - x, c.z - z) < c.r + 0.35)).toBe(true); // the landing lips beside the trail a newcomer was caught on (play-test 2026-12-23)
+  });
+});
+
 describe('Himalayan Trail: the story (Tufty at the Bridge)', () => {
   let FB, lines, startStory, hook, saveMod, cardsMod, cueMod, THREE, readSource, phrase;
   const G = P.HIMALAYANTRAIL_GROUND;
@@ -277,6 +300,7 @@ describe('Himalayan Trail: the story (Tufty at the Bridge)', () => {
     expect(rig.play()).toEqual(want);
     for (const l of want) expect(l).toMatch(/^E — /);
     expect(rig.story.beat).toBe(FB.BEAT.TOLD);
+    expect(rig.story.state.told).toBe(true); // the play-test judge reads this: the wool comes after beat 5, so 'beat 5' is not the end
     expect(rig.items.size).toBe(0);
     expect(rig.writes).toEqual([]);
     expect(rig.story.prompt(rig.cat.position)).toBeNull();
@@ -313,6 +337,16 @@ describe('Himalayan Trail: the story (Tufty at the Bridge)', () => {
       expect(rig.calf.at(-1).x).toBeCloseTo(FB.TUFTY_WAY.at(-1).x, 5);
     }
   });
+  it('counts the way left along the trail: a slow climb up a switchback leg away from Tufty is getting on, not standing about', async () => {
+    await load();
+    const rig = rigUp();
+    rig.at(FB.FLASK_AT); rig.press();
+    const a = FB.TRAIL[4], b = FB.TRAIL[5], len = Math.hypot(b.x - a.x, b.z - a.z), secs = len / 0.2;
+    for (let s = 0; s <= secs; s += 0.25) { const t = s / secs; rig.cat.position.set(a.x + (b.x - a.x) * t, 0, a.z + (b.z - a.z) * t); rig.frame(0.25); }
+    expect(secs).toBeGreaterThan(FB.NUDGE_S);
+    expect(rig.story.beat).toBe(FB.BEAT.HELLO);
+    expect(rig.story.state.met).toBe(false);
+  });
   it('points at a flask she has put down, and cannot stall: standing about takes each step', async () => {
     await load();
     const rig = rigUp();
@@ -339,6 +373,7 @@ describe('Himalayan Trail: the story (Tufty at the Bridge)', () => {
     expect(cue({ beat: FB.BEAT.STOVE, holding: 'flask', flask: null }).goal).toEqual(FB.STOVE);
     expect(cue({ beat: FB.BEAT.WOOL, flask: null, hanks: [FB.HANKS[1]] }).goal).toEqual(FB.HANKS[1]);
     expect(cue({ beat: FB.BEAT.WOOL, holding: 'hank1' }).goal).toEqual(FB.WOOL_LINE);
+    expect(cue({ beat: FB.BEAT.WOOL, flask: null, hanks: FB.HANKS, at: FB.WOOL_LINE }).goal).toEqual(FB.HANKS[2]); // the nearest wool, not the far one over the bridge (play-test 2026-12-23)
     expect(cue({ beat: FB.BEAT.TOLD })).toBeNull();
   });
   it('keeps its words plain: the same in both word sets, no series word, nothing sacred and no flag', async () => {
