@@ -7,6 +7,7 @@ import * as P from './scottishhighlandsplan.js';
 import { makePaintedGround } from './naturegroundmat.js';
 import { makeGroundDressing, dressingPlacements } from './naturegrounddress.js';
 import { makeShoreline } from './naturewatershore.js';
+import { withFlora } from './scottishhighlandsflora.js';
 
 /** @typedef {import('./naturegroundpaint.js').Zone} Zone */
 /** @typedef {{ minX: number, maxX: number, minZ: number, maxZ: number }} Rect */
@@ -16,7 +17,7 @@ const rectGap = (/** @type {Rect} */ r, /** @type {number} */ x, /** @type {numb
 };
 /** How far (x, z) is from the nearest water's edge (negative: in it): the loch, its neck and the burn. */
 export const waterGap = P.waterGap;
-const TREES = P.birches().map((t) => ({ x: t.x, z: t.z, r: Math.round(40 * t.s) / 100 }));
+const TREES = [...P.birches(), ...P.pines(), ...P.rowans()].map((t) => ({ x: t.x, z: t.z, r: Math.round(40 * t.s) / 100 }));
 const H = P.BOTHY.hut;
 const slopeIn = (/** @type {number} */ x, /** @type {number} */ z) => Math.min(31 - Math.abs(x - 1), z + 40); // metres short of the heather's line: the two sides and the north ridge
 
@@ -40,6 +41,7 @@ export const SCOTTISHHIGHLANDS_GROUND_RECIPE = Object.freeze({
     { near: 'water', within: 3, ground: 'shingle', amount: 0.8, wobble: 1.2 }, // grey shingle at every edge of the water
     { near: (x, z) => rectGap(H, x, z) - 0.6, within: 2.4, ground: 'packedEarth', amount: 0.7, wobble: 1 }, // trodden earth round the bothy
     { near: 'noise', scale: 3, within: 0.78, ground: 'scree', amount: 0.4, modeAmount: 0.5 }, // grey rock showing through here and there
+    { near: (x, z) => slopeIn(x, z) - 1.2, from: 0, within: 1.8, colour: 0x3e3026, amount: 0.6, modeAmount: 0, wobble: 3 }, // dark peat edges where the moor's turf breaks at the foot of the slopes
   ]),
   key: 'scottishhighlands',
 });
@@ -81,5 +83,5 @@ export function withGround(/** @type {T} */ life, /** @type {{ scene: import('th
   let clock = 0;
   life.update = (/** @type {number} */ dt = 0, ...rest) => { clock += dt; shore.update(clock, /** @type {{ x: number, z: number } | undefined} */ (rest[1])); return step.call(life, dt, ...rest); };
   life.dispose = () => { dress.dispose(); shore.dispose(); paint?.dispose(); painted.delete(ctx.scene); done.call(life); };
-  return life;
+  return withFlora(life, ctx);
 }

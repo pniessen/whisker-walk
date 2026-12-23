@@ -48,10 +48,16 @@ function hillColour(/** @type {number} */ x, /** @type {number} */ y, /** @type 
   const t = y / top + wave * 0.16 + (hash01(Math.round(x * 2), Math.round(z * 2), Math.round(y * 2) + 17) - 0.5) * 0.08; // a ragged height
   const foot = THREE.MathUtils.smoothstep(t, 0.08, 0.32), crag = THREE.MathUtils.smoothstep(t, 0.62, 0.86);
   _h.setHex(0x7c8a52).lerp(_k.setHex(wave > 0 ? 0x7a6a4c : 0x6f6a48), foot); // green foot into brown moor
-  _h.lerp(_k.setHex(0x7a5f6e), plum * 0.55 * foot * (1 - crag)); // the heather in flower, in drifts
+  _h.lerp(_k.setHex(wave < -0.3 ? 0x8a5a3e : 0x7e5470), plum * 1.0 * foot * (1 - crag)); // the heather in flower, in drifts
   _h.lerp(_k.setHex(wave > 0.2 ? 0x938f86 : 0x7e7b74), crag); // grey crag and scree up top
+  const sc = CRAG.y - y, scree = sc > 0 && x > CRAG.x - 1 ? THREE.MathUtils.smoothstep(1.2 + sc * 0.55 - Math.abs(z - CRAG.z), 0, 1.4) : 0; // a pale fan of scree spilling down below the crag
+  if (scree > 0) _h.lerp(_k.setHex(hash01(Math.round(x * 3), Math.round(z * 3), Math.round(y * 3) + 29) > 0.5 ? 0xa29e94 : 0x8c887f), scree * 0.8);
+  const cloud = Math.sin(x * 0.043 + z * 0.031 + 0.7) * Math.cos(z * 0.052 - x * 0.021 + 0.4); // broad, slow cloud shadows lying over the slopes
+  _h.lerp(_k.setHex(0x4a4e46), THREE.MathUtils.smoothstep(cloud, 0.3, 0.62) * 0.34);
   return _h.getHex();
 }
+/** The crag on the west slope's glen-facing side (its rocks, and the scree fan below it in hillColour). */
+const CRAG = { x: -42.5, y: 6.4, z: -12 };
 
 /** The heather slopes: broad, rough hills well outside the walkable glen (the east and west sides, and a ridge behind the north), so the place sits in a bowl; then the far blue hills beyond. */
 function drawSlopes(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
@@ -62,32 +68,26 @@ function drawSlopes(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
     const g = rough(K.paint(K.place(new THREE.SphereGeometry(h.r, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), h.x, -0.05, h.z, { sy: h.sy, sz: 1.25, yaw: hash01(i, 2, 19) }), P.LOOK.heather, 0), 1.6, 20 + i);
     kit.put('slope', M.paint, tint(g, (x, y, z) => hillColour(x, y, z, h.r * h.sy)));
   });
+  { // a long ridge spine behind the north hills, its crest dark heather against the far blue
+    const g = rough(K.paint(K.place(new THREE.SphereGeometry(14, 14, 5, 0, Math.PI * 2, 0, Math.PI / 2), 6, -0.4, -70, { sx: 4.2, sy: 1.25, sz: 0.9 }), 0x6e6a58, 0), 2.2, 33);
+    kit.put('slope', M.paint, tint(g, (gx, y, gz) => { const c = _h.setHex(0x6a6656).lerp(_k.setHex(0x7a8296), THREE.MathUtils.smoothstep(y, 4, 16) * 0.55); return (hash01(Math.round(gx / 3), Math.round(gz / 3), 34) > 0.6 ? c.lerp(_k.setHex(0x55524a), 0.3) : c).getHex(); }), { noCast: true });
+  }
   for (let i = 0; i < 5; i++) { // the far hills: big, soft and blue with distance, past the glen's own slopes
     const x = -88 + i * 44 + hash01(i, 3, 21) * 10, z = -96 + hash01(i, 4, 22) * 10, r = 34 + hash01(i, 5, 23) * 10;
-    const g = rough(K.paint(K.place(new THREE.SphereGeometry(r, 10, 4, 0, Math.PI * 2, 0, Math.PI / 2), x, -0.5, z, { sy: 0.45 + hash01(i, 6, 24) * 0.2, sx: 1.4 }), 0x8c96a6, 0), 3, 40 + i);
-    kit.put('slope', M.paint, tint(g, (gx, y) => (y > r * 0.36 ? 0x9aa2b0 : (Math.round(gx) & 1) ? 0x86909e : 0x8a8f9c)), { noCast: true });
+    const g = rough(K.paint(K.place(new THREE.SphereGeometry(r, 10, 4, 0, Math.PI * 2, 0, Math.PI / 2), x, -0.5, z, { sy: 0.45 + hash01(i, 6, 24) * 0.2, sx: 1.4 }), 0x8a9ab4, 0), 3, 40 + i);
+    kit.put('slope', M.paint, tint(g, (gx, y) => (y > r * 0.36 ? 0x98a6bc : (Math.round(gx) & 1) ? 0x8494ae : 0x8898b0)), { noCast: true });
+  }
+  for (let i = 0; i < 4; i++) { // the farthest layer: low, pale and bluest, almost sky
+    const x = -120 + i * 80 + hash01(i, 7, 25) * 20, z = -150 - hash01(i, 8, 26) * 14, r = 54 + hash01(i, 9, 27) * 12;
+    const g = rough(K.paint(K.place(new THREE.SphereGeometry(r, 10, 3, 0, Math.PI * 2, 0, Math.PI / 2), x, -1, z, { sy: 0.36 + hash01(i, 10, 28) * 0.12, sx: 1.3 }), 0xaab6ca, 0), 3, 60 + i);
+    kit.put('slope', M.paint, tint(g, (gx, y) => (y > r * 0.24 ? 0xb6c0d2 : 0xa8b4c8)), { noCast: true });
+  }
+  for (let i = 0; i < 6; i++) { // the crag's rocks, half sunk in the west slope above its scree
+    const s = 1.3 + hash01(i, 1, 35) * 1.1, g = rough(K.paint(K.place(new THREE.DodecahedronGeometry(s, 0), CRAG.x - 1.5 + hash01(i, 2, 36) * 2.4, CRAG.y + (hash01(i, 3, 37) - 0.4) * 2.2, CRAG.z + (i - 2.5) * 1.3, { sy: 1.3, yaw: i * 1.3 }), 0x8a877e, hash01(i, 4, 38) * 2 - 1), 0.25, 39 + i);
+    kit.put('rock', M.paint, tint(g, (gx, y, gz) => (hash01(Math.round(gx * 2), Math.round(y * 2), Math.round(gz * 2) + 41) > 0.82 ? 0xb4b08a : y < CRAG.y - 0.6 ? 0x6e6b64 : 0x8e8b82)));
   }
 }
 
-/** Heather cushions on the two slopes and the loch's banks: low, flat clumps, dark woody brown below and plum-pink flowers on top, never on a trail, the water, the bothy or a collider. */
-function drawHeather(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
-  const B = P.SCOTTISHHIGHLANDS_BOUNDS, solid = P.scottishhighlandsColliders();
-  const FLOWERS = [0x7e5a72, 0x74546a, 0x86627a], STEMS = [0x4e4636, 0x5a4a3c];
-  let n = 0;
-  for (let i = 0; i < 400 && n < 40; i++) {
-    const x = B.minX + 1.5 + hash01(i, 1, 41) * (B.maxX - B.minX - 3), z = B.minZ + 4 + hash01(i, 2, 42) * (B.maxZ - B.minZ - 8);
-    if (Math.abs(x - 2) < 15 && hash01(i, 3, 43) < 0.8) continue; // thick on the slopes, a few on the floor
-    if (P.pathGap(x, z) < 1 || P.inWater(x, z) || P.zoneAt(x, z) === 'bothy' || solid.some((c) => Math.hypot(x - c.x, z - c.z) < c.r + 0.8)) continue;
-    if (P.waterGap(x, z) < 1) continue;
-    n += 1;
-    const r = 0.3 + hash01(i, 4, 44) * 0.25, fl = FLOWERS[i % 3], st = STEMS[i % 2];
-    for (let k = 0; k < 2; k++) { // two small cushions side by side: a clump, never one round stone
-      const dx = k ? (hash01(i, 7, 48) - 0.5) * 0.9 : 0, dz = k ? (hash01(i, 8, 49) - 0.5) * 0.9 : 0, rk = k ? r * 0.75 : r, y = 0.04;
-      const g = K.paint(K.place(K.blob(0, 0, 0, rk, 60 + i * 2 + k, { detail: 0, squash: 0.55 }), x + dx, y, z + dz, { sx: 1.25, sz: 1.1, yaw: hash01(i, 5, 45) * 3 }), fl, 0);
-      kit.put('heather', M.paint, tintFaces(g, (gx, gy, gz, f) => (gy < y + rk * 0.05 ? st : hash01(f, i * 2 + k, 47) > 0.5 ? 0x5f6a3e : hash01(f, i, 50) > 0.5 ? fl : 0x6a5a4a)), { noCast: true });
-    }
-  }
-}
 
 /** The five broad flat stones over the burn: each as wide as its deck, so a cat on a deck stands on a stone. */
 function drawStones(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
@@ -154,6 +154,17 @@ function drawGateWall(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   });
 }
 
+/** The old field wall across the west lawn: one rough stone run per post (lower beside its two fallen gaps), a coping stone on each, and two tall slabs for the squeeze stile where the trail runs through. */
+function drawFieldWall(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
+  const W = P.FIELD_WALL, posts = P.fieldWallPosts().filter((p) => p.x !== W.stileX), has = (/** @type {number} */ x) => posts.some((p) => Math.abs(p.x - x) < 0.01);
+  posts.forEach((p, i) => {
+    const end = !has(p.x - 1) || !has(p.x + 1), h = (end ? 0.46 : 0.7) + hash01(i, 1, 91) * 0.16;
+    kit.put('drystone', M.paint, K.paint(K.place(new THREE.BoxGeometry(1.08, h, 0.6), p.x, h / 2, p.z + (hash01(i, 2, 92) - 0.5) * 0.06, { yaw: (hash01(i, 3, 93) - 0.5) * 0.08 }), P.LOOK.wall, hash01(i, 4, 94) * 2 - 1));
+    if (!end || hash01(i, 5, 95) > 0.5) kit.put('drystone', M.paint, K.paint(K.place(new THREE.BoxGeometry(0.86, 0.16, 0.42), p.x + (hash01(i, 6, 96) - 0.5) * 0.12, h + 0.07, p.z, { yaw: (hash01(i, 7, 97) - 0.5) * 0.3 }), P.LOOK.stone, hash01(i, 8, 98) * 2 - 1)); // a coping stone
+  });
+  [W.toX + 0.2, W.stileX].forEach((x, i) => kit.put('drystone', M.paint, K.paint(K.place(new THREE.BoxGeometry(0.26, 1.15, 0.52), x, 0.57, W.z, { yaw: (i - 0.5) * 0.1 }), 0x8a867c, i * 0.6 - 0.3))); // the stile's two standing slabs
+}
+
 /** The far ridge: grey rocks in a line, and the three red deer standing behind them (flat dark shapes: they never come near). */
 function drawRidge(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   P.DEER_RIDGE.rocks.forEach((r, i) => kit.put('rock', M.paint, K.paint(K.place(new THREE.DodecahedronGeometry(r.r, 0), r.x, r.r * 0.45, r.z, { sy: 0.8, yaw: i }), P.LOOK.stone, hash01(i, 1, 51) * 2 - 1)));
@@ -166,8 +177,8 @@ function drawRidge(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
 /** The few birches (white trunks with dark marks, light airy crowns of small leafy clumps) and the scattered boulders, mossy on their tops. */
 function drawScatter(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   P.birches().forEach((t, i) => {
-    const trunk = K.paint(K.place(new THREE.CylinderGeometry(0.1 * t.s, 0.17 * t.s, 3.4 * t.s, 6, 6), t.x, 1.7 * t.s, t.z, { yaw: t.yaw }), P.LOOK.birch, 0);
-    kit.put('birch', M.paint, tint(trunk, (x, y, z) => (y < 0.25 * t.s ? 0x4a4438 : hash01(Math.round(y * 12), Math.round((Math.atan2(z - t.z, x - t.x) + 4) * 2), 125 + i) > 0.72 ? 0x3c3a36 : P.LOOK.birch)));
+    const trunk = K.paint(K.place(new THREE.CylinderGeometry(0.1 * t.s, 0.17 * t.s, 3.4 * t.s, 6, 10), t.x, 1.7 * t.s, t.z, { yaw: t.yaw }), P.LOOK.birch, 0);
+    kit.put('birch', M.paint, tint(trunk, (x, y, z) => (y < 0.25 * t.s ? 0x4a4438 : hash01(Math.round(y * 12), Math.round((Math.atan2(z - t.z, x - t.x) + 4) * 2), 125 + i) > 0.66 ? 0x2e2c2a : hash01(Math.round(y * 7), i, 126) > 0.8 ? 0xb8b2a6 : P.LOOK.birch))); // white bark with black lenticel marks and grey bands
     const light = new THREE.Color(t.colour).offsetHSL(0.01, 0.05, 0.08).getHex();
     for (let k = 0; k < 6; k++) { // six small leafy clumps, loose and open (a birch is airy, never a ball)
       const a = t.yaw + k * 1.05, d = k ? 0.5 + hash01(i, k, 122) * 0.45 : 0, y = (2.6 + hash01(i, k, 123) * 1.3) * t.s;
@@ -186,7 +197,7 @@ function drawScatter(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   });
   P.boulders().forEach((t, i) => {
     const g = K.paint(K.place(new THREE.DodecahedronGeometry(0.55 * t.s, 0), t.x, 0.25 * t.s, t.z, { sy: 0.7, yaw: t.yaw }), P.LOOK.stone, hash01(i, 1, 131) * 2 - 1);
-    kit.put('boulder', M.paint, tint(g, (x, y, z) => (y > 0.48 * t.s ? 0x7a8a5a : hash01(Math.round(x * 9), Math.round(z * 9), 132) > 0.5 ? 0x8c887e : 0x9e9a90)));
+    kit.put('boulder', M.paint, tint(g, (x, y, z) => { const l = hash01(Math.round(x * 7), Math.round(y * 7) + Math.round(z * 7) * 31, 133); return l > 0.9 ? 0xc0a84a : l > 0.68 ? 0xb8b48a : y > 0.48 * t.s ? 0x7a8a5a : hash01(Math.round(x * 9), Math.round(z * 9), 132) > 0.5 ? 0x8c887e : 0x9e9a90; })); // lichen spots, pale and a rare yellow, over moss and grey
   });
 }
 
@@ -197,7 +208,7 @@ ST.b = Object.freeze({
     const M = K.hollowMaterials();
     const kit = K.createKit('scottishhighlandsb');
     drawSlopes(kit, M);
-    drawHeather(kit, M);
+    drawFieldWall(kit, M);
     drawStones(kit, M);
     drawBridge(scene, kit, M);
     drawBothy(kit, M);
