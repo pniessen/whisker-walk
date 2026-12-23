@@ -1,13 +1,13 @@
 // THE STORKS COME HOME (Tulip Polder's story, design section 5; a lazy chunk on the place story host, docs/story-host.md; on for everyone; ?polder=0 turns it off). Nobody speaks beyond the design's own two lines:
 // Wiek, the mill's cat, points (her bubble: a rope, a windvane, a nest of twigs, a stork), the winch creaks, the pinwheel spins. The four stages in order, any pace, always ending well:
-//   1 Pull the brake rope by the mill door      2 Turn the winch wheel: the windvane swings, the pinwheel spins      3 Carry a wheel of twigs from the north landing to the stork pole      4 Sit on the dyke bench beside Wiek: the storks come home
+//   1 Pull the brake rope by the mill door      2 Turn the winch wheel: the windvane swings, the pinwheel spins      3 Carry a wheel of twigs from under the windvane to the stork pole      4 Sit on the bench by the pole beside Wiek: the storks come home
 // WALK-SCOPED: nothing is saved (no record, no step, no keepsake; the reserved place id is never written), so the story plays again on every walk; no danger, no chase, no loss, and a missed day costs nothing.
-// It cannot stall: 90 seconds without a step forward and the story takes the next step itself. The cast is the life's (src/world/polderlife.js: its `story` hooks keep the storks away until stage 4 and put Wiek on the dyke);
+// It cannot stall: 90 seconds without a step forward and the story takes the next step itself. The cast is the life's (src/world/polderlife.js: its `story` hooks keep the storks away until stage 4 and put Wiek on the bench);
 // the story only asks. No random number, no clock (the caller's dt).
 import { storyAnswers } from '../../answers/index.js';
 import { phrase } from '../../clanphrases.js';
 import './words.js';
-import { BEAT, NUDGE_S, TURN_S, LANDED_S, WIND_YAW, ROPE, ROPE_REACH, WHEEL, WHEEL_REACH, VANE, TWIGS, NEST_FOOT, NEST_REACH, BENCH, BENCH_REACH, WIEK_SEAT, beatAfter } from './beats.js';
+import { BEAT, NUDGE_S, TURN_S, LANDED_S, WIND_YAW, ROPE, ROPE_REACH, WHEEL, WHEEL_REACH, VANE, TWIGS, TWIGS_REACH, NEST_FOOT, NEST_REACH, BENCH, BENCH_REACH, WIEK_SEAT, beatAfter } from './beats.js';
 import { brakeRope, winchWheel, windvane, twigWheel, bench, bubble } from './props.js';
 import { polderCue } from './cue.js';
 import { STORK_POLE } from '../../world/polderplan.js';
@@ -48,7 +48,7 @@ export function start(host) {
   nest.position.set(STORK_POLE.x, STORK_POLE.h, STORK_POLE.z - 0.65); // (under the spot where the storks stand, STORK_NEST)
   nest.visible = false;
   const seat = host.add(bench());
-  seat.position.set(BENCH.x + 0.5, gy(BENCH), BENCH.z);
+  seat.position.set(BENCH.x, gy(BENCH), BENCH.z); seat.rotation.y = Math.atan2(NEST_FOOT.z - BENCH.z, BENCH.x - NEST_FOOT.x); // (facing the nest)
   const bub = bubble();
   host.add(bub.group);
 
@@ -88,8 +88,8 @@ export function start(host) {
   function enter(/** @type {number} */ next) {
     beat = next;
     idle = 0;
-    if (next === BEAT.NEST) { if (host.addItem({ id: 'twigs', kind: 'ribbon', label: phrase('polder.item.twigs'), mesh: twigWheel(), x: TWIGS.x, z: TWIGS.z })) twigsOut = true; }
-    else if (next === BEAT.STORKS) life()?.story?.wiek({ x: WIEK_SEAT.x, y: gy(WIEK_SEAT), z: WIEK_SEAT.z }); // (she has gone ahead, up the dyke)
+    if (next === BEAT.NEST) { if (host.addItem({ id: 'twigs', kind: 'ribbon', label: phrase('polder.item.twigs'), mesh: twigWheel(), x: TWIGS.x, z: TWIGS.z, reach: TWIGS_REACH })) twigsOut = true; }
+    else if (next === BEAT.STORKS) life()?.story?.wiek({ x: WIEK_SEAT.x, y: gy(WIEK_SEAT), z: WIEK_SEAT.z }); // (she has gone ahead, to the bench by the pole)
     else if (next === BEAT.TOLD) { life()?.story?.storks('home'); walk.audio?.findChime?.(); host.say(phrase('polder.story.home')); }
   }
   /** Ninety seconds with nothing done: the story takes the next step itself, so no walk can stall. */
@@ -135,7 +135,7 @@ export function start(host) {
         if (k >= 1) { winded = true; progress(); say('success', at(VANE, 3), { line: phrase('polder.story.spin') }); }
       }
       if (winded && !reduced) vane.spin(clock * 3);
-      if (beat === BEAT.NEST && !twigsSaid && host.holding() === 'twigs') { twigsSaid = true; host.say(phrase('polder.story.twigs')); }
+      if (beat === BEAT.NEST && !twigsSaid && host.holding() === 'twigs') { twigsSaid = true; idle = 0; host.say(phrase('polder.story.twigs')); }
       if (sat && !landed && (reduced || (life()?.story?.flown() ?? LANDED_S) >= LANDED_S)) landed = true;
       if (idle >= NUDGE_S && beat !== BEAT.TOLD) nudge();
       const next = beatAfter(beat, { rope: roped, wind: winded, nest: nested, landed });

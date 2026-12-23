@@ -19,6 +19,14 @@ const WORLDS = {
   tumbleford: { stages: ['tumblefordstages', 'loadTumblefordStages'], plan: 'tumblefordplan', water: 'inWater', ceiling: 4700, was: 8 },
   templegarden: { stages: ['templegardenstages', 'loadTemplegardenStages'], plan: 'templegardenplan', water: 'inWater', ceiling: 4130, was: 8 },
   himalayantrail: { stages: ['himalayantrailstages', 'loadHimalayantrailStages'], plan: 'himalayantrailplan', water: 'inWater', ceiling: 2650, was: 8 },
+  redrockdesert: { stages: ['redrockdesertstages', 'loadRedrockdesertStages'], plan: 'redrockdesertplan', water: 'inWater', ceiling: 5500, was: 9, drop: ['jar', 'pot'] },
+  scentmeadow: { stages: ['scentmeadowstages', 'loadScentmeadowStages'], plan: 'scentmeadowplan', water: null, ceiling: 5500, was: 10, drop: ['logs', 'snag'] },
+  scottishhighlands: { stages: ['scottishhighlandsstages', 'loadScottishhighlandsStages'], plan: 'scottishhighlandsplan', water: 'inWater', ceiling: 5500, was: 11, drop: ['logs', 'snag', 'mushrooms', 'cones', 'fern', 'stick'] },
+  steppe: { stages: ['steppestages', 'loadSteppeStages'], plan: 'steppeplan', water: 'inWater', ceiling: 7000, was: 24, drop: ['logs', 'snag', 'mushrooms', 'cones', 'fern', 'stick'] },
+  arches: { stages: ['archesstages', 'loadArchesStages'], plan: 'archesplan', water: 'inWater', ceiling: 6000, was: 12 },
+  kettle: { stages: ['kettlestages', 'loadKettleStages'], plan: 'kettleplan', water: 'inWater', ceiling: 3410, was: 13 },
+  kettlequay: { stages: ['kettlequaystages', 'loadKettlequayStages'], plan: 'istanbulcatsplan', water: 'inWater', ceiling: 6000, was: 13 },
+  lavender: { stages: ['lavenderstages', 'loadLavenderStages'], plan: 'lavendervalleyplan', water: 'inWater', ceiling: 6000, was: 12 },
 };
 const id = process.argv[2], dry = process.argv.includes('--dry');
 const w = WORLDS[id];
@@ -150,12 +158,13 @@ try {
   };
 
   const spots = anchors.flatMap((a) => anchorSpots(a).map((s) => ({ ...s, anchor: a })));
-  const oldNear = (s) => Math.min(...old.map((o) => Math.hypot(s.x - o.x, s.z - o.z)));
+  const oldNear = (s) => old.length ? Math.min(...old.map((o) => Math.hypot(s.x - o.x, s.z - o.z))) : (Math.abs(Math.sin(s.x * 12.9898 + s.z * 78.233) * 43758.5453) % 1); // (no old clusters: a seeded shuffle, so the anchors are not taken in a row)
   spots.sort((a, b) => oldNear(a) - oldNear(b));
   for (const s of spots) {
     if (accepted.length >= N) break;
     const family = famName(s.x, s.z);
-    const pal = familyOf(PLAN, family).palette;
+    const fpal = familyOf(PLAN, family).palette, dropped = w.drop ?? [];
+    const pal = Object.fromEntries(Object.entries(fpal).map(([k, v]) => [k, v.filter((x) => !dropped.includes(x))])); // (a world's own drop list leaves the palette, so a cluster still has three)
     const cl = { x: r2(s.x), z: r2(s.z), yaw: r2(s.yaw), ...(family ? { family } : {}), pieces: composeCluster(pal, r2(s.x), r2(s.z)) };
     if (ok(cl, s.anchor)) { cl.anchor = s.anchor; accepted.push(cl); }
   }

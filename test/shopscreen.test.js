@@ -99,6 +99,7 @@ describe('renderShopHtml', () => {
     expect(owned).toContain(`data-dr-acc="${id}" data-dr-act="wear"`);
     const worn = { points: 0, unlocked: { accessories: [id] }, equipped: { [slot]: id } };
     expect(render(worn, shop({ col: 'castle' }))).toContain(`data-dr-acc="${id}" data-dr-act="off"`);
+    setTintsForced(false); // ?tints=0
     expect(render(worn, shop({ col: 'castle' }))).not.toContain('data-dr-shop-paint');
     setTintsForced(true);
     const paintable = render(worn, shop({ col: 'castle', paint: id }));
@@ -131,6 +132,7 @@ describe('shopClick and shopFocus', () => {
     const [id] = idsOf('peak');
     expect(run({ drShopPaint: id }).out).toEqual([{ type: 'shop-paint', id }]);
     expect(run({ drShopPaint: id }, shop({ paint: id })).out).toEqual([{ type: 'shop-paint', id: null }]);
+    setTintsForced(false); // ?tints=0
     expect(run({ drTint: '3' }, shop({ paint: id })).hit).toBe(true);
     expect(tintOf(id)).toEqual([0, 0]);
     setTintsForced(true);
@@ -221,6 +223,17 @@ describe('the Shop seam in Dress up (src/ui/dressingroomshop.js)', () => {
     expect(t.ui().wardrobe).toBe(true);
     expect(t.focus.at(-1)).toBe('[data-dr-shop]');
     expect(t.s.click({ drShopSort: '' }, true, true)).toBe(false); // the Shop is shut
+  });
+  it('a pad on Colour lands on the chosen swatch; Done lands back on Colour (the Shop as it was before the press)', async () => {
+    const t = await seam();
+    t.s.click({ drShop: '' }, true, true);
+    t.s.click({ drShopPaint: 'peaksnood' }, true, true);
+    expect(t.focus.at(-1)).toBe('[data-dr-tint][aria-pressed="true"]');
+    t.s.click({ drPaintDone: '' }, true, true);
+    expect(t.ui().shop.paint).toBe(null);
+    expect(t.focus.at(-1)).toBe('[data-dr-shop-paint="peaksnood"]');
+    t.s.click({ drShopPaint: 'peaksnood' }, true, true); t.s.click({ drShopPaint: 'peaksnood' }, true, true); // Colour again shuts it
+    expect(t.focus.at(-1)).toBe('[data-dr-shop-paint="peaksnood"]');
   });
   it('a buy in the Shop says "It\'s on!" and turns her cat once, after the next render only', async () => {
     const t = await seam();
