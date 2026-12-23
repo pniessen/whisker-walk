@@ -27,7 +27,7 @@ ST.b = Object.freeze({
     K.drawBed(kit, M);
     K.drawBridge(kit, M);
     K.drawPaths(kit, M, ground);
-    K.drawRows(kit, M, ground, P.lavenderColliders());
+    K.drawRows(kit, M, ground, P.lavenderColliders(), crownTier(water?.quality));
     S.drawFarmhouse(kit, M, ground);
     S.drawBarn(kit, M, ground);
     S.drawHive(kit, M, ground);

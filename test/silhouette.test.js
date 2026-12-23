@@ -166,7 +166,8 @@ describe('builder — roundedBox (Wave 4.1)', () => {
     // (one per bloom colour and one for stems and leaves; they were twelve), 12 patches, 84 fewer; its kerbs, fringe, beds, tracks,
     // mailbox and lamp parts are folded into meshes the area already had, so nothing else moved.
     // Park 183 -> 184: the Sure Claws drey on the keyed seat (one merged mesh, src/world/trialsteps.js)
-    const expected = { neighborhood: 323, park: 184, docks: 522, seaside: 71, den: 300 }; // park 181 -> 184 (+1: the Sure Claws drey, trials-rewards); was 181 -> 183 (the squirrels' drey: two meshes) and seaside 70 -> 71 (the seal's rock, buoy and stepping stones, one mesh): skill trials slice 2; den 288 -> 300: the hidden cat flap (main)
+    // Park 184 -> 156 (park big plants): the 17 old trees lose their trunk and ball (-34 meshes) and the kit adds 3 crown groups of 2 meshes (+6)
+    const expected = { neighborhood: 323, park: 156, docks: 522, seaside: 71, den: 300 }; // park 181 -> 184 (+1: the Sure Claws drey, trials-rewards); was 181 -> 183 (the squirrels' drey: two meshes) and seaside 70 -> 71 (the seal's rock, buoy and stepping stones, one mesh): skill trials slice 2; den 288 -> 300: the hidden cat flap (main)
     const builds = {
       neighborhood: buildNeighborhood, park: buildPark, docks: buildDocks,
       seaside: buildSeaside, den: buildDen,
@@ -367,7 +368,7 @@ describe('world files — horizon band wiring (Wave 4.3)', () => {
     // it. Measured per area before the band was wired in. Seaside 26 -> 27:
     // polish-places Task 4's boardwalk end (step board and posts) stands on
     // the sand and takes a soft decal like any other low prop.
-    const expected = { neighborhood: 65, park: 46, docks: 67, seaside: 27, den: 24 }; // den 20 -> 24: the hidden cat flap's low pieces each take a soft decal (neighborhood 61 -> 65 and park 42 -> 46: the trial steps take soft decals)
+    const expected = { neighborhood: 65, park: 29, docks: 67, seaside: 27, den: 24 }; // den 20 -> 24: the hidden cat flap's low pieces each take a soft decal (neighborhood 61 -> 65 and park 42 -> 46: the trial steps take soft decals; park 46 -> 29: the 17 old trees are replaced by kit crowns, whose trunks draw their own foot)
     const builds = {
       neighborhood: buildNeighborhood, park: buildPark, docks: buildDocks,
       seaside: buildSeaside, den: buildDen,

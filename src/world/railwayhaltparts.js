@@ -86,7 +86,7 @@ export function drawSignalBox(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
   box(kit, M, 'wood', L.timber, B.x, top, B.z, B.w + 0.2, 2.2, B.d + 0.2); // the cabin
   box(kit, M, 'glass', GLASS, B.x, top + 0.8, zs + 0.13, B.w - 0.6, 1.0, 0.06); // the window that looks down the line
   box(kit, M, 'dark', DARK, B.x + 2.3, top, zs + 0.13, 0.8, 1.7, 0.06); // the door
-  gable(kit, M, 'roof', 0x6b5a50, B.x, top + 2.2, B.z, B.w + 0.9, B.d + 0.9, 0.9);
+  gable(kit, M, 'roof', 0x6b5a50, B.x, top + 2.2, B.z, B.w + 0.5, B.d + 0.2, 0.9);
   box(kit, M, 'wood', WOOD, (V.minX + V.maxX) / 2, top - 0.12, V.z + 0.3, V.maxX - V.minX, 0.12, V.w + 0.6 - 0.9, { noCast: true }); // the veranda's boards, over the brick
   const rz = V.z + V.w / 2 + 0.05;
   box(kit, M, 'wood', WOOD, B.x, top + 0.9, rz, V.maxX - V.minX, 0.06, 0.06); // the veranda rail, on the south edge

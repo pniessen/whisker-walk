@@ -341,7 +341,7 @@ const paintMod = await import('../src/world/tumblefordpaint.js');
 describe('Tumbleford: the look', () => {
   const tris = (/** @type {THREE.Object3D} */ o) => { let n = 0; o.traverse((m) => { const g = /** @type {THREE.Mesh} */ (m).geometry; if (!g) return; const k = (g.index ? g.index.count : g.attributes.position.count) / 3; n += k * (/** @type {THREE.InstancedMesh} */ (m).isInstancedMesh ? /** @type {THREE.InstancedMesh} */ (m).count : 1); }); return n; };
 
-  it('paints the ground through natureground.js, with only the boards ribbon left over it', () => {
+  it('paints the ground through the nature kit\'s painted ground, with only the boards ribbon left over it', () => {
     const paint = readSource('src/world/tumblefordpaint.js'), ground = readSource('src/world/tumblefordground.js');
     expect(paint).toMatch(/from '\.\/naturegroundmat\.js'/); // (the kit's own module, not its barrel: test/nature-barrels.test.js)
     expect(paint).toMatch(/from '\.\/naturegrounddress\.js'/);
