@@ -141,7 +141,7 @@ export function createErrandLive(/** @type {{ scene: import('three').Scene, redu
   const { scene, reducedMotion = false, progression = null, log = null, audio = null } = ctx;
   const lift = typeof ctx.lift === 'function' ? ctx.lift : () => 0;
   const marloAt = () => ctx.marlo?.marlo ?? null;
-  const eligible = M.normalize(progression?.state?.reef).step >= M.STEP.done; // the story was told before this walk began
+  const eligible = M.normalize(/** @type {{ step?: number } | undefined} */ (progression?.state?.reef)).step >= M.STEP.done; // the story was told before this walk began
   const plan = E.planReefErrand(ctx.roomSeed, ctx.visits ?? 0);
   const kind = plan.kind;
   const gate = jobGate(`reef-${kind}`); // one job at a time (jobgate.js)
