@@ -29,7 +29,7 @@ function drawSlabs(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
       const h = hash01(si, i, 402), across = steep ? 0.12 * (h - 0.5) : (i % 2 ? 0.32 : -0.28) + 0.2 * (h - 0.5);
       const x = s.x0 + ux * t - uz * across, z = s.z0 + uz * t + ux * across, y = s.y0 + slope * t;
       const geo = steep ? new THREE.BoxGeometry(0.46, 0.08, s.width * 0.7 + 0.2 * h) : new THREE.BoxGeometry(0.7 + 0.3 * h, 0.06, 0.5 + 0.22 * hash01(si, i, 403));
-      kit.put('rock', M.paint, K.paint(K.place(geo, x, y + (steep ? 0.0 : -0.005), z, { yaw: yaw + 0.12 * (h - 0.5), roll: steep ? 0 : Math.atan(slope) }), SLAB[i % 3], h - 0.5));
+      kit.put('rock', M.paint, K.paint(K.place(geo, x, y + (steep ? 0.0 : -0.02), z, { yaw: yaw + 0.12 * (h - 0.5), roll: steep ? 0 : Math.atan(slope) }), SLAB[i % 3], h - 0.5));
     }
   });
 }

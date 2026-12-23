@@ -56,6 +56,11 @@ function runRows() {
   });
 }
 
+/** The cleft's foot as { x, z, r } circles: the two leaning rocks and the dark notch between them stand on the gorge floor, so nothing (not even the 2D flood) may stand inside them. */
+export function brookColliders() {
+  return [{ x: FALL.x - 1.15, z: FALL.z + 0.05, r: 0.8 }, { x: FALL.x, z: FALL.z - 0.1, r: 0.55 }, { x: FALL.x + 1.15, z: FALL.z + 0.05, r: 0.8 }];
+}
+
 /** The cleft and the fall's still picture (so it reads on the lightest tier, which draws no moving fall): a dark notch, two leaning rocks, a pale streaked fall. */
 function drawCleft(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   const F = FALL, mid = F.y + F.height / 2;
