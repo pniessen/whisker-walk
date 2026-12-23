@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Tris, dressMesh, bothSidesLit, smoothstep } from './dressing.js';
-import { makeFern } from './natureplant.js';
+import { makeFern } from './natureplantflora.js';
 import { tierName } from './natureplantbase.js';
 import {
   COL, mix, shade, vnoise, surface, mossAt, paintMoss, logBody, bracket, toadstool, lump,
