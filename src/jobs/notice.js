@@ -13,7 +13,7 @@ import { HUSH } from './shared.js';
 import { phrase } from './tools.js';
 
 /** @typedef {{ x: number, z: number }} Pt */
-/** @typedef {{ id: string, icon?: string, noticeR?: number, noticeAt?: Pt, noticeY?: number, noticeStill?: number, noCritter?: boolean, also?: { type: string, at?: Pt }, trouble?: { type: string, at?: Pt }, signal?: Record<string, unknown>, signalWhen?: string, steps?: readonly { where?: Pt, handoff?: { at?: Pt, sound?: string }, beacon?: { sound?: string } }[] }} RecipeLike */
+/** @typedef {{ id: string, icon?: string, noticeR?: number, noticeAt?: Pt, noticeY?: number, noticeStill?: number, waitStory?: boolean, noCritter?: boolean, also?: { type: string, at?: Pt }, trouble?: { type: string, at?: Pt }, signal?: Record<string, unknown>, signalWhen?: string, steps?: readonly { where?: Pt, handoff?: { at?: Pt, sound?: string }, beacon?: { sound?: string } }[] }} RecipeLike */
 /** @typedef {{ active: boolean, done: boolean, over: boolean, rung?: number, recipe: RecipeLike, run?: unknown, premiseText?: string | null, update: (dt: number, t: number, cat: Pt, camera: unknown, session?: unknown) => void, afterCamera: (dt: number) => void, ask: (clueOnly?: boolean) => void, lift?: (cat: Pt) => object | null, hush?: (cat: Pt) => boolean, near?: (cat: Pt) => boolean, credit?: (ev: object) => void, snapshot: () => object | null, dispose: () => void, keep?: () => { update(dt: number, cat: Pt): void, dispose(): void } | null }} LiveJob */
 /** @typedef {{ id?: string, anchor?: Pt, update: (dt: number, cat: Pt) => string, dispose: () => void }} Cue */
 /** @typedef {{ job?: { active?: boolean, busyOwn?: boolean, claim?: (id: string) => boolean, release?: (id: string) => void } | null, areaData?: { jobFlags?: Record<string, unknown> } | null }} GateSession */
@@ -217,7 +217,7 @@ export function createJobSet(/** @type {SetCtx} */ ctx, /** @type {readonly Reci
     lift(/** @type {Pt} */ cat) {
       if (cur) return cur.lift?.(cat) ?? null;
       const t = troubles.find((x) => dist2d(cat, x.cue.anchor ?? troubleAnchor(x.recipe) ?? cat) <= START_R || (x.recipe.noticeAt && dist2d(cat, x.recipe.noticeAt) <= START_R)); // (or where she must stand to notice it)
-      return t && !jobBusy(session) ? { line: 'E — help here', ans: 'help', then: () => { begin(t.recipe); } } : null;
+      return t && !jobBusy(session) && !(t.recipe.waitStory && storyHolds(session)) ? { line: 'E — help here', ans: 'help', then: () => { begin(t.recipe); } } : null;
     },
     // a running job answers for itself; else any trouble waiting close by
     hush(/** @type {Pt} */ cat) { return cur ? !!cur.hush?.(cat) : troubles.some((t) => dist2d(cat, troubleAnchor(t.recipe) ?? cat) <= HUSH); },

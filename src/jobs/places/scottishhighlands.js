@@ -44,7 +44,7 @@ const block = (/** @type {XZ} */ p, /** @type {number} */ i) => {
   ];
 };
 const PEAT = Object.freeze({
-  id: 'scottishhighlands-peat', place: 'scottishhighlands', noticeStill: 0.6, icon: 'branch', premise: 'scottishhighlands.job.peat.premise', finish: 'scottishhighlands.job.peat.finish', ending: 'scottishhighlands-peat',
+  id: 'scottishhighlands-peat', place: 'scottishhighlands', noticeStill: 0.6, waitStory: true, icon: 'branch', premise: 'scottishhighlands.job.peat.premise', finish: 'scottishhighlands.job.peat.finish', ending: 'scottishhighlands-peat',
   cast: PEAT_HEAP.map((p, i) => ({ type: `scottishhighlands-peat${i + 1}`, who: `peat${i + 1}`, at: at2(p), yaw: 0 })),
   glimpse: [
     { x: PEAT_LISTEN.x - 4, y: 2.6, z: PEAT_LISTEN.z + 5, lookX: PEAT_HEAP[0].x, lookY: 0.3, lookZ: PEAT_HEAP[0].z },
@@ -65,7 +65,7 @@ const PEAT = Object.freeze({
 // ---- Follow the Heron ----
 const HERON_END = HERON_PATH[HERON_PATH.length - 1];
 const HERON = Object.freeze({
-  id: 'scottishhighlands-heron', place: 'scottishhighlands', noticeStill: 0.6, icon: 'bird', premise: 'scottishhighlands.job.heron.premise', finish: 'scottishhighlands.job.heron.finish', ending: 'scottishhighlands-heron',
+  id: 'scottishhighlands-heron', place: 'scottishhighlands', noticeStill: 0.6, waitStory: true, icon: 'bird', premise: 'scottishhighlands.job.heron.premise', finish: 'scottishhighlands.job.heron.finish', ending: 'scottishhighlands-heron',
   cast: [{ type: 'scottishhighlands-bobbin', who: 'bobbin', at: at2(BOBBIN_AT), yaw: 0 }],
   glimpse: [
     { x: HERON_PATH[0].x + 5, y: 3, z: HERON_PATH[0].z + 7, lookX: HERON_PATH[0].x, lookY: 0.8, lookZ: HERON_PATH[0].z },

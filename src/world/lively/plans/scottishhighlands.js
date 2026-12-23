@@ -32,7 +32,7 @@ export const PLAN = {
     { id: 'highland-key', x: 0, z: 0, on: 'hl-high1', label: 'a worn brass key' },
     { id: 'highland-sprig', x: 0, z: 0, on: 'hl-high2', label: 'a heather sprig' },
     { id: 'highland-fern', x: -30, z: -20, label: 'a curled fern' },
-    { id: 'highland-feather', x: 12, z: -2, label: 'a grey feather' },
+    { id: 'highland-feather', x: -26, z: 26, label: 'a grey feather' }, // (off the gate-to-bothy trail: no find is offered before the story's lantern)
     { id: 'highland-pebble', x: -14, z: 0, label: 'a round pebble' },
     { id: 'highland-wool', x: 30, z: -6, label: 'a tuft of wool' },
     { id: 'highland-cone', x: -8, z: 30, label: 'a pine cone' },
