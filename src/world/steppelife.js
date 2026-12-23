@@ -1,17 +1,19 @@
 // The Steppe's life (slice 2): the horse herd at the bend (shaped horses close by, flat cut-outs further off, dots from a long way off), a flock of sheep beside the camp, three cranes, camp smoke and the herd's dust, the cairn's cloth in the wind, and the calm sound spots.
 // Where everything is comes from steppeherd.js, a pure function of one clock. Reduced motion holds that clock. No people, nothing to press, nothing that can startle: the herd looks up, and goes back to grazing.
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { litMaterial } from '../render/materials.js';
+import { part, merged, box, COATS, MANES, DUN, HORSE_AT, horseShapes, midHorse, craneShape } from './steppehorses.js';
 import * as P from './steppeplan.js';
 import * as L from './steppelifeplan.js';
 import * as H from './steppeherd.js';
 import { steppeY } from './steppeground.js';
 import { mulberry32 } from '../rng.js';
 
-const COATS = [0x8a5a34, 0x6e4628, 0xb08a58, 0x54382a];
 const NEAR = L.LIFE_COUNTS.nearHerd, ARRIVE = L.LIFE_TIMING.arrivalCircleM;
 const DOTS_FROM = 170; // metres from the eye: beyond this a horse is a dot
+export const SHAPED_WITHIN = 28; // metres from the eye: only this close is a horse drawn in all its moving pieces
+export const EYE_ROOM = 3; // a drawn horse never stands closer than this to the eye (the camera would cut it into spikes)
+const FOAL_LEGS = 1.3, STRIPE = 0x3a2a1e;
 /** The sound spots' calls: existing sounds only. `every` is seconds between beats, heard within HEAR metres. */
 export const SOUNDS = Object.freeze({
   'bend-herd': { call: 'landThump', volume: undefined, every: 9 }, // a hoof stamp
@@ -24,44 +26,6 @@ const HEAR = 18;
 
 const mark = (/** @type {THREE.Object3D} */ o) => { o.castShadow = false; o.receiveShadow = false; o.frustumCulled = false; Object.assign(o.userData, { noMerge: true, noCast: true, noContactShadow: true }); return o; };
 
-/** A piece of an animal: a shape, moved to its place and given one shade. @param {THREE.BufferGeometry} g @param {number} shade */
-function part(g, shade, x = 0, y = 0, z = 0, rx = 0, rz = 0) {
-  const c = new THREE.Color(shade), n = g.index ? g.toNonIndexed() : g;
-  if (rx) n.rotateX(rx);
-  if (rz) n.rotateZ(rz);
-  n.translate(x, y, z);
-  n.deleteAttribute('uv');
-  n.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: n.getAttribute('position').count }, () => [c.r, c.g, c.b]).flat(), 3));
-  return n;
-}
-const merged = (/** @type {THREE.BufferGeometry[]} */ parts) => { const g = mergeGeometries(parts) ?? new THREE.BufferGeometry(); for (const p of parts) p.dispose(); return g; };
-const box = (/** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ d) => new THREE.BoxGeometry(w, h, d);
-const egg = (/** @type {number} */ rx, /** @type {number} */ ry, /** @type {number} */ rz) => new THREE.SphereGeometry(1, 8, 6).scale(rx, ry, rz);
-
-/** The near horse in three pieces, facing +z: the body with its tail, the neck with its head (hinged at the shoulder, so it can graze), and one leg (hinged at its top). */
-function horseShapes() {
-  const body = merged([part(egg(0.3, 0.33, 0.66), 0xffffff, 0, 0.98, 0), part(new THREE.ConeGeometry(0.12, 0.7, 5), 0x4a3a30, 0, 0.82, -0.74, 0.45)]);
-  const neck = merged([
-    part(box(0.18, 0.62, 0.24), 0xffffff, 0, 0.24, 0.14, 0.55),
-    part(box(0.2, 0.22, 0.46), 0xf0e8e0, 0, 0.52, 0.45, 0.35),
-    part(box(0.06, 0.58, 0.1), 0x40322a, 0, 0.3, 0.0, 0.55), // the mane
-    ...[-0.07, 0.07].map((x) => part(new THREE.ConeGeometry(0.045, 0.14, 4), 0x40322a, x, 0.71, 0.3)),
-  ]);
-  const leg = merged([part(box(0.11, 0.74, 0.13), 0xd8ccc0, 0, -0.37, 0), part(box(0.12, 0.1, 0.15), 0x2e241e, 0, -0.73, 0.01)]);
-  return { body, neck, leg };
-}
-
-/** A flat horse cut from eight triangles, in the x-y plane, facing +x. `down` lowers the head to the grass. */
-function cutout(/** @type {boolean} */ down) {
-  const quad = (/** @type {number[]} */ ...v) => [v[0], v[1], v[2], v[3], v[4], v[5], v[0], v[1], v[4], v[5], v[6], v[7]];
-  const head = down ? quad(0.45, 1.2, 0.85, 0.3, 1.12, 0.35, 0.7, 1.15) : quad(0.4, 1.15, 0.8, 1.75, 1.15, 1.5, 0.68, 0.95);
-  const xy = [...quad(-0.65, 0.75, 0.6, 0.75, 0.65, 1.25, -0.65, 1.2), ...head, ...quad(-0.6, 0, -0.45, 0, -0.35, 0.85, -0.65, 0.85), ...quad(0.4, 0, 0.55, 0, 0.62, 0.85, 0.35, 0.85)];
-  const pos = [];
-  for (let i = 0; i < xy.length; i += 2) pos.push(xy[i], xy[i + 1], 0);
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  return g;
-}
 
 /** The flock beside the camp: woolly bodies with dark faces, standing still, one merged mesh. */
 function sheepFlock() {
@@ -76,27 +40,22 @@ function sheepFlock() {
   return { geo: merged(parts), count: spots.length };
 }
 
-/** A crane, facing +z: a slim grey body, a long neck, legs trailing and two wings in a shallow V (the flap squashes the V). */
-function craneShape() {
-  const wing = (/** @type {number} */ s) => part(box(1.1, 0.03, 0.34), 0x9aa0a8, s * 0.58, 0.14, 0, 0, s * 0.24);
-  return merged([part(egg(0.14, 0.14, 0.42), 0xb4b8bc), part(box(0.06, 0.06, 0.55), 0xb4b8bc, 0, 0.05, 0.6), part(box(0.09, 0.09, 0.16), 0x55585e, 0, 0.07, 0.93), part(box(0.05, 0.03, 0.5), 0x55585e, 0, -0.04, -0.62), wing(1), wing(-1)]);
-}
-
-/** The herd's drawn pieces and its per-frame placing: the nearest horses to the eye are the shaped ones, the rest are cut-outs turned to the camera. @param {THREE.Group} group */
+/** The herd's drawn pieces and its per-frame placing: the nearest horses to the eye are the shaped ones (in moving pieces), the rest out to DOTS_FROM are small lit solids, and beyond that dots. @param {THREE.Group} group */
 function createHerdDraw(group) {
   const herd = H.buildHerd();
   const shapes = horseShapes();
   const lit = litMaterial(0xffffff, { vertexColors: true, roughness: 0.9 });
-  const flat = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide });
-  const inst = (/** @type {THREE.BufferGeometry} */ g, /** @type {THREE.Material} */ m, /** @type {number} */ n, /** @type {string} */ name) => {
-    const mesh = new THREE.InstancedMesh(g, m, n);
+  const inst = (/** @type {THREE.BufferGeometry} */ g, /** @type {number} */ n, /** @type {string} */ name) => {
+    const mesh = new THREE.InstancedMesh(g, lit, n);
     mesh.name = name;
     mesh.setColorAt(0, new THREE.Color(1, 1, 1));
     group.add(mark(mesh));
     return mesh;
   };
-  const bodies = inst(shapes.body, lit, NEAR, 'steppe-horses'), necks = inst(shapes.neck, lit, NEAR, 'steppe-horse-necks'), legs = inst(shapes.leg, lit, NEAR * 4, 'steppe-horse-legs');
-  const ups = inst(cutout(false), flat, herd.length, 'steppe-cutouts-up'), downs = inst(cutout(true), flat, herd.length, 'steppe-cutouts-down');
+  const bodies = inst(shapes.body, NEAR, 'steppe-horses'), necks = inst(shapes.neck, NEAR, 'steppe-horse-necks'), legs = inst(shapes.leg, NEAR * 4, 'steppe-horse-legs');
+  const ears = inst(shapes.ears, NEAR, 'steppe-horse-ears'), tails = inst(shapes.tail, NEAR, 'steppe-horse-tails'), stripes = inst(shapes.stripe, NEAR, 'steppe-horse-stripes');
+  const ups = inst(midHorse(false), herd.length, 'steppe-mid-up'), downs = inst(midHorse(true), herd.length, 'steppe-mid-down');
+  const all = [bodies, necks, legs, ears, tails, stripes, ups, downs];
   const look = herd.map(() => 0), since = herd.map(() => -1), poses = herd.map(() => ({ x: 0, z: 0, yaw: 0, graze: 0, walk: 0 }));
   // the far level: the same horses as one pooled draw of dots, once the eye is a long way off
   const dotAt = new THREE.BufferAttribute(new Float32Array(herd.length * 3), 3), dotGeo = new THREE.BufferGeometry().setAttribute('position', dotAt);
@@ -104,10 +63,21 @@ function createHerdDraw(group) {
   const dots = new THREE.Points(dotGeo, dotMat);
   dots.name = 'steppe-far-herd';
   group.add(mark(dots));
-  const root = new THREE.Object3D(), m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1), tint = new THREE.Color();
-  const hinge = (/** @type {THREE.InstancedMesh} */ mesh, /** @type {number} */ i, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ rx, ry = 0) => {
-    m.compose(v.set(x, y, z), q.setFromEuler(e.set(rx, ry, 0, 'YXZ')), one).premultiply(root.matrix);
+  const root = new THREE.Object3D(), m = new THREE.Matrix4(), neckM = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3(), tint = new THREE.Color();
+  /** One moving piece: turned at its hinge (yaw, then pitch, then roll) and stretched, inside its parent's matrix. @param {THREE.Matrix4} parent */
+  const hinge = (/** @type {THREE.InstancedMesh} */ mesh, /** @type {number} */ i, parent, /** @type {number[]} */ at, rx = 0, ry = 0, rz = 0, sy = 1) => {
+    m.compose(v.set(at[0], at[1], at[2]), q.setFromEuler(e.set(rx, ry, rz, 'YXZ')), sc.set(1, sy, 1)).premultiply(parent);
     mesh.setMatrixAt(i, m);
+    return m;
+  };
+  /** Where a horse is drawn: where it is, but never inside the eye's own few metres. The pose itself (and so the state) is untouched. */
+  const placeRoot = (/** @type {{x:number,z:number}} */ p, /** @type {{x:number,z:number}} */ eye, /** @type {number} */ yaw, /** @type {number} */ size, lift = 0) => {
+    const dx = p.x - eye.x, dz = p.z - eye.z, d = Math.hypot(dx, dz), push = d < EYE_ROOM ? (d > 1e-3 ? EYE_ROOM / d : 0) : 1;
+    const x = push ? eye.x + dx * push : eye.x + EYE_ROOM, z = push ? eye.z + dz * push : eye.z;
+    root.position.set(x, steppeY(x, z) + lift, z);
+    root.rotation.y = yaw;
+    root.scale.setScalar(size);
+    root.updateMatrix();
   };
 
   /** A horse looks up when the cat arrives within the circle, then goes back to its grass. */
@@ -117,33 +87,41 @@ function createHerdDraw(group) {
     look[i] += (target - look[i]) * Math.min(1, dt * 3);
   }
 
-  function shaped(/** @type {number} */ slot, /** @type {number} */ i, /** @type {number} */ T, /** @type {{x:number,z:number}|undefined} */ cat) {
+  /** A near horse in its pieces. Returns 1 if it wears the dun's stripe. */
+  function shaped(/** @type {number} */ slot, /** @type {number} */ stripeAt, /** @type {number} */ i, /** @type {number} */ T, /** @type {{x:number,z:number}|undefined} */ cat, /** @type {{x:number,z:number}} */ eye) {
     const h = herd[i], p = poses[i], up = look[i];
-    root.position.set(p.x, steppeY(p.x, p.z), p.z);
-    root.rotation.y = p.yaw;
-    root.scale.setScalar(h.size);
-    root.updateMatrix();
+    const long = h.size < 0.8 ? FOAL_LEGS : 1; // the foal: small, on long legs
+    const bob = Math.abs(Math.sin(T * 3.4 + h.phase)) * 0.025 * p.walk;
+    placeRoot(p, eye, p.yaw, h.size, (HORSE_AT.hipY * (long - 1) + bob) * h.size);
     bodies.setMatrixAt(slot, root.matrix);
     const toCat = cat ? Math.atan2(cat.x - p.x, cat.z - p.z) - p.yaw : 0;
     const turn = Math.max(-0.9, Math.min(0.9, Math.atan2(Math.sin(toCat), Math.cos(toCat)))) * up;
     const bent = p.graze * (1 - up); // head down: the shoulder dips and the neck swings until the muzzle is in the grass
-    hinge(necks, slot, 0, 1.08 - bent * 0.3, 0.48, bent * 1.95, turn);
+    const nod = Math.sin(T * 3.4 + h.phase) * 0.06 * p.walk;
+    const N = HORSE_AT.neck;
+    neckM.copy(hinge(necks, slot, root.matrix, [N[0], N[1] - bent * 0.25, N[2]], bent * 1.6 + nod - up * 0.15, turn));
+    const flick = Math.max(0, Math.sin(T * 0.9 + h.phase * 5)) ** 12; // now and then an ear goes back and comes up again
+    hinge(ears, slot, neckM, HORSE_AT.ears, -0.15 - flick * 0.7 + up * 0.25, 0, Math.sin(T * 0.7 + h.phase) * 0.12);
+    const swish = Math.max(0, Math.sin(T * 0.55 + h.phase * 3)) ** 8; // the tail swishes at the flies
+    hinge(tails, slot, root.matrix, HORSE_AT.tail, 0.22 + p.walk * 0.15 + swish * 0.25, 0, Math.sin(T * 1.3 + h.phase) * 0.08 + Math.sin(T * 9 + h.phase) * swish * 0.45);
     for (let k = 0; k < 4; k++) {
       const swing = Math.sin(T * 3.4 + h.phase + (k === 0 || k === 3 ? 0 : Math.PI)) * 0.22 * p.walk;
-      hinge(legs, slot * 4 + k, k % 2 ? 0.17 : -0.17, 0.78, k < 2 ? 0.4 : -0.4, swing);
+      hinge(legs, slot * 4 + k, root.matrix, [k % 2 ? HORSE_AT.hipX : -HORSE_AT.hipX, HORSE_AT.hipY, k < 2 ? HORSE_AT.hipZ : -HORSE_AT.hipZ], swing, 0, 0, long);
     }
     tint.set(COATS[h.coat]);
-    for (const mesh of [bodies, necks]) mesh.setColorAt(slot, tint);
+    for (const mesh of [bodies, necks, ears]) mesh.setColorAt(slot, tint);
     for (let k = 0; k < 4; k++) legs.setColorAt(slot * 4 + k, tint);
+    tails.setColorAt(slot, tint.set(MANES[h.coat]));
+    if (h.coat !== DUN) return 0;
+    stripes.setMatrixAt(stripeAt, root.matrix);
+    stripes.setColorAt(stripeAt, tint.set(STRIPE));
+    return 1;
   }
 
-  function flatten(/** @type {number} */ i, /** @type {{x:number,z:number}} */ eye, /** @type {{up:number, down:number}} */ n) {
+  /** A horse in the middle distance: one small lit solid, head up or in the grass. */
+  function solid(/** @type {number} */ i, /** @type {{x:number,z:number}} */ eye, /** @type {{up:number, down:number}} */ n) {
     const h = herd[i], p = poses[i], down = p.graze > 0.5 && look[i] < 0.5;
-    const face = Math.atan2(eye.x - p.x, eye.z - p.z);
-    root.position.set(p.x, steppeY(p.x, p.z), p.z);
-    root.rotation.y = face;
-    root.scale.set(Math.sin(p.yaw - face) < 0 ? -h.size : h.size, h.size, h.size); // head the way it walks, as seen from here
-    root.updateMatrix();
+    placeRoot(p, eye, p.yaw, h.size);
     const mesh = down ? downs : ups, at = down ? n.down++ : n.up++;
     mesh.setMatrixAt(at, root.matrix);
     mesh.setColorAt(at, tint.set(COATS[h.coat]));
@@ -160,19 +138,22 @@ function createHerdDraw(group) {
       const far = poses.map((p) => (p.x - eye.x) ** 2 + (p.z - eye.z) ** 2);
       const order = herd.map((_, i) => i).sort((a, b) => far[a] - far[b]);
       const n = { up: 0, down: 0 };
-      let dotted = 0;
+      let dotted = 0, slots = 0, striped = 0;
       order.forEach((i, rank) => {
-        if (rank < NEAR) shaped(rank, i, T, cat);
-        else if (far[i] < DOTS_FROM * DOTS_FROM) flatten(i, eye, n);
+        if (rank < NEAR && far[i] < SHAPED_WITHIN * SHAPED_WITHIN) striped += shaped(slots++, striped, i, T, cat, eye);
+        else if (far[i] < DOTS_FROM * DOTS_FROM) solid(i, eye, n);
         else dotAt.setXYZ(dotted++, poses[i].x, steppeY(poses[i].x, poses[i].z) + 0.8, poses[i].z);
       });
+      for (const mesh of [bodies, necks, ears, tails]) mesh.count = slots;
+      legs.count = slots * 4;
+      stripes.count = striped;
       ups.count = n.up;
       downs.count = n.down;
       dotGeo.setDrawRange(0, dotted);
       dotAt.needsUpdate = true;
-      for (const mesh of [bodies, necks, legs, ups, downs]) { mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true; }
+      for (const mesh of all) { mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true; }
     },
-    dispose() { for (const x of [bodies, necks, legs, ups, downs]) { x.geometry.dispose(); x.dispose(); } dotGeo.dispose(); dotMat.dispose(); lit.dispose(); flat.dispose(); },
+    dispose() { for (const x of all) { x.geometry.dispose(); x.dispose(); } dotGeo.dispose(); dotMat.dispose(); lit.dispose(); },
   };
 }
 
@@ -230,7 +211,7 @@ function createRest(group) {
         const p = H.cranePose(i, T);
         d.position.set(p.x, p.y, p.z);
         d.rotation.set(0, p.yaw, 0);
-        d.scale.set(p.show, p.show * (0.4 + p.flap * 1.4), p.show);
+        d.scale.set(p.show, p.show * Math.min(1.1, Math.max(0.2, 0.55 + p.flap * 0.8)), p.show); // the flap deepens and flattens the V, never turns it over
         d.updateMatrix();
         cranes.setMatrixAt(i, d.matrix);
       }

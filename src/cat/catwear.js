@@ -11,6 +11,7 @@ import { buildHat, HAT_BLACK } from './hats.js';
 import { buildBackItem, buildHood } from './backitems.js';
 import { hasEntry, bodyKind, isPack, isCharmed } from './wearkind.js';
 import { suitPiece } from '../suithook.js';
+import { shopEntry } from '../shophook.js';
 import { addFoundFace } from './foundface.js';
 import { addFoundNeck } from './foundneck.js';
 import { FOUND_BODY, FOUND_FLOATS } from './foundbody.js';
@@ -321,9 +322,9 @@ import { NECKTIE_COLOR, BOWTIE_COLOR, SCARF_COLOR, HOODIE_COLOR, CAPE_COLOR, CAP
     }
   } else if (accessories.body === 'sweater') {
     coatShell(null, true); // knit stripes are painted: one mesh
-  } else if (hasEntry(FOUND_BODY, accessories.body)) {
-    // a found cape or coat (foundbody.js), built as the shop's are
-    const found = /** @type {Record<string, import('../types/catmodel.js').FoundBody>} */ (FOUND_BODY)[/** @type {string} */ (accessories.body)], from = body.children.length;
+  } else if (hasEntry(FOUND_BODY, accessories.body) || shopEntry('BODY', accessories.body)) {
+    // a found cape or coat (foundbody.js) or a shop one (shopwear.js), built as the shop's are
+    const found = /** @type {import('../types/catmodel.js').FoundBody} */ (/** @type {Record<string, import('../types/catmodel.js').FoundBody>} */ (FOUND_BODY)[/** @type {string} */ (accessories.body)] ?? shopEntry('BODY', accessories.body)), from = body.children.length;
     if (found.kind === 'cape') capeOn(found.colour, found.accent, found.paint ?? null);
     else { coatShell(found.colour, found.paint); if (found.hood) hoodOn(found.colour, true, found.trim); } // a found coat may wear a hood with a fur trim (the Snow Parka)
     tagFound(body.children.slice(from), accessories.body);
@@ -341,7 +342,7 @@ import { NECKTIE_COLOR, BOWTIE_COLOR, SCARF_COLOR, HOODIE_COLOR, CAPE_COLOR, CAP
     const cover = isCape ? 'cape' : isShell ? 'shell' : 'fur';
     const suit = suitPiece(accessories.back);
     if (suit) addSuit(accessories.back, 'pack', (kit, look) => { for (const item of kit.pack({ bodyScale: BODY_SCALE, cover, simple: !!opts.simple, look })) body.add(item); });
-    else for (const item of buildBackItem(accessories.back, { bodyScale: BODY_SCALE, cover, simple: !!opts.simple })) body.add(item);
+    else { const from = body.children.length; for (const item of buildBackItem(accessories.back, { bodyScale: BODY_SCALE, cover, simple: !!opts.simple })) body.add(item); if (shopEntry('PACKS', accessories.back)) tagFound(body.children.slice(from), accessories.back); }
   }
   if (accessories.back === 'balloonbunch') {
     // three balloons on three strings tied at one point over the tail; kept
@@ -384,10 +385,10 @@ import { NECKTIE_COLOR, BOWTIE_COLOR, SCARF_COLOR, HOODIE_COLOR, CAPE_COLOR, CAP
     const balloon = ball(0.09, BALLOON_COLOR, 1, 1.15, 1, 10, 8);
     balloon.position.set(0.06, 1.0, 0.2);
     floatOn(balloon, foot);
-  } else if (hasEntry(FOUND_FLOATS, accessories.back)) {
-    // a found thing floating on strings (foundbody.js), with the balloons' kit
+  } else if (hasEntry(FOUND_FLOATS, accessories.back) || shopEntry('FLOATS', accessories.back)) {
+    // a found (foundbody.js) or shop (shopwear.js) thing floating on strings, with the balloons' kit
     const from = g.children.length;
-    FOUND_FLOATS[/** @type {keyof typeof FOUND_FLOATS} */ (accessories.back)]({ onBack, floatOn, floatString, ball, mat });
+    (hasEntry(FOUND_FLOATS, accessories.back) ? FOUND_FLOATS[/** @type {keyof typeof FOUND_FLOATS} */ (accessories.back)] : shopEntry('FLOATS', accessories.back))?.({ onBack, floatOn, floatString, ball, mat });
     tagFound(g.children.slice(from), accessories.back);
   }
 }
@@ -441,10 +442,10 @@ import { NECKTIE_COLOR, BOWTIE_COLOR, SCARF_COLOR, HOODIE_COLOR, CAPE_COLOR, CAP
       leg.userData.paw.material = mat(SOCK_COLORS[i % SOCK_COLORS.length]);
       leg.userData.paw.scale.set(1.1, 1.3, 1.1);
     });
-  } else if (hasEntry(FOUND_FEET, accessories.feet)) {
-    // found boots (foundfeet.js): each paw, and what is hung on each leg, is tagged
+  } else if (hasEntry(FOUND_FEET, accessories.feet) || shopEntry('FEET', accessories.feet)) {
+    // found (foundfeet.js) or shop (shopwear.js) boots: each paw, and what is hung on each leg, is tagged
     const from = legs.map((leg) => leg.children.length);
-    FOUND_FEET[/** @type {keyof typeof FOUND_FEET} */ (accessories.feet)](legs, { plainPaw, mat, PAW_Y });
+    (hasEntry(FOUND_FEET, accessories.feet) ? FOUND_FEET[/** @type {keyof typeof FOUND_FEET} */ (accessories.feet)] : shopEntry('FEET', accessories.feet))?.(legs, { plainPaw, mat, PAW_Y });
     legs.forEach((leg, i) => tagFound([leg.userData.paw, ...leg.children.slice(from[i])], accessories.feet));
   } else {
     addSuit(accessories.feet, 'boots', (kit, look) => kit.boots(legs, { plainPaw, mat, PAW_Y, look, simple: !!opts.simple }));

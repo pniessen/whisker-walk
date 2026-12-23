@@ -59,6 +59,7 @@ export const GATE_WALL = freeze({ postR: 0.2, step: 1, line: freeze({ from: [1.9
 export const DEER_RIDGE = freeze({ rocks: freeze(/** @type {{ x: number, z: number, r: number }[]} */ ([22.5, 24, 25.5, 27, 28.5, 30, 31.5, 33, 34.5].map((x) => freeze({ x, z: -36, r: 1.1 })))), deer: freeze(/** @type {{ x: number, z: number }[]} */ ([
   { x: 26, z: -39.4 }, { x: 29, z: -39.6 }, { x: 32, z: -39.3 },
 ])) }); // the far deer: silhouettes on the ridge beyond the bounds, behind the rocks; they never come close and never give a job (slice-2 life)
+export const LAMB_SPOT = freeze({ x: -16, z: -5 }); // the lamb's spot at the west end of the shore path (here so the story needs only this file: scottishhighlandslifeplan.js re-exports it)
 export const HERON_SPOT = freeze({ x: -14, z: -4.5 }); // one still heron at the loch's west corner (slice-2 life; it simply leaves if she comes near)
 
 // ---- the zones ---------------------------------------------------------------------------------------------------------------

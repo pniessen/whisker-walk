@@ -58,7 +58,7 @@
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { litMaterial } from '../render/materials.js';
 import { henNeckFrontZ } from './hen.js';
-import { CART_KERCHIEFS } from './cartwear.js';
+import { CART_KERCHIEFS } from './cartwear.js'; import { shopEntry } from '../shophook.js';
 
 // ---- helpers --------------------------------------------------------------
 
@@ -305,8 +305,8 @@ function ginghamCone(/** @type {Kerchief} */ L, /** @type {number} */ radius, /*
 // point down the chest, laid like the bandana's and flattened onto it; a knot
 // at the throat and two short tied ends either side of it. `id` picks the
 // look (KERCHIEFS): its cloth, the band's two tones and the knot's.
-/** @param {string} id @returns {NeckBuild} */ const kerchief = (id) => (head, a) => {
-  const L = KERCHIEFS[id], { k, y, z, ringR } = a, [B0, B1] = L.band;
+/** @param {string} id @param {Kerchief} [look] @returns {NeckBuild} */ const kerchief = (id, look) => (head, a) => {
+  const L = look ?? KERCHIEFS[id], { k, y, z, ringR } = a, [B0, B1] = L.band;
   neckRing(head, a, paintedTorus(ringR, 0.012 * k, 4, 14, (u) => (((u * 14 / Math.PI) | 0) % 2 ? B0 : B1)), painted());
   const cat = k === 1, R = cat ? 0.145 : 0.125, H = cat ? 0.175 : 0.155;
   const cloth = ginghamCone(L, R, H, (L.stripe ? 0.012 : 0.021) * k);
@@ -757,4 +757,6 @@ export const FOUND_COLLARS = Object.freeze({
 // The found neck piece, if `id` is one; nothing otherwise.
 /** @param {THREE.Object3D} head @param {unknown} id @param {Omit<NeckAt, 'ringBack'> & { ringBack?: number }} at */ export function addFoundNeck(head, id, { k, y, z, ringR, ringBack = 0, tilt }) {
   if (typeof id === 'string' && Object.hasOwn(FOUND_NECKS, id)) FOUND_NECKS[/** @type {keyof typeof FOUND_NECKS} */ (id)](head, { k, y, z, ringR, ringBack, tilt });
+  else shopEntry('NECKS', id)?.(head, { k, y, z, ringR, ringBack, tilt }); // the bigger shop's (src/cat/shopkit.js)
 }
+export const NECK_KIT = Object.freeze({ colour, painted, plain, paintedTorus, neckRing, frontOf, charm, onRing, fan, ringPoints, mixHex, kerchief, gold }); // the bigger shop's toolbox

@@ -2,11 +2,13 @@
 
 // Launch A: home is the cat, Wearing and Today's walk; Dress up opens the
 // wardrobe (the slot grid) in place, and "🔒 N more" shows the locked cats.
-/** @typedef {{ wardrobe: boolean, moreCats: boolean, openSlot: string | null, previewCat: string | null, tryOn: { slot: string, id: string } | null, choosing?: boolean, builder: { mode?: string, id?: string, confirmLeave?: boolean, draft: { name: string, personality: string, look: object } } | null, outfitAsk: string | null, mapCard: string | null }} DressingUi */
+/** @typedef {{ wardrobe: boolean, moreCats: boolean, openSlot: string | null, previewCat: string | null, tryOn: { slot: string, id: string } | null, choosing?: boolean, builder: { mode?: string, id?: string, confirmLeave?: boolean, draft: { name: string, personality: string, look: object } } | null, outfitAsk: string | null, mapCard: string | null, shop?: { col: string | null, sort: 'low' | 'high', paint: string | null, bought: string | null } | null }} DressingUi */
 export const INITIAL_DRESSING_UI = /** @type {Readonly<DressingUi>} */ (Object.freeze({ wardrobe: false, moreCats: false, openSlot: null, previewCat: null, tryOn: null, builder: null, outfitAsk: null, mapCard: null }));
 
 // `choosing` (the cat picker is open) is on the state only while it is true.
 const closed = (ui) => { const { choosing, ...rest } = ui; return rest; };
+// `shop` (the bigger shop, src/ui/shopscreen.js, ?newshop=1) is on the state only while the Shop is open, inside Dress up.
+const noShop = (/** @type {DressingUi} */ ui) => { const { shop, ...rest } = ui; return rest; };
 
 // Pure: (ui, action) -> ui. Unknown actions return the same object.
 //   {type:'wardrobe', open}        open the wardrobe, or close it (closing
@@ -31,13 +33,20 @@ const closed = (ui) => { const { choosing, ...rest } = ui; return rest; };
 //                                   row asks at a time, and it is never saved
 //   {type:'map-card', id}          open the world map's pop-up card for that
 //                                   areaId (anything not a string closes it)
+//   {type:'shop', open, col}       open the Shop inside Dress up (on a
+//                                   collection, or null: the first new one), or
+//                                   close it back to the slots; either drops a try-on
+//   {type:'shop-col', col}         show another collection (closes the paint box)
+//   {type:'shop-sort'}             cheapest first <-> dearest first
+//   {type:'shop-paint', id}        open the colour box for a worn piece (null closes)
+//   {type:'shop-bought', id}       a piece was just bought: say "It's on!"
 export function reduceDressingUi(ui, action) {
   const cur = ui && typeof ui === 'object' ? ui : INITIAL_DRESSING_UI;
   switch (action && action.type) {
     case 'wardrobe': {
       const open = !!action.open;
       if (open === !!cur.wardrobe) return cur;
-      return open ? { ...cur, wardrobe: true } : { ...cur, wardrobe: false, openSlot: null, tryOn: null, outfitAsk: null };
+      return open ? { ...cur, wardrobe: true } : { ...noShop(cur), wardrobe: false, openSlot: null, tryOn: null, outfitAsk: null };
     }
     case 'more-cats':
       return { ...cur, moreCats: !cur.moreCats };
@@ -65,7 +74,7 @@ export function reduceDressingUi(ui, action) {
     case 'choose': {
       const open = !!action.open;
       if (open === !!cur.choosing) return cur;
-      return open ? { ...cur, choosing: true, wardrobe: false, openSlot: null, previewCat: null, tryOn: null, outfitAsk: null } : closed(cur);
+      return open ? { ...noShop(cur), choosing: true, wardrobe: false, openSlot: null, previewCat: null, tryOn: null, outfitAsk: null } : closed(cur);
     }
     case 'map-card': {
       const id = typeof action.id === 'string' ? action.id : null;
@@ -81,7 +90,20 @@ export function reduceDressingUi(ui, action) {
       return cur.builder || !builder ? { ...cur, builder } : { ...cur, builder, previewCat: null, tryOn: null, openSlot: null };
     }
     case 'builder-done':
-      return { ...cur, builder: null, wardrobe: true, openSlot: null, previewCat: null, tryOn: null };
+      return { ...noShop(cur), builder: null, wardrobe: true, openSlot: null, previewCat: null, tryOn: null };
+    case 'shop':
+      if (!action.open) return cur.shop ? { ...noShop(cur), openSlot: null, tryOn: null } : cur;
+      return { ...cur, wardrobe: true, openSlot: null, tryOn: null, outfitAsk: null, shop: { col: typeof action.col === 'string' ? action.col : null, sort: 'low', paint: null, bought: null } };
+    case 'shop-col':
+      return cur.shop && typeof action.col === 'string' ? { ...cur, tryOn: null, shop: { ...cur.shop, col: action.col, paint: null, bought: null } } : cur;
+    case 'shop-sort':
+      return cur.shop ? { ...cur, shop: { ...cur.shop, sort: cur.shop.sort === 'high' ? 'low' : 'high' } } : cur;
+    case 'shop-paint': {
+      const id = typeof action.id === 'string' ? action.id : null;
+      return cur.shop && id !== cur.shop.paint ? { ...cur, shop: { ...cur.shop, paint: id } } : cur;
+    }
+    case 'shop-bought':
+      return cur.shop && typeof action.id === 'string' ? { ...cur, shop: { ...cur.shop, bought: action.id, paint: null } } : cur;
     default:
       return cur;
   }

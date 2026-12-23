@@ -36,7 +36,7 @@
 /** @import { FaceAt } from '../types/catfound.js' */ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { litMaterial } from '../render/materials.js';
-import { hasEntry } from './wearkind.js';
+import { hasEntry } from './wearkind.js'; import { shopEntry } from '../shophook.js';
 
 const HEART_FRAME = 0xe2433a, HEART_RIM_LIGHT = 0xf7867a, HEART_RIM_DARK = 0xa8261f;
 const HEART_LENS = 0xffb3c8, HEART_LENS_DEEP = 0xf27aa0, HEART_SHINE = 0xfffaf6;
@@ -140,4 +140,5 @@ export const FOUND_FACES = Object.freeze({
 // The found face piece, if `id` is one; nothing otherwise.
 export function addFoundFace(/** @type {THREE.Object3D} */ head, /** @type {unknown} */ id, /** @type {FaceAt} */ { k, x, y, z, starZ, skull }) {
   if (hasEntry(FOUND_FACES, id)) FOUND_FACES[/** @type {keyof typeof FOUND_FACES} */ (id)](head, { k, x, y, z, starZ, skull });
+  else shopEntry('FACES', id)?.(head, { k, x, y, z, starZ, skull }); // the bigger shop's (src/cat/shopkit.js)
 }

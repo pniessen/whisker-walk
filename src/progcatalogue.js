@@ -44,7 +44,7 @@
 /** @typedef {import('./types/save.js').ColonyLink} ColonyLink */
 /** @typedef {import('./types/save.js').ScarSite} ScarSite */
 /** @typedef {import('./types/save.js').RenderedScar} RenderedScar */
-import { CART_ACCESSORIES } from './cart.js'; // the Travelling Cart's wear (src/cart.js)
+import { CART_ACCESSORIES } from './cart.js'; import { SHOP_WEAR } from './shophook.js'; // the Travelling Cart's wear (src/cart.js); the bigger shop's (src/shophook.js)
 import { AWARDS } from './discoveries.js';
 import { SKILL_IDS } from './skills.js';
 import { storyAccessories } from './placestory/save.js';
@@ -434,7 +434,7 @@ export const CATALOG = {
   // code gives them (`code`), nothing sells or hides them.
   // The holiday outfits (src/foundwear/holidaywear.js) come after the gift ones, before the found: earned pieces (`holiday`, prizes) and shop pieces
   // with a `season` (sold only while that holiday's shelf is open, see canBuy).
-  accessories: accessoriesWithFound(accessoriesWithFound(accessoriesWithFound(accessoriesWithFound({ ...BASE_ACCESSORIES, ...storyAccessories(), ...CART_ACCESSORIES }, GIFT_CATALOG), HOLIDAY_CATALOG), MONTHLY_CATALOG), FOUND_CATALOG),
+  accessories: accessoriesWithFound(accessoriesWithFound(accessoriesWithFound(accessoriesWithFound({ ...BASE_ACCESSORIES, ...storyAccessories(), ...CART_ACCESSORIES, ...SHOP_WEAR }, GIFT_CATALOG), HOLIDAY_CATALOG), MONTHLY_CATALOG), FOUND_CATALOG),
   areas: {
     neighborhood: { name: 'Cozy Neighborhood', price: 0 },
     park: { name: 'City Park', price: 50, requires: { area: 'neighborhood', walks: 2 } },

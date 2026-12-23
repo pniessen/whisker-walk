@@ -12,3 +12,10 @@ export function loadParisStages() {
   loading ??= Promise.all([import('./parisstageb.js'), import('./parisstagec.js')]).then(() => ST).catch((e) => { loading = null; throw e; });
   return loading;
 }
+
+/** @type {Promise<typeof import('./paristower.js')> | null} */ let tower = null;
+/** The iron tower (its own chunk, asked for as she walks into the garden) with its words; the same promise every time, reset when it fails. */
+export function loadParisTower() {
+  tower ??= Promise.all([import('./paristower.js'), import('../placestory/paris/words.js')]).then(([m]) => m).catch((e) => { tower = null; throw e; });
+  return tower;
+}
