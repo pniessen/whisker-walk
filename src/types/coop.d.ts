@@ -108,6 +108,7 @@ export interface CoopSeam {
   fightHalf?: () => number;
   splitInfo?: SplitInfo;
   splitRes?: SplitResult | null;
+  splitEnd?: (() => boolean) | null;
   chipHook?: ((slots: number[], text?: string) => void) | null;
 }
 
