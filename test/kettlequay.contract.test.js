@@ -1005,3 +1005,26 @@ describe('Kettle Quay: rock and bark (beauty pass)', async () => {
     expect(lite.children.some((c) => c.name.startsWith('kettlequayrock'))).toBe(false);
   });
 });
+
+describe('Kettle Quay: the story\'s way-points (play-test 10)', () => {
+  it('leads to the tea garden by the ramp\'s foot and then straight up its middle, never along the ramp\'s side wall', async () => {
+    const B = await import('../src/placestory/kettlequay/beats.js');
+    const onRamp = (/** @type {{ x: number, z: number }} */ p) => Math.abs(p.x - 30) <= 1;
+    for (const via of [B.PLATE_VIA.d4, B.KITTEN_VIA]) {
+      expect(via.length).toBeGreaterThanOrEqual(2);
+      expect(via[0].z).toBeGreaterThan(26); // the foot of the ramp (z 26), on the quay
+      expect(via.every(onRamp)).toBe(true);
+      expect(via[via.length - 1].z).toBeGreaterThan(14); // below the garden wall's gap, so the next mark is the plate or kitten straight ahead
+    }
+    expect(B.HOME_VIA.slice(0, 2).every(onRamp)).toBe(true); // the way back leaves by the same ramp
+    expect(B.HOME_VIA[0].z).toBeLessThan(B.HOME_VIA[1].z);
+  });
+});
+
+describe('Kettle Quay: the plate\'s reach (play-test 10)', () => {
+  it('offers a plate from about two metres (the glow is seen from far, a careful walker stops short), yet no plate is within reach of another', async () => {
+    const D = await import('../src/world/kettlequayfolkdata.js');
+    expect(D.REACH).toBeGreaterThanOrEqual(2.2);
+    for (const a of D.PLATES) for (const b of D.PLATES) if (a !== b) expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThan(2 * D.REACH);
+  });
+});
