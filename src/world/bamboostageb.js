@@ -15,6 +15,7 @@ import * as BP from './bamboobigplants.js'; // the big-plants beauty pass (leaf 
 import { createWind } from './bamboowind.js'; // the wind-and-motion beauty pass (a small vertex sway on the standing grove)
 import * as FV from './bamboofirstview.js'; import * as LW from './bamboolandmark.js'; // the landmark-and-walls beauty pass (board seams, the hut's build, the bridge logs)
 import * as LL from './bamboolight.js'; // the light-and-color beauty pass (soft shade and sun decals, warm and cool baked into the colours)
+import { livelyStage } from './lively/plan.js'; import { PLAN as LIVELY } from './lively/plans/bamboo.js';
 
 const BEAM = 0x6d5841;
 const ROPE = 0xb59d74;
@@ -149,4 +150,4 @@ function withWind(/** @type {Parameters<typeof createBambooLife>[0]} */ ctx, /**
   return { ...life, update(/** @type {Parameters<typeof life.update>} */ ...a) { life.update(...a); wind.update(a[0]); }, dispose() { life.dispose(); wind.dispose(); } };
 }
 
-ST.b = Object.freeze({ draw, colliders: () => RB.stoneColliders(), life: (/** @type {Parameters<typeof createBambooLife>[0]} */ ctx) => { RB.thin(ctx.scene, ctx.tier); BP.thin(ctx.scene, RB.tierLevel(ctx.tier)); LW.thin(ctx.scene, ctx.tier); LL.thin(ctx.scene, RB.tierLevel(ctx.tier)); FV.thin(ctx.scene, RB.tierLevel(ctx.tier)); return withWind(ctx, createBambooLife(ctx)); } });
+ST.b = Object.freeze({ draw, colliders: () => RB.stoneColliders(), life: (/** @type {Parameters<typeof createBambooLife>[0]} */ ctx) => { RB.thin(ctx.scene, ctx.tier); BP.thin(ctx.scene, RB.tierLevel(ctx.tier)); LW.thin(ctx.scene, ctx.tier); LL.thin(ctx.scene, RB.tierLevel(ctx.tier)); FV.thin(ctx.scene, RB.tierLevel(ctx.tier)); return withWind(ctx, createBambooLife(ctx)); }, lively: livelyStage(LIVELY) });
