@@ -2,5 +2,7 @@
 import { ST } from './piratecovestages.js';
 import { drawCove } from './piratecovedraw.js';
 import { createPiratecoveLife } from './piratecovelife.js';
+import { livelyStage } from './lively/plan.js';
+import { PLAN as LIVELY } from './lively/plans/piratecove.js';
 
-ST.b = Object.freeze({ draw: drawCove, life: (/** @type {Parameters<typeof createPiratecoveLife>[0]} */ ctx) => createPiratecoveLife(ctx) });
+ST.b = Object.freeze({ draw: drawCove, life: (/** @type {Parameters<typeof createPiratecoveLife>[0]} */ ctx) => createPiratecoveLife(ctx), lively: livelyStage(LIVELY) });

@@ -1,4 +1,4 @@
-// Skyreach's parachute on a walk (behind ?skychute=1; the lazy stage, loaded by skychutewrap.js only): the third cloud, its rack, step and corner, the drift down
+// Skyreach's parachute on a walk (off with ?skychute=0; the lazy stage, loaded by skychutewrap.js only): the third cloud, its rack, step and corner, the drift down
 // through six rings to the target cushion, and the five toys, for cat one here and for cat two through second() (skychutesecond.js).
 //   * THE PRESS: E (or a hop at the step) is read through this stage's promptAt and interact, before the rest of the place's life. Nothing starts by walking.
 //   * THE HOOK (the same pattern as the glide's live module): a copy of the walk's traversal whose update carries her along the ride (skychute.js, pure: her height is a function of
@@ -25,7 +25,7 @@ const LAND_PUFF = Object.freeze([60, 36, 20]); // petals by circle: the nearer t
 /** @typedef {{ position: { x: number, y: number, z: number, set: (x: number, y: number, z: number) => void }, rotation: { y: number }, scale?: { x: number }, userData: Record<string, unknown> }} CatLike */
 /** @typedef {{ halt?: () => void, speedFactor?: number, inputActive?: boolean, inputDirection?: () => XZ, pitchMax?: number, carried?: boolean, addOrbit?: (dx: number, dy: number) => void, perchY?: number }} PlayerLike */
 /** @typedef {{ cat?: CatLike, traversal?: unknown, hopLift?: number, idleTime?: number, perched?: unknown, fight?: unknown, fx?: { burst: (pos: unknown, color: number, count: number, opts?: object) => void } }} SessionLike */
-/** @typedef {{ update: (dt: number, t: number, ctx: unknown) => void, jump: (ctx: unknown) => boolean, late: (dt: number, t: number, ctx: unknown) => void, busy: boolean, speed: number | null }} Traversal */
+/** @typedef {{ update: (dt: number, t: number, ctx: unknown) => void, jump: (ctx: unknown) => boolean, late: (dt: number, t: number, ctx: unknown) => void, busy: boolean, speed: number | null, pressKind?: (ctx: unknown) => string | null }} Traversal */
 /** @typedef {{ scene: import('three').Scene, player?: PlayerLike | null, reducedMotion?: boolean, tier?: { shadows?: boolean, name?: string } | null, audio?: unknown, ground?: { y?: (x: number, z: number) => number, lift?: (x: number, z: number) => number } | null, log?: { awardOnce?: (type: string, key: string, label: string) => unknown } | null }} StageCtx */
 
 /** @param {StageCtx} ctx */
@@ -121,6 +121,7 @@ export function createSkychuteStage(ctx) {
       speed: { get: () => (me.riding ? 0 : o.speed) },
       update: { value: hook.update },
       jump: { value: hook.jump },
+      pressKind: { value: (/** @type {unknown} */ c) => (me.st?.phase === 'drift' ? 'swoop' : o.pressKind?.(c) ?? null) }, // E on a pad or touch with no prompt (the pop line's "E to swoop") hops: in the drift it folds
       late: { value: hook.late },
     });
     s.traversal = h;

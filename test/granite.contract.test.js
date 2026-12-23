@@ -26,6 +26,7 @@ const T = await teleKit();
 
 const inside = (x, z, m = 0) => x >= P.GRANITE_BOUNDS.minX + m && x <= P.GRANITE_BOUNDS.maxX - m && z >= P.GRANITE_BOUNDS.minZ + m && z <= P.GRANITE_BOUNDS.maxZ - m;
 const G = P.GRANITE_GROUND;
+const { PLAN: LIVELY } = await import('../src/world/lively/plans/granite.js'); const { stackPerch, clusterColliders } = await import('../src/world/lively/plan.js');
 const colliders = P.graniteColliders();
 const walked = P.walkFlood({ colliders });
 const open = P.openCells({ colliders });
@@ -139,7 +140,7 @@ describe('Granite Valley: the built place', () => {
     expect(area.name).toBe('Granite Valley');
     expect(area.bounds).toEqual(P.GRANITE_BOUNDS);
     expect(area.spawn).toEqual(P.GRANITE_SPAWN);
-    expect(area.colliders).toEqual(colliders);
+    expect(area.colliders).toEqual([...colliders, ...LIVELY.stacks.map((s) => stackPerch(s).collider), ...clusterColliders(LIVELY)]); // the plan's solids, then the lively plan's stacks and small detail
     expect(area.ground).toBe(G);
     expect(area.waters).toEqual([]);
     expect(area.pois).toHaveLength(P.GRANITE_POIS.length);
@@ -255,7 +256,7 @@ describe('Granite Valley: the seams', () => {
 describe('Granite Valley: today\'s errands', () => {
   it('offers only errands that can be finished here (no scenics, yarn ball, finds, boxes or villagers yet)', () => {
     const a = build(new THREE.Scene());
-    expect(GOAL_POOL.filter((g) => goalFits(g, a)).map((g) => g.type).sort()).toEqual(['critter', 'friend', 'photo', 'treasure']);
+    expect(GOAL_POOL.filter((g) => goalFits(g, a)).map((g) => g.type).sort()).toEqual(expect.arrayContaining(['critter', 'friend', 'photo', 'treasure'])); // the lively plan adds finds, scenics, boxes and yarn;
     for (const r of [0, 0.3, 0.6, 0.99]) expect(createGoals(() => r, a).goals).toHaveLength(3);
   });
 });
@@ -300,7 +301,7 @@ describe('Granite Valley life: the plan\'s places are free and walkable', () => 
     const perches = P.granitePerches();
     expect(perches).toHaveLength(P.HOP_STONES.length + 1);
     for (const s of perches) { expect(s.kind).toBe('stone'); expect(s.y).toBeLessThanOrEqual(1.6); expect(colliders.some((c) => c.x === s.x && c.z === s.z), `${s.x},${s.z}`).toBe(true); }
-    expect(build(new THREE.Scene()).perches).toEqual(perches);
+    const built = build(new THREE.Scene()).perches; expect(built).toEqual(expect.arrayContaining(perches)); expect(built).toHaveLength(perches.length + LIVELY.stacks.length); // the lively plan's stacks come after
     for (const s of P.HOP_STONES) expect(P.WALL.face - s.z, 'a stone stands at the wall\'s foot').toBeGreaterThan(-10);
   });
 });

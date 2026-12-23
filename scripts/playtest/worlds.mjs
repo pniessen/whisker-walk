@@ -6,7 +6,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { ERRAND_SPOTS, errandsFor } from '../../src/errands/spots.js';
 
-export const WORLDS = Object.freeze(['kettlequay', 'castlehill', 'granite', 'venice', 'silverleaf', 'sunreed', 'savanna', 'greatwall', 'bamboo', 'bonebrook', 'canallock', 'cenote', 'kettle', 'windisle', 'hollow', 'lakefen', 'alpine', 'terraces', 'arches', 'aurora', 'lavender', 'souk', 'nightmarket', 'canyon', 'piratecove', 'tumbleford', 'steppe', 'redrockdesert', 'scentmeadow']);
+export const WORLDS = Object.freeze(['kettlequay', 'castlehill', 'granite', 'venice', 'silverleaf', 'sunreed', 'savanna', 'greatwall', 'bamboo', 'bonebrook', 'canallock', 'cenote', 'kettle', 'windisle', 'hollow', 'lakefen', 'alpine', 'terraces', 'arches', 'aurora', 'lavender', 'souk', 'nightmarket', 'canyon', 'piratecove', 'tumbleford', 'steppe', 'redrockdesert', 'scentmeadow', 'fjord', 'redwoodfog']);
 
 const ROOT = resolve(new URL('../..', import.meta.url).pathname);
 const read = (/** @type {string} */ p) => (existsSync(join(ROOT, p)) ? readFileSync(join(ROOT, p), 'utf8') : '');
