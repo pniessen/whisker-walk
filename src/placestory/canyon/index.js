@@ -84,14 +84,15 @@ export function start(host) {
   const showing = () => showT >= 0 && showT < showLength(order) + 0.4;
   function answerStone(/** @type {number} */ i) {
     const r = touch(order, got, i);
-    got = r.got;
-    progress();
     const p = STONE_SPOTS[i];
-    if (r.kind === 'wrong') {
+    if (r.kind === 'wrong') { // (play-fix 17: the stones already right stay right, and a wrong touch is not a step forward, so the nudge still comes)
       say('notyet', at(p, 0.5), { line: phrase('canyon.story.dim') });
       wait = SHOW_AGAIN_S - 1.5; // (the tune shows again soon)
       return;
     }
+    got = r.got;
+    progress();
+    wait = 0; // (a right touch: the tune waits its full time again before it shows once more)
     walk.audio?.trill?.(PITCH[i]);
     say('use', at(p, 0.5), { line: phrase('canyon.story.stone') });
     if (r.done) { door = true; doorBowl.light(true); walk.audio?.findChime?.(); host.say(phrase('canyon.story.door')); }
@@ -127,12 +128,12 @@ export function start(host) {
       if (showT >= showLength(order) + 0.4) { showT = -1; wait = 0; lastShown = -1; }
     } else if ((atStones = dist(p, STONE_SPOTS[1]) <= SHOW_R)) {
       wait += d;
-      if (wait >= SHOW_AGAIN_S) { showT = 0; got = 0; if (!tuneSaid) { tuneSaid = true; host.say(phrase('canyon.story.tune')); } }
+      if (wait >= SHOW_AGAIN_S) { showT = 0; if (!tuneSaid) { tuneSaid = true; host.say(phrase('canyon.story.tune')); } }
     }
     glows.forEach((g, i) => {
       const on = showT >= 0 && shownAt(order, showT) === i;
       const kept = showT < 0 && order.slice(0, got).includes(i);
-      g.show(on ? 1 : kept ? 0.6 : 0);
+      g.show(on ? 1 : kept ? 0.6 : 0.2); // (a faint glow on every stone still to touch, so she sees all three from the stair head)
     });
   }
 

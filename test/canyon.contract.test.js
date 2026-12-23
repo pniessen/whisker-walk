@@ -694,6 +694,25 @@ describe('Rock Canyon: the story (The Canyon Lamp)', () => {
     expect(SR.touch([2, 0, 1], 1, 1)).toEqual({ kind: 'wrong', got: 0, done: false });
     expect(SR.touch([2, 0, 1], 2, 1)).toEqual({ kind: 'right', got: 3, done: true });
   });
+  it('keeps the stones already right through a wrong touch and a slow pace, and a wrong touch is no step forward (play-fix 17)', () => {
+    const rig = storyRig({ rng: () => 0.2 });
+    SS.GLINT_SPOTS.forEach((p) => rig.at(p));
+    rig.at(SS.RIM); rig.press(); rig.frames(SR.BRIM_S + 0.5);
+    rig.at(SS.STONE_SPOTS[1]); rig.frames(SR.showLength(rig.story.order) + 1);
+    const [a, b, c] = rig.story.order;
+    rig.at(SS.STONE_SPOTS[a]); rig.press(); rig.frames(SR.SHOW_AGAIN_S - 1); // (slow: nearly the whole wait before the next)
+    rig.at(SS.STONE_SPOTS[b]); rig.press(); rig.frames(SR.SHOW_AGAIN_S - 1);
+    expect(rig.story.state.got).toBe(2);
+    const idle = rig.story.state.idle;
+    rig.at(SS.STONE_SPOTS[a]); rig.press(); rig.frame(); // (a wrong one: the third is c)
+    expect(rig.story.state).toMatchObject({ got: 2 });
+    expect(rig.story.state.idle).toBeGreaterThan(idle);
+    rig.frames(SR.SHOW_AGAIN_S + 4); // (the tune shows again; the two stay right)
+    expect(rig.story.state.got).toBe(2);
+    rig.at(SS.STONE_SPOTS[c]); rig.press();
+    expect(rig.story.state.door).toBe(true);
+    for (const [key, r] of Object.entries({ glint: SS.GLINT_R, rim: SS.RIM_REACH, show: SR.SHOW_R })) expect(r, key).toBeGreaterThanOrEqual({ glint: 3.5, rim: 3.2, show: 11 }[key]);
+  });
   it('says what to press at each thing, and never before the thing is ready', () => {
     const rig = storyRig();
     rig.at(SS.RIM);
