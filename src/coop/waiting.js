@@ -21,7 +21,7 @@ export function createWaiting(/** @type {CoopKit} */ kit) {
     /** After the join pill has had its say: the answer to a press, for a few seconds. */
     say() {
       if (left <= 0 || !cards) return;
-      const text = phrase(key);
+      const text = phrase(key === 'coop.notready' ? 'coop.notready' : 'coop.waiting');
       cards.showJoin(glyphify(text, w.padKindNow), plainify(text, w.padKindNow));
     },
   };
