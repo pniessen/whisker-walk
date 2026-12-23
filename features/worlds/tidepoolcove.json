@@ -5,5 +5,5 @@
   "coop": true,
   "life": true,
   "staged": {"label":"tidepoolcove stages","stageCeiling":65,"totalCeiling":150,"stages":[["tidepoolcoveb","b",["src/world/tidepoolcovestageb.js"],"the drawn pieces: out of the landing"]]},
-  "budget": {"meshes":33,"casters":9,"triangles":37300,"note":"slice 1 (the place): measured 29 meshes, 8 casters, 33,276 triangles at low water (31,434 at high); ceilings +12%"}
+  "budget": {"meshes":33,"casters":9,"triangles":37850,"note":"12-23 caboose: main measures 37,302 after the two-player and dust-puff passes (PRs up to 37,472); ceiling = measured +1% (HQ rule). slice 1 (the place): measured 29 meshes, 8 casters, 33,276 triangles at low water (31,434 at high); ceilings +12%"}
 }
