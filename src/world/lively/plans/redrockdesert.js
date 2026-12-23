@@ -73,7 +73,7 @@ export const PLAN = {
     { id: 'rr-mom-bird', label: 'a bird on the dead trunk', x: -8, z: -28, from: { x: -4, z: -26 }, type: 'bird' },
   ],
   tips: [
-    { x: -12, z: 6, piece: 'rock', prompt: 'Roll the stone' },
+    { x: -12, z: 6, piece: 'stone', prompt: 'Roll the stone' },
     { x: 10, z: 28, piece: 'branch', prompt: 'Push the branch' },
     { x: -26, z: -4, piece: 'pebbles', prompt: 'Scatter the pebbles' },
   ],

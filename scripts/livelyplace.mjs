@@ -17,8 +17,8 @@ const WORLDS = {
   souk: { stages: ['soukstages', 'loadSoukStages'], plan: 'marrakechsoukplan', water: 'inWater', ceiling: 9850, was: 12 },
   redrockdesert: { stages: ['redrockdesertstages', 'loadRedrockdesertStages'], plan: 'redrockdesertplan', water: 'inWater', ceiling: 5500, was: 9, drop: ['jar', 'pot'] },
   scentmeadow: { stages: ['scentmeadowstages', 'loadScentmeadowStages'], plan: 'scentmeadowplan', water: null, ceiling: 5500, was: 10, drop: ['logs', 'snag'] },
-  scottishhighlands: { stages: ['scottishhighlandsstages', 'loadScottishhighlandsStages'], plan: 'scottishhighlandsplan', water: 'inWater', ceiling: 5500, was: 11, drop: ['logs', 'snag', 'mushrooms', 'stump', 'cones', 'fern'] },
-  steppe: { stages: ['steppestages', 'loadSteppeStages'], plan: 'steppeplan', water: 'inWater', ceiling: 7000, was: 24, drop: ['logs', 'snag', 'mushrooms', 'stump', 'cones', 'fern'] },
+  scottishhighlands: { stages: ['scottishhighlandsstages', 'loadScottishhighlandsStages'], plan: 'scottishhighlandsplan', water: 'inWater', ceiling: 5500, was: 11, drop: ['logs', 'snag', 'mushrooms', 'cones', 'fern', 'stick'] },
+  steppe: { stages: ['steppestages', 'loadSteppeStages'], plan: 'steppeplan', water: 'inWater', ceiling: 7000, was: 24, drop: ['logs', 'snag', 'mushrooms', 'cones', 'fern', 'stick'] },
 };
 const id = process.argv[2], dry = process.argv.includes('--dry');
 const w = WORLDS[id];
@@ -155,8 +155,9 @@ try {
   for (const s of spots) {
     if (accepted.length >= N) break;
     const family = famName(s.x, s.z);
-    const pal = familyOf(PLAN, family).palette;
-    const cl = { x: r2(s.x), z: r2(s.z), yaw: r2(s.yaw), ...(family ? { family } : {}), pieces: composeCluster(pal, r2(s.x), r2(s.z)).filter(([k]) => !(w.drop ?? []).includes(k)) };
+    const fpal = familyOf(PLAN, family).palette, dropped = w.drop ?? [];
+    const pal = Object.fromEntries(Object.entries(fpal).map(([k, v]) => [k, v.filter((x) => !dropped.includes(x))])); // (a world's own drop list leaves the palette, so a cluster still has three)
+    const cl = { x: r2(s.x), z: r2(s.z), yaw: r2(s.yaw), ...(family ? { family } : {}), pieces: composeCluster(pal, r2(s.x), r2(s.z)) };
     if (ok(cl, s.anchor)) { cl.anchor = s.anchor; accepted.push(cl); }
   }
   console.log(`${id}: ${old.length} old clusters, ${accepted.length} of ${N} placed on ${anchors.length} anchors (${spots.length} spots); refused`, why);
