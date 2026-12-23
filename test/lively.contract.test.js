@@ -58,6 +58,15 @@ const WORLDS = {
     },
     water: async () => (await import('../src/world/redrockdesertplan.js')).inWater,
   },
+  steppe: {
+    build: async () => {
+      const { loadSteppeStages } = await import('../src/world/steppestages.js');
+      await loadSteppeStages();
+      const { build } = await import('../src/world/steppe.js');
+      return build(new THREE.Scene());
+    },
+    water: async () => (await import('../src/world/steppeplan.js')).inWater,
+  },
   scottishhighlands: {
     build: async () => {
       const { loadScottishhighlandsStages } = await import('../src/world/scottishhighlandsstages.js');
