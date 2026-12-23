@@ -31,6 +31,13 @@
     lakefen: [[4, 33, -3, 33], [-22, 35, -27.6, 30.8], [8, 30, 14, 36], [-22, 22, -28, 16]],
     polder: [[50, 44, 43, 41], [41, 26, 46.6, 20.8], [-16, 34, -21.6, 28.8], [0, -12, -6.4, -18.2]],
   });
+  /** @type {Record<string, number[][]>} */
+  const NEWSPOTS = { // the four batch-10 worlds: four spots each, [x, z, yaw, up]; redwoodfog turns round at its spawn
+    tumbleford: [[-24, 20, 40, 0.12], [-26, 22, -90, 0.1], [-14, -6, 90, 0.1], [-2, 22, 0, 0.1]],
+    himalayantrail: [[-34, 26, -40, 0.12], [-33, 29, 120, 0.1], [22, -6, 0, 0.12], [28, -6, 90, 0.1]],
+    templegarden: [[0, 21, 0, 0.12], [-15, 17, -60, 0.12], [-22, 2, 0, 0.1], [21, 20, 90, 0.1]],
+    redwoodfog: [[0, 0, 0, 0.12], [0, 0, 90, 0.12], [0, 0, 180, 0.12], [0, 0, -90, 0.12]],
+  };
   if (Object.hasOwn(OTHER, world)) {
     const [f, , loadName, stagesFile, spots] = OTHER[world];
     const stages = await import(`/src/world/${stagesFile}.js`);
@@ -47,6 +54,16 @@
     area = build(scene, { water: { quality: 'high' } });
     area.ground ??= { y: () => 0, flat: true };
     SPOTS = Object.fromEntries(BATCH6[world].map(([x, z, tx, tz], i) => [`spot${i + 1}`, [x, z, (Math.atan2(-(tx - x), -(tz - z)) * 180) / Math.PI, 0.12]]));
+  } else if (Object.hasOwn(NEWSPOTS, world)) {
+    const st = await import(`/src/world/${world}stages.js`);
+    const { build } = await import(`/src/world/${world}.js`);
+    const load = st[`load${world[0].toUpperCase() + world.slice(1)}Stages`];
+    if (typeof load === 'function') await load();
+    area = build(scene, {});
+    const s = area.spawn;
+    const PL = (await import(`/src/world/lively/plans/${world}.js`)).PLAN; // four spots, each 4.5 m back from one baked cluster, looking at it
+    const picks = [0, 2, 4, 6].map((i) => PL.clusters[i]).filter(Boolean);
+    SPOTS = Object.fromEntries(picks.map((c, i) => { const d = Math.hypot(c.x, c.z) || 1; const x = c.x - (c.x / d) * 4.5, z = c.z - (c.z / d) * 4.5; return [`s${i + 1}`, [x, z, (Math.atan2(x - c.x, z - c.z) * 180) / Math.PI, 0.12]]; }));
   } else if (world === 'fjord') {
     const { loadFjordStages } = await import('/src/world/fjordstages.js');
     const { build } = await import('/src/world/fjord.js');

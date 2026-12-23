@@ -5,5 +5,5 @@
   "coop": true,
   "life": true,
   "staged": {"label":"templegarden stages","stageCeiling":65,"totalCeiling":150,"stages":[["templegardenb","b",["src/world/templegardenstageb.js"],"the drawn pieces: out of the landing"]]},
-  "budget": {"meshes":52,"casters":27,"triangles":31800,"note":"slice 1 (the layout): measured 46 meshes / 24 casters / 28,342 triangles, ceilings +12%"}
+  "budget": {"meshes":52,"casters":27,"triangles":36000,"note":"lively batch 10 (2026-12-23): 35,602 measured with the lively plan at the shared contract minimums (+7,260 over the bare build), ceiling 36,000. Before: slice 1 (the layout): measured 46 meshes / 24 casters / 28,342 triangles, ceilings +12%"}
 }

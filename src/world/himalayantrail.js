@@ -23,7 +23,7 @@ export function build(/** @type {import('three').Scene} */ scene) {
     floor.position.y = P.PIT;
     scene.add(floor);
     ST.b?.draw?.(scene, floor);
-    return {
+    const area = {
       name: P.HIMALAYANTRAIL_NAME,
       bounds: { ...P.HIMALAYANTRAIL_BOUNDS },
       spawn: { ...P.HIMALAYANTRAIL_SPAWN },
@@ -47,5 +47,6 @@ export function build(/** @type {import('three').Scene} */ scene) {
       skyDusk: { top: 0x2b3a5c, horizon: 0x8a6a70 },
       life: (/** @type {Record<string, unknown>} */ ctx) => ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, audio: ctx?.audio, tier: ctx?.tier }) ?? { update() {}, dispose() {} },
     };
+    return ST.b?.lively?.(scene, area) ?? area;
   });
 }
