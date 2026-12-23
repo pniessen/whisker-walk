@@ -30,6 +30,6 @@ export function tumblefordGroundTint(/** @type {number} */ x, /** @type {number}
 
 /** The trails, one ribbon mesh per kind: street dust, boardwalk planks, packed-sand trails, arroyo gravel. They run past the box's edge so no end shows. */
 export function drawTrails(/** @type {import('three').Scene} */ scene) {
-  const edge = P.TUMBLEFORD_BOUNDS.maxZ, rows = /** @type {[string, string, number][]} */ ([['street', 'sand', P.LOOK.dust], ['boards', 'wood', 0xa68558], ['arroyo', 'sand', 0xa89878], ['trail', 'sand', P.LOOK.path], ['longtrail', 'sand', P.LOOK.path]]);
+  const edge = P.TUMBLEFORD_BOUNDS.maxZ, rows = /** @type {[string, string, number][]} */ ([['boards', 'wood', 0xa68558]]); // the look pass paints the street, trails and arroyo into the ground itself (tumblefordpaint.js, no seam): only the planks stay a ribbon
   for (const [role, surface, color] of rows) addTrails(scene, P.PATHS.filter((g) => g.role === role).map((g) => ({ w: g.w, segs: g.segs })), { surface, color }, `tumbleford-${role}`, { edge, extend: role === 'street' || role === 'arroyo' ? 14 : 0 });
 }
