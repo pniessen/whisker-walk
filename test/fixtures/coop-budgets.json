@@ -34,9 +34,11 @@
   "souk": [45300, 140, 113],
   "starobservatory": [48300, 216, 122],
   "sunreed": [45600, 122, 116],
+  "templegarden": [61500, 145, 135],
   "terraces": [49300, 135, 129],
-  "tidepoolcove": [64000, 149, 119],
+  "tidepoolcove": [67200, 149, 119],
   "tinytown": [59500, 151, 130],
+  "tumbleford": [47600, 140, 117],
   "wattle": [56300, 137, 119],
   "windisle": [48800, 160, 128]
 }
