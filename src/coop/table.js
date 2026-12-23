@@ -18,12 +18,9 @@ import { REGISTRY_IDS } from '../world/areas.js';
   lighthouse: true, // M5(d): test/coopm5lighthouse.test.js
   greenhouse: true, moon: true, reef: true, crystal: true,
   snowville: true, treehouse: true, jungle: true,
-  garden: false, // the Secret Garden (behind the den's flap) is a solo place for now
-  skyreach: false, // the glide prototype (?skyreach=1): solo only
-  upstairs: false, playroom: false, // the den's Upstairs (?upstairs=1): solo places, like the garden
+  garden: true, upstairs: true, playroom: true, // behind the den's flap and doors (test/coopplaces2.test.js)
+  skyreach: true, // cat two is carried across on cat one's glide (src/coop/seatglide.js; test/coopplaces2.test.js)
   venice: true, // couch play for the gondola ride (test/coopm5venice.test.js)
-  terraces: false, floatingmarket: false, // registry worlds held solo: cat two is pushed a few cm into a wall of round colliders on the way up
-  piratecove: false, // registry world held solo: a stuck cat two can be hopped onto the level above cat one's
 };
 
 export const coopReady = (/** @type {string} */ areaId) => COOP_READY[areaId] ?? REGISTRY_IDS.includes(areaId);
