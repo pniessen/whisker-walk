@@ -34,6 +34,6 @@ export const PARK_SPOTS = Object.freeze([
   { id: 'fw-park-11', x: -4.5, z: -14.4, y: 0, look: 'post' },
   // in the flower patch at (40, -10), by the east hedge
   { id: 'fw-park-12', x: 40.3, z: -10.3, y: 0, look: 'grass' },
-  // in the leaf litter under the corner tree at (40, 40)
-  { id: 'fw-park-13', x: 41.2, z: 40.8, y: 0, look: 'grass' },
+  // in the leaf litter just outside the corner fir's skirt at (40, 40)
+  { id: 'fw-park-13', x: 41.9, z: 41.6, y: 0, look: 'grass' },
 ].map((s) => Object.freeze(s)));

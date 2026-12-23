@@ -18,7 +18,7 @@ import { moveAbilities } from '../traversal.js';
 import { createTraversalLive, traversalEventEffects } from '../traversallive.js';
 import { bus } from '../events.js';
 import { createMouth } from '../carry.js';
-import { padText } from './finds.js';
+import { padText } from './padtext.js';
 import { SECOND_ID } from './second.js';
 import { lendPlayer } from './lendplayer.js';
 import { createLead } from './lead.js';
@@ -36,7 +36,7 @@ const REST_S = 3; // a drink or a nibble; a nap lasts until the cat moves (game/
 
 // What a prompt needs of cat one herself: a walk to another place (the household goes together), the yarn (one toy, one mouth), and the games of
 // the Fairground and the Market's treats, whose steps follow cat one's body. Never a story's kind, and never a crossing, a leap or a climb (cat two has its own: `cross`).
-export const ONE_ONLY = new Set(['gate', 'gate-buy', 'border', 'yarn-pick', 'fair', 'market']);
+export const ONE_ONLY = new Set(/** @type {string[]} */ ([]));
 // An area's own vehicle, by its line: the place moves cat one's body in it. (The places with a seat for two answer first: src/coop/seats.js.)
 const VEHICLE = /^(climb into|hop in\b|glide|push off|step in\b|hop ashore|hop out)/i;
 export const oneOnly = (/** @type {string} */ kind, /** @type {string} */ text) => ONE_ONLY.has(kind) || (kind === 'area-life' && VEHICLE.test(text.replace(/^E\s*[—-]\s*/, '')));
@@ -187,7 +187,7 @@ export function createActs(/** @type {import('../types/coop.js').CoopKit} */ kit
   function cross() {
     if (!s.areaData.traversal || !s.traversal?.pressKind) return still;
     const run = createTraversalLive(s.areaData.traversal, { ground: s.ground, reducedMotion: !!s.reducedMotion, abilities: () => moveAbilities(/** @type {Loose} */ (ctx.progression).state),
-      onEvent: (/** @type {Parameters<typeof traversalEventEffects>[0]} */ e) => traversalEventEffects(e, { audio: ctx.audio, fx: s.fx, cat: s.cat, bus, tally: (/** @type {string} */ type) => /** @type {Loose} */ (ctx.progression)?.recordFeat?.(type) }) });
+      onEvent: (/** @type {Parameters<typeof traversalEventEffects>[0]} */ e) => traversalEventEffects(e, { audio: ctx.audio, fx: s.fx, cat: s.cat, bus, tally: (/** @type {string} */ type) => s.tallyFeat ? s.tallyFeat(type) : /** @type {Loose} */ (ctx.progression)?.recordFeat?.(type) }) });
     return run;
   }
   const moves = () => own.traversal;
@@ -200,7 +200,9 @@ export function createActs(/** @type {import('../types/coop.js').CoopKit} */ kit
     unlend = lendPlayer(ctx.player, two, () => on);
     const items = s.carry?.items, hold = items?.hold;
     if (hold) items.hold = (/** @type {string} */ id, /** @type {Loose} */ holder) => hold(id, on && holder === s.cat ? drawn() ?? holder : holder);
-    unwrap = () => { if (hold) items.hold = hold; lead.detach(); unhear?.(); };
+    const cc = s.clanCats, start = cc?.startBuddy; // a patrol buddy that cat two asked for follows cat two
+    if (start) cc.startBuddy = (/** @type {Loose} */ cat, /** @type {Loose} */ target, /** @type {Loose} */ o) => start.call(cc, cat, on && target === s.cat ? drawn() ?? w.mover?.body ?? target : target, o);
+    unwrap = () => { if (hold) items.hold = hold; if (start) cc.startBuddy = start; lead.detach(); unhear?.(); };
   }
   function detach() {
     own.traversal.dispose(); own.traversal = still;

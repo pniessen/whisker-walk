@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
 import { memoryStorage } from './helpers/storage.js';
 import { MAX_ZOOM_STEP } from '../src/camzoom.js';
+import './helpers/couchwarm.js';
 
 // Couch play, milestone 1, end to end with FAKE pads: two pads, two cats, one
 // screen, over the real player, the real gamepad glue, the real remote-cat

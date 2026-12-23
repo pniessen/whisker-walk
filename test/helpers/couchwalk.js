@@ -10,6 +10,8 @@ import { createInteractions } from '../../src/game/interactions.js';
 import { createDiscoveryLog } from '../../src/discoveries.js';
 import { CATALOG } from '../../src/progression.js';
 import '../../src/coop/acts.js'; // (warm: index.js fetches it by itself)
+import { settled } from '../../src/coop/lazyload.js';
+import './couchwarm.js';
 
 export const DT = 1 / 20;
 /** The same dice on every run: Math.random replaced by a seeded one until the returned function is called. */
@@ -28,11 +30,12 @@ export async function couchWalk(areaId, { save = () => {}, two = true, split = t
   const session = h.getSession();
   const log = createDiscoveryLog(h.progression);
   log.startWalk();
-  const prompts = [], toasts = [], pads = [];
+  const prompts = [], toasts = [], pads = [], asked = [];
   const hud = { setPrompt: (t) => { if (prompts.at(-1) !== t) prompts.push(t); }, toast: (t) => toasts.push(t), setObjective() {}, setBadges() {}, setCamera() {}, setPoints() {} };
   const api = createInteractions({
     MP: false, pid: 'me', getCloud: () => null, getPsecret: () => null, getSession: () => session, getIsTouch: () => false, snapPhoto() {}, completeBoop() {},
     player, progression: h.progression, log, hud, audio: quiet(), catVoice() {}, petNameFor: () => 'x',
+    askGate: (s, data) => asked.push({ kind: 'gate', data }), askGateBuy: (s, data) => asked.push({ kind: 'gate-buy', data }), askCrossing: (s, data) => asked.push({ kind: 'border', data }),
   });
   player.enable(); player.setTouchEngaged(true);
   const handle = start({
@@ -106,7 +109,7 @@ export async function couchWalk(areaId, { save = () => {}, two = true, split = t
     return far() <= r + 0.3;
   };
   const moves = (i) => (i ? acts().slots.traversal : session.traversal);
-  const c = { push, walkTo, moves, camera, hop, up, setSplit, h, session, player, log, progression: h.progression, handle, frame, go, press, cats, held, prompts, toasts, api, speed, hud, acts, mover, SECOND_ID,
+  const c = { push, walkTo, moves, camera, hop, up, setSplit, h, session, player, log, progression: h.progression, handle, frame, go, press, cats, held, prompts, toasts, asked, api, speed, hud, acts, mover, SECOND_ID,
     end() { h.w.endWalk(); frame.done = true; handle.stop(); } };
   await Promise.resolve();
   if (session.story?.host) session.story.host.walk.log = log;
@@ -114,7 +117,7 @@ export async function couchWalk(areaId, { save = () => {}, two = true, split = t
   if (two) {
     held[0] = [PAD_BUTTONS.X]; frame(0.1); held[0] = []; frame(0.1);
     held[1] = [PAD_BUTTONS.A]; frame(0.1); held[1] = []; frame(0.1);
-    await handle.ready;
+    await handle.ready; await settled();
     frame(0.2);
     pace(mover().player, 1);
   }
