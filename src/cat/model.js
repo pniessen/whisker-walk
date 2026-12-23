@@ -29,7 +29,7 @@ import { buildHead } from './cathead.js';
 import { buildLegs, fitLegs } from './catlegs.js';
 import { buildTail } from './cattail.js';
 import { buildMarkings } from './catmarks.js';
-import { wearHead, wearBody, wearFeet } from './catwear.js';
+import { wearHead, wearBody, wearFeet } from './catwear.js'; import { tintWorn } from '../shoptints.js';
 
 const STYLE = {
   // The tabby and zeetoo wear the tabby "M" on the forehead (polish-faces):
@@ -428,7 +428,7 @@ function buildChicken(accessories = /** @type {Partial<Record<'collar' | 'head' 
   // tailAnchor: the tail's resting spot, which the animator carries with the
   // posed body so the fan's root stays in his back (nap drops and squashes it).
   g.userData.base = { bodyY: HEN_BODY.Y, bodyScale: [...HEN_BODY.SCALE], headPos: [0, 0.78, -0.28], tailRotX: -0.6, combGive: 0.25, tailAnchor: [0, 0.51, 0.32] };
-  return g;
+  return tintWorn(g, accessories); // his shop hat's chosen colour (src/shoptints.js)
 }
 
 // Where the camera looks on a cat: the head, plus the 4 cm the old 0.6 sat above
@@ -769,7 +769,7 @@ export const catStyle = (/** @type {string} */ breed) => Object.freeze({ ...(/**
   // cat gets the scar mesh; without one, nothing here runs.
   if (opts.scars?.length) setCatScars(g, opts.scars);
   if (s.scarMark) g.userData.markReady = import('./scarmark.js').then((m) => m.setCatMark(g, s.scarMarks ?? s.scarMark)); // the builder's scar (customcats.js SCARS), drawn once its chunk is in
-  return g;
+  return tintWorn(g, accessories); // the shop pieces' chosen colours (src/shoptints.js, ?tints=1, off)
 }
 
 

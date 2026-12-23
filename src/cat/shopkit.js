@@ -4,6 +4,7 @@ import { registerShopKit } from '../shophook.js';
 import { SHOP_HATS, SHOP_HEN_HATS } from './shophats.js';
 import { SHOP_FACES, SHOP_NECKS, SHOP_COLLARS } from './shopneck.js';
 import { SHOP_BODY, SHOP_PACKS, SHOP_FLOATS, SHOP_FEET } from './shopwear.js';
+import { tintPieces, TINT_COLOURS } from './shoptint.js';
 
 // each collection's five names in its row's order, cheapest first
 const WEAR_NAMES = {
@@ -41,5 +42,5 @@ for (const [shop, ends] of Object.entries(ENDS)) {
 export const SHOP_NAMES = Object.freeze(NAMES);
 
 export const SHOP_TABLES = Object.freeze({ NAMES: SHOP_NAMES, HATS: SHOP_HATS, HEN: SHOP_HEN_HATS, FACES: SHOP_FACES, NECKS: SHOP_NECKS, COLLARS: SHOP_COLLARS,
-  BODY: SHOP_BODY, PACKS: SHOP_PACKS, FLOATS: SHOP_FLOATS, FEET: SHOP_FEET });
+  BODY: SHOP_BODY, PACKS: SHOP_PACKS, FLOATS: SHOP_FLOATS, FEET: SHOP_FEET, TINT: tintPieces, COLOURS: TINT_COLOURS }); // TINT, COLOURS: the colours (src/shoptints.js)
 export function installShopKit() { registerShopKit(SHOP_TABLES); }
