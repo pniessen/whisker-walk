@@ -318,8 +318,7 @@ export function createStoryCues(host) {
       const split = !!globalThis.document?.documentElement?.classList?.contains?.('coop-split');
       me.turns = stepTurns(walk.player, cat, { reduced, two: !!coop.two, split, second: coop.secondPlayer, secondAt: coop.secondPos });
     }
-    let on = false;
-    for (const x of me.turns) if (x.turn.update(dt, x.at() ?? cat, goal) === 'turning') on = true;
+    let on = false; for (const x of me.turns) if (x.turn.update(dt, x.at() ?? cat, goal) === 'turning') on = true; // (every half's turn runs: no early stop)
     return on;
   }
   // the tall light on the thing (none while the gold Pillar stands: one tall mark), and the edge pointer while it is off screen (none in a split
