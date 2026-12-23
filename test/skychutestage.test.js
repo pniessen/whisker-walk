@@ -16,6 +16,7 @@ const { offerAt } = await import('../src/world/skychuteoffer.js');
 const { toyAt, createSkyreachToys, BOUNCE } = await import('../src/world/skyreachtoys.js');
 const { islandAt } = await import('../src/world/skyreachplan.js');
 const { build } = await import('../src/world/skyreach.js');
+const { hopIfAny } = await import('../src/game/walkreach.js');
 
 const rng = (/** @type {number} */ a) => () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const ground = { y: () => 0, lift: (/** @type {number} */ x, /** @type {number} */ z) => (PL.onCloudC(x, z) ? PL.CLOUD_C.top : 0) };
@@ -160,6 +161,12 @@ describe('cat one on the third cloud (skychutestage.js)', () => {
     while (w.stage.me.st?.phase !== 'drift' || w.stage.me.st.s < CHUTE.popSec + 0.2) w.frame(1 / 60);
     expect(w.session.traversal.jump({})).toBe(true);
     expect(w.stage.me.st.swoop).toBeGreaterThan(0);
+    // the pad's X (and the touch E) with no prompt is the walk's hop (game/walkreach.js hopIfAny): in the drift it reaches the same fold
+    while (w.stage.me.st.swoop > 0) w.frame(1 / 60);
+    let hopped = 0;
+    expect(hopIfAny(w.session, /** @type {never} */ (w.player), /** @type {never} */ ({}), () => { hopped++; w.session.traversal.jump({}); })).toBe(true);
+    expect(hopped).toBe(1);
+    expect(w.stage.me.st.swoops).toBe(2);
     rideOut(w, () => 1 / 60);
     expect(onGrass(w.cat.position)).toBe(true);
     w.stage.dispose();
