@@ -28,11 +28,12 @@ export async function couchWalk(areaId, { save = () => {}, two = true, split = t
   const session = h.getSession();
   const log = createDiscoveryLog(h.progression);
   log.startWalk();
-  const prompts = [], toasts = [], pads = [];
+  const prompts = [], toasts = [], pads = [], asked = [];
   const hud = { setPrompt: (t) => { if (prompts.at(-1) !== t) prompts.push(t); }, toast: (t) => toasts.push(t), setObjective() {}, setBadges() {}, setCamera() {}, setPoints() {} };
   const api = createInteractions({
     MP: false, pid: 'me', getCloud: () => null, getPsecret: () => null, getSession: () => session, getIsTouch: () => false, snapPhoto() {}, completeBoop() {},
     player, progression: h.progression, log, hud, audio: quiet(), catVoice() {}, petNameFor: () => 'x',
+    askGate: (s, data) => asked.push({ kind: 'gate', data }), askGateBuy: (s, data) => asked.push({ kind: 'gate-buy', data }), askCrossing: (s, data) => asked.push({ kind: 'border', data }),
   });
   player.enable(); player.setTouchEngaged(true);
   const handle = start({
@@ -106,7 +107,7 @@ export async function couchWalk(areaId, { save = () => {}, two = true, split = t
     return far() <= r + 0.3;
   };
   const moves = (i) => (i ? acts().slots.traversal : session.traversal);
-  const c = { push, walkTo, moves, camera, hop, up, setSplit, h, session, player, log, progression: h.progression, handle, frame, go, press, cats, held, prompts, toasts, api, speed, hud, acts, mover, SECOND_ID,
+  const c = { push, walkTo, moves, camera, hop, up, setSplit, h, session, player, log, progression: h.progression, handle, frame, go, press, cats, held, prompts, toasts, asked, api, speed, hud, acts, mover, SECOND_ID,
     end() { h.w.endWalk(); frame.done = true; handle.stop(); } };
   await Promise.resolve();
   if (session.story?.host) session.story.host.walk.log = log;
