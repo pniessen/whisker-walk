@@ -194,7 +194,7 @@ export function start(host) {
       const after = beatAfter(beat, { met, cards, fed, lamps: lampCount(), stamped });
       if (after !== beat) enter(after);
       // Zinc's bubble floats over what he points at
-      const spot = beat === BEAT.MEET ? at(z, 1.5) : beat === BEAT.CARDS || beat === BEAT.LOAF ? (holding() ? (beat === BEAT.LOAF ? { x: PIGEON.x, y: PIGEON.y + 1.1, z: PIGEON.z } : at(BOX, 2.6)) : at(lyingAt ?? BOX, 2.2)) : beat === BEAT.LAMPS ? at(LAMPS[Math.min(lampCount(), LAMPS.length - 1)], 1.2) : at(z, 1.5);
+      const spot = beat === BEAT.MEET ? at(z, 1.7) : beat === BEAT.CARDS || beat === BEAT.LOAF ? (holding() ? (beat === BEAT.LOAF ? { x: PIGEON.x, y: PIGEON.y + 1.1, z: PIGEON.z } : at(BOX, 2.6)) : at(lyingAt ?? BOX, 2.2)) : beat === BEAT.LAMPS ? at(LAMPS[Math.min(lampCount(), LAMPS.length - 1)], 1.2) : at(z, 1.7);
       bub.show(ICON[/** @type {keyof typeof ICON} */ (beat)]);
       bub.group.position.set(spot.x, spot.y + (reduced ? 0 : 0.06 * Math.sin(clock * 2.2)), spot.z);
     },
