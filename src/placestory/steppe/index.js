@@ -81,9 +81,9 @@ export function start(host) {
     say('success', at(FELT_AT, 1), { line: phrase('steppe.story.hello') });
   }
   function ask() {
-    const n = beat === BEAT.DUST ? 1 : beat === BEAT.CRANES ? 2 : beat === BEAT.SIT ? 3 : 4;
+    const line = beat === BEAT.DUST ? phrase('steppe.story.again1') : beat === BEAT.CRANES ? phrase('steppe.story.again2') : beat === BEAT.SIT ? phrase('steppe.story.again3') : phrase('steppe.story.again4');
     walk.audio?.chime?.();
-    say('use', at(FELT_AT, 1), { line: phrase(`steppe.story.again${n}`) });
+    say('use', at(FELT_AT, 1), { line });
   }
   function nose() {
     walk.audio?.chime?.();
@@ -166,16 +166,16 @@ export function start(host) {
 
   // ---- what she is offered --------------------------------------------------------------------------------------------------------------------------------------------------------------------
   function act(/** @type {Pt} */ p) {
-    const press = (/** @type {string} */ text, /** @type {() => void} */ run) => ({ text: phrase(text), run });
+    const press = (/** @type {string} */ text, /** @type {() => void} */ run) => ({ text, run });
     if (dist(p, FELT_AT) <= HELLO_REACH) {
-      if (beat === BEAT.HELLO) return press('steppe.prompt.hello', greet);
-      if (beat === BEAT.DONE) return press('steppe.prompt.nose', nose);
-      if (beat !== BEAT.HOME) return press('steppe.prompt.ask', ask);
+      if (beat === BEAT.HELLO) return press(phrase('steppe.prompt.hello'), greet);
+      if (beat === BEAT.DONE) return press(phrase('steppe.prompt.nose'), nose);
+      if (beat !== BEAT.HOME) return press(phrase('steppe.prompt.ask'), ask);
     }
-    if (beat === BEAT.SIT && satT < 0 && dist(p, FAR.spring) <= SIT_REACH) return press('steppe.prompt.sit', sit);
+    if (beat === BEAT.SIT && satT < 0 && dist(p, FAR.spring) <= SIT_REACH) return press(phrase('steppe.prompt.sit'), sit);
     if (beat === BEAT.TOP && dist(p, FAR.rise) <= TOP_REACH + 3) {
-      if (!looked) return press('steppe.prompt.look', look);
-      if (listenT < 0) return press('steppe.prompt.listen', listen);
+      if (!looked) return press(phrase('steppe.prompt.look'), look);
+      if (listenT < 0) return press(phrase('steppe.prompt.listen'), listen);
     }
     return null;
   }

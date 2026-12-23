@@ -13,7 +13,7 @@ export function campButton(doc, opts) {
     button.id = 'steppe-back';
     button.type = 'button';
     button.textContent = 'Back to the tent'; // (not the spec's "camp": the everyday word set replaced that word)
-    button.style.cssText = 'position:absolute;left:max(12px,env(safe-area-inset-left));top:50%;pointer-events:auto;border:0;border-radius:999px;padding:8px 14px;font-weight:700;font-size:14px;line-height:1.2;font-family:inherit;color:#fff;background:rgba(20,26,38,0.55);cursor:pointer;display:none';
+    button.style.cssText = 'position:absolute;left:max(12px,env(safe-area-inset-left));top:50%;z-index:3;pointer-events:auto;border:0;border-radius:999px;padding:8px 14px;font-weight:700;font-size:14px;line-height:1.2;font-family:inherit;color:#fff;background:rgba(20,26,38,0.55);cursor:pointer;display:none';
     button.addEventListener('click', (e) => { e.stopPropagation(); button?.blur(); go(); });
     hud.appendChild(button);
     veil = doc.createElement('div');

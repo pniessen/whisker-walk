@@ -34,6 +34,9 @@ export function felt() {
   return g;
 }
 
+// Joint heights inside a figure (offsets in the figure's own group; the group is what stands on the ground).
+const WING_HINGE_UP = 0.95, FOAL_NECK_UP = 0.95;
+
 /** A crane standing with its feet on y 0, facing +z; `wings(k)` opens them (0 folded, 1 spread, negative is a downbeat). */
 export function crane() {
   const g = group('crane');
@@ -47,7 +50,7 @@ export function crane() {
   for (const sx of [-1, 1]) mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.72, 5), dark, sx * 0.1, 0.36, 0, g);
   const wings = [-1, 1].map((sx) => {
     const hinge = new THREE.Group();
-    hinge.position.set(sx * 0.18, 0.95, 0);
+    hinge.position.set(sx * 0.18, WING_HINGE_UP, 0);
     mesh(new THREE.BoxGeometry(1.0, 0.04, 0.42), body, sx * 0.5, 0, 0, hinge);
     mesh(new THREE.BoxGeometry(0.34, 0.035, 0.34), dark, sx * 1.12, 0, -0.04, hinge);
     g.add(hinge);
@@ -68,7 +71,7 @@ export function foal() {
   for (const [x, z] of [[-0.14, 0.28], [0.14, 0.28], [-0.14, -0.28], [0.14, -0.28]]) mesh(new THREE.CylinderGeometry(0.055, 0.04, 0.7, 6), coat, x, 0.35, z, g);
   mesh(new THREE.ConeGeometry(0.07, 0.45, 6), mane, 0, 0.72, -0.52, g).rotation.x = 0.5;
   const neck = new THREE.Group();
-  neck.position.set(0, 0.95, 0.36);
+  neck.position.set(0, FOAL_NECK_UP, 0.36);
   mesh(new THREE.CylinderGeometry(0.09, 0.13, 0.5, 8), coat, 0, 0.2, 0.08, neck).rotation.x = 0.4;
   mesh(ball(0.13), coat, 0, 0.45, 0.24, neck).scale.set(0.85, 0.9, 1.45);
   for (const sx of [-1, 1]) mesh(new THREE.ConeGeometry(0.035, 0.13, 5), mane, sx * 0.07, 0.6, 0.17, neck);
