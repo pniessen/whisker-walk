@@ -156,14 +156,6 @@ describe('every story step with a place has a mark in the world', () => {
     expect(r.aim(0, { x: -3, z: 0 }, goal, 1)).not.toBe(goal); // behind the wall: round it
     expect(r.aim(0, { x: 8, z: 11 }, goal, 2)).toBe(goal); // 11 m off, open ground
   });
-
-  it('the edge pointer and the camera turn lead the way the pin leads (round a wall, not straight into it)', () => {
-    const src = readSource('src/placestory/cuestory.js');
-    expect(src).toContain('const lead = aim && aim !== goalAt ? aim : null;');
-    expect(src).toMatch(/turnStep\([^\n]*lead \?\? goalAt/); // the turn faces the next bend
-    expect(src).toMatch(/markThing\(me, cat, [^\n]*, lead\)/); // the pointer too
-    expect(src).toContain('const to = lead ?? t;');
-  });
 });
 
 describe('story findable: the story prompt wins, with room to reach', () => {

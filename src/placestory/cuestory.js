@@ -295,13 +295,12 @@ export function createStoryCues(host) {
     me.h.update(dt, cat, frame);
     me.col?.update(dt, cat);
     if (me.trail && (me.trailLeft -= dt) <= 0) dropTrail();
-    const lead = aim && aim !== goalAt ? aim : null; // (round a wall: the next turn of the way, as the pin shows it)
-    const turning = turnStep(me, dt, cat, paused || jobOpen || !!c.paused, lead ?? goalAt ?? aim);
+    const turning = turnStep(me, dt, cat, paused || jobOpen || !!c.paused, goalAt ?? aim);
     if (me.beatIn > 0 && !event && !c.paused && !cardUp && me.turns?.length === 0) { // (the beat waits for the card: the light is seen after it closes; where her look can turn, the turn leads and no beat flies)
       me.beatIn -= dt;
       if (me.beatIn <= 0 && aim && !beat && c.beat !== false) startBeat(goalAt ?? aim, cat, c.cueText ?? null); // (the camera beat looks at the goal itself)
     }
-    markThing(me, cat, cardUp || jobOpen || !!beat || turning, lead);
+    markThing(me, cat, cardUp || jobOpen || !!beat || turning);
     syncStars(c.take ?? NONE, cat);
     for (let i = 0; i < stars.length; i++) stars[i].t.update(dt, cat);
     rings.update(dt);
@@ -319,13 +318,13 @@ export function createStoryCues(host) {
   }
   // the tall light on the thing (none while the gold Pillar stands: one tall mark), and the edge pointer while it is off screen (none in a split
   // screen: each half draws its own, coop/splithud.js; none under a card, a job or the camera beat)
-  function markThing(/** @type {NonNullable<typeof cur>} */ me, /** @type {Pt} */ cat, /** @type {boolean} */ hush, /** @type {Pt | null} */ lead) {
+  function markThing(/** @type {NonNullable<typeof cur>} */ me, /** @type {Pt} */ cat, /** @type {boolean} */ hush) {
     const t = me.thing;
     beacon.place(t && !me.col ? t : null, t ? gy(t) : 0, cat);
     const doc = globalThis.document;
     if (!t || hush || !doc || doc.documentElement?.classList?.contains?.('coop-split')) { pointer?.hide(); return; }
     if (!pointer) { const hud = doc.getElementById?.('hud'); if (!hud) return; pointer = edgePointer(hud, { once: reduced }); }
-    const to = lead ?? t; thingAt.x = to.x; thingAt.z = to.z; thingAt.y = gy(to) + 1; // (the pointer leads the way the pin leads: never straight into a wall)
+    thingAt.x = t.x; thingAt.z = t.z; thingAt.y = gy(t) + 1;
     pointer.update(/** @type {never} */ (walk.camera), cat, thingAt);
   }
 
