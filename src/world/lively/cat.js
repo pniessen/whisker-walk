@@ -20,7 +20,7 @@ export const WORLD_CAT = Object.freeze({ NOTICE: 6, HELLO: 2.2, FAR: 30, TURN: 0
 export const coat = (/** @type {string} */ eyes, /** @type {number} */ base, /** @type {number} */ belly, /** @type {number} */ accent, extra = {}) => Object.freeze({ eyes, base, belly, accent, scale: 1, ...extra });
 
 const ANIM = /** @type {Record<CatMode, string>} */ ({ sit: 'perch', loaf: 'nap', sleep: 'nap', walk: 'follow' });
-const LOAF_LID = Object.freeze({ lid: 0.85 }); // the animator's nap reads userData.knead.lid as how far up the lids are: a loaf is a nap with her eyes open
+const LOAF_LID = { s: 0, last: NaN, on: false, lid: 0.85, loaf: true }; // the animator's nap reads userData.knead.lid as how far up the lids are: a loaf is a nap with her eyes open
 
 /** Her one small belonging, one mesh: a 'bowl', a 'cushion' or a 'ball' (of yarn), in `hex`. The caller stands it by her home. */
 export function catBelonging(/** @type {'bowl' | 'cushion' | 'ball'} */ kind, /** @type {number} */ hex) {

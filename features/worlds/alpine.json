@@ -4,5 +4,5 @@
   "gaps": {"catalog":"mapstep","region":"mapstep","map":"mapstep","layout":"mapstep","land":"mapstep","icon":"mapstep","jobplaces":"devswitch","jobloader":"devswitch"},
   "coop": true,
   "life": true,
-  "staged": {"label":"alpine stages ","stageCeiling":80,"totalCeiling":150,"stages":[["alpineb","b",["src/world/alpinestageb.js"],"the drawn pieces: out of the landing"],["alpinec","c",["src/world/alpinestagec.js"],"the nature kit's ground animals (marmots, hare, burrow): out of stage b"]]}
+  "staged": {"label":"alpine stages ","stageCeiling":80,"totalCeiling":150,"stages":[["alpineb","b",["src/world/alpinestageb.js"],"the drawn pieces: out of the landing"],["alpinec","c",["src/world/alpinestagec.js"],"the nature kit's ground animals (marmots, hare, burrow): out of stage b"],["alpinelively","lively",["src/world/alpinestagelively.js"],"the lively layer: the lively plan and the shared lively kit (src/world/lively/), out of stage b so it stays under its ceiling"]]}
 }
