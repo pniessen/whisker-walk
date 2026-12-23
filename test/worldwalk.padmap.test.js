@@ -8,7 +8,7 @@ import { MAP_SPOT } from '../src/tour/stops.js';
 import { SCALE } from '../src/worldwalk/graph.js';
 import { install, uninstall } from '../src/worldwalk/landscape/index.js';
 import { setLandscape } from '../src/landscapeflag.js';
-import { BALLOON, BUTTONS, STRIP, CONE, createPadMap, padDir, sector, balloonAnchor, neighbours, pushTarget, ringOrder, ringStep } from '../src/worldwalk/padmap.js';
+import { BALLOON, BUTTONS, STRIP, CONE, createPadMap, padDir, sector, balloonAnchor, neighbours, pushTarget, ringOrder, ringStep, mapOnTop } from '../src/worldwalk/padmap.js';
 import { PAD_BUTTONS } from '../src/gamepadinput.js';
 
 const ids = Object.keys(CATALOG.areas);
@@ -96,6 +96,15 @@ for (const [name, setup, spotOf] of MAPS) {
 }
 
 describe('the pad on the map', () => {
+  it('a visit present put away under the map (display:none) does not take the pad from it; shown, it does', () => {
+    const el = (cls, inner = []) => { const c = new Set(cls); const me = { classList: { contains: (k) => c.has(k) }, cls: c, querySelector: (s) => (s === '.wwm' ? inner.find((i) => i.classList.contains('wwm')) ?? null : null),
+      closest: (s) => (s.split(',').some((p) => { p = p.trim(); return (p === '.hidden' && c.has('hidden')) || (p === '.away' && c.has('away')); }) ? me : null) }; return me; };
+    const map = el(['ww-layer'], [el(['wwm'])]); const present = el(['visit-cel', 'away']);
+    const doc = /** @type {Document} */ (/** @type {unknown} */ ({ querySelectorAll: () => [map, present], getElementById: () => null }));
+    expect(mapOnTop(doc)).toBe(true);
+    present.cls.delete('away');
+    expect(mapOnTop(doc)).toBe(false);
+  });
   it('names the PlayStation buttons by the standard pad layout', () => {
     expect(BUTTONS).toMatchObject({ cross: PAD_BUTTONS.A, circle: PAD_BUTTONS.B, square: PAD_BUTTONS.X, triangle: PAD_BUTTONS.Y, l1: PAD_BUTTONS.L1, r1: PAD_BUTTONS.R1, r3: 11, up: 12, down: 13, left: 14, right: 15 });
   });

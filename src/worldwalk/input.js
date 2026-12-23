@@ -160,7 +160,7 @@ export function createMapInput({ root, view, doc, getScene, getModel, walker, at
     arrows.release(ev.key);
   };
   /** Every hand let go. */
-  const release = () => { arrows.clear(); drag = null; setGrab(false); gestures.reset(); };
+  const release = () => { arrows.clear(); drag = null; setGrab(false); gestures.reset(); if (padmap) root.removeAttribute('data-pad-own'); }; // (the map put away hands the pad back: gamepad.js)
   const onShow = () => redraw(); // (a page put away may come back with its picture gone: draw it again)
   doc.addEventListener('keydown', onKey);
   doc.addEventListener('keyup', onKeyUp);

@@ -3,7 +3,6 @@
 // there by herself (the place is lit at once, its card opens when she is there), Cross presses the card's button, Triangle goes to
 // the balloon, Square opens the list, L1/R1 go round the open places, L2/R2 zoom, the right stick looks around, R3 goes back to her.
 // Circle is the game's own back (gamepad.js, through padBack). Mouse, touch and keys are untouched. The board table keeps its own rules.
-import { walkMapIsTop } from '../gamepadnav.js';
 import { padHtml } from '../tvseam.js';
 import { padCamera } from './padcam.js';
 import { tripTo, tripToPoint, targetNode } from './model.js';
@@ -53,6 +52,13 @@ export function neighbours(/** @type {WalkModel} */ m, /** @type {string} */ id,
   }
   if (anchor && id === anchor) out.add(BALLOON);
   return [...out];
+}
+
+const OFF = '.hidden, [hidden], [inert], .away'; // (gamepadnav.js's, and a visit present put away under the map: display:none, so not above it)
+/** Is the map the top layer the pad sees? gamepadnav.js's topLayer, but a present put away does not count. */
+export function mapOnTop(/** @type {Document} */ doc) {
+  const t = [...doc.querySelectorAll('[data-pad-layer]')].filter((l) => !l.closest(OFF)).pop() ?? doc.getElementById('overlay');
+  return !!t && !t.closest(OFF) && (t.classList.contains('wwm') || !!t.querySelector('.wwm'));
 }
 
 /** How well a push fits a place: the cosine of the angle between them (the balloon owns the way nearest it); null when on top of it. */
@@ -145,7 +151,7 @@ export function createPadMap(ctx) {
     for (const s of m.stops) { const d = Math.hypot(s.x - p.x, s.z - p.z); if (!best || d < best.d) best = { id: s.id, d }; }
     return best?.id ?? null;
   };
-  const owns = () => !scene()?.style && walkMapIsTop(doc);
+  const owns = () => !scene()?.style && mapOnTop(doc);
 
   function light() {
     const want = target ?? cur;
