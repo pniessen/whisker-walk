@@ -379,3 +379,17 @@ describe('Steppe: the horses', async () => {
     life.dispose();
   });
 });
+
+// ---- play-test 13: the ford's cue line names what is drawn (the pin), never stones that are not there --------------------------------------------------
+describe('the ford cue (play-test 13)', () => {
+  it('says "at the pin" when the river lies between her and the goal, and the pin is on the near bank, then the far one', async () => {
+    const { steppeCue } = await import('../src/placestory/steppe/cue.js');
+    const { BEAT } = await import('../src/placestory/steppe/beats.js');
+    const { FELT_AT, WEST_BANK, EAST_BANK, wayTo } = await import('../src/placestory/steppe/farplaces.js');
+    const across = wayTo(WEST_BANK, FELT_AT).ford ? WEST_BANK : EAST_BANK; // the side of the river the tent is not on
+    const c = steppeCue({ beat: BEAT.HELLO, cat: { x: across.x + (across === WEST_BANK ? -30 : 30), z: across.z }, sat: false, looked: false, listening: false });
+    expect(c.cueText).toBe('Cross the river at the pin');
+    expect(c.cueText).not.toMatch(/stones/i);
+    expect(Number.isFinite(c.goal.x) && Number.isFinite(c.goal.z)).toBe(true);
+  });
+});

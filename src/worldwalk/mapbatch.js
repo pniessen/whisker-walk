@@ -11,6 +11,7 @@ import { redrockdesertOn } from '../redrockdesertflag.js';
 import { hillpathOn } from '../hillpathflag.js';
 import { tumblefordOn } from '../tumblefordflag.js';
 import { steppeOn } from '../steppeflag.js';
+import { scentmeadowOn } from '../scentmeadowflag.js';
 import { scottishhighlandsOn } from '../scottishhighlandsflag.js';
 import { himalayantrailOn } from '../himalayantrailflag.js';
 
@@ -34,6 +35,8 @@ if (mangroveboardwalkOn() && LAYOUT.mangroveboardwalk) BATCH.push({ id: 'mangrov
 if (tumblefordOn() && LAYOUT.tumbleford) BATCH.push({ id: 'tumbleford', at: where('tumbleford'), spur: [[126, 152.01], [126, 170], [103, 170], [103, 152.01]] });
 // The Steppe (?steppe=1): the Sunlands' south edge, south-east of Sunreed; its spur is a rectangle clear of its neighbours' (a hair apart, so the outline never crosses itself).
 if (steppeOn() && LAYOUT.steppe) BATCH.push({ id: 'steppe', at: where('steppe'), spur: [[16, 150.01], [16, 172], [50, 172], [50, 150.01]] });
+// Scent Meadow (?scentmeadow=1): the Sunlands' south edge, between Scottish Highlands and The Steppe; its spur is a rectangle clear of its neighbours' (a hair apart, so the outline never crosses itself).
+if (scentmeadowOn() && LAYOUT.scentmeadow) BATCH.push({ id: 'scentmeadow', at: where('scentmeadow'), spur: [[-4, 150.01], [-4, 172], [14, 172], [14, 150.01]] });
 // Scottish Highlands (?scottishhighlands=1): the Sunlands' south-west sea, south-west of Sunreed; its spur is a rectangle clear of its neighbours' (a hair apart, so the outline never crosses itself).
 if (scottishhighlandsOn() && LAYOUT.scottishhighlands) BATCH.push({ id: 'scottishhighlands', at: where('scottishhighlands'), spur: [[-6.01, 140.01], [-6.01, 164], [-36, 164], [-36, 140.01]] });
 // Himalayan Trail (?himalayantrail=1): the Cold North, west of Aurora Ice Bay; its spur is a rectangle clear of its neighbours' (a hair apart, so the outline never crosses itself).

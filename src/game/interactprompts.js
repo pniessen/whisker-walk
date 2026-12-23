@@ -669,7 +669,7 @@ export function createPromptScan(/** @type {PromptDeps} */ k) {
     if (own && s.areaLife?.weak && s.scent?.nearestMound?.(catP, 1.2)?.revealed) own = null; // a replay offer (the Reef's housewarming) never hides the dig at her paws
     s.stepNear = stepNear(/** @type {Parameters<typeof stepNear>[0]} */ (/** @type {unknown} */ (s)), catP, own); // (an open step's target in reach: it has the button to itself; game/stepnear.js)
     const hushed = s.stepNear || !!s.job?.hush?.(catP); // a place job at hand: no bystander offers (nose touch, feed, scratch, mark, nibble)
-    const lift = s.job?.lift?.(catP) ?? s.trial?.lift?.(catP) ?? s.areaLife?.lift?.(catP); // something to get up to: E does the climb
+    const lift = /** @type {{ kind?: string } | null} */ (s.prompt)?.kind === 'story' ? null : s.job?.lift?.(catP) ?? s.trial?.lift?.(catP) ?? s.areaLife?.lift?.(catP); // something to get up to: E does the climb
     if (lift) { s.prompt = { kind: 'lift', data: lift }; setPrompt(lift.line); }
     ladderA(s, catP, g, perchWorldY, k);
     ladderB(s, catP, g, lesson, k, hushed, own);
