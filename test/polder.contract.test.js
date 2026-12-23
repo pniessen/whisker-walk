@@ -265,7 +265,7 @@ function storyRig({ reducedMotion = true } = {}) {
     add: (/** @type {THREE.Object3D} */ o) => { sc.add(o); return o; },
     say: (/** @type {string} */ t) => { said.push(t); },
     addCollider: () => {},
-    addItem: (/** @type {{ id: string, x: number, z: number }} */ it) => { items.set(it.id, { x: it.x, z: it.z }); return true; },
+    addItem: (/** @type {{ id: string, x: number, z: number, reach?: number }} */ it) => { items.set(it.id, { x: it.x, z: it.z, reach: it.reach }); return true; },
     removeItem: (/** @type {string} */ id) => { items.delete(id); if (held.id === id) held.id = null; },
     holding: () => held.id,
     advance: never('advance'), finish: never('finish'), part: never('part'), rank: never('rank'), setFlags: never('setFlags'), keep: never('keep'), best: never('best'), time: never('time'), setSlot: never('setSlot'),
@@ -368,6 +368,24 @@ describe('Tulip Polder: the story (The Storks Come Home, slice 3)', () => {
     expect(rig.story.cue().caller).toEqual({ x: SR.WIEK_SEAT.x, z: SR.WIEK_SEAT.z });
     rig.at(SR.BENCH); rig.press(); rig.frames(SR.LANDED_S + 1);
     expect(rig.story.cue()).toBeNull();
+  });
+  it('keeps each next thing near the last (play-test 16): the twigs under the windvane, the bench by the stork pole, and the long carry led by way-points', async () => {
+    const { CARRY_REACH } = await import('../src/game/interactcarry.js');
+    const d = (/** @type {{ x: number, z: number }} */ a, /** @type {{ x: number, z: number }} */ b) => Math.hypot(a.x - b.x, a.z - b.z);
+    expect(d(SR.TWIGS, SR.VANE)).toBeLessThan(4); // (the pinwheel spins over it as the wheel's step ends)
+    expect(d(SR.BENCH, SR.NEST_FOOT)).toBeLessThan(10);
+    expect(d(SR.WIEK_SEAT, SR.BENCH)).toBeLessThan(3);
+    const rig = storyRig();
+    rig.at(SR.ROPE); rig.press(); rig.at(SR.WHEEL); rig.press(); rig.frames(SR.TURN_S + 0.5);
+    expect(rig.items.get('twigs').reach).toBeGreaterThanOrEqual(2 * CARRY_REACH);
+    expect(rig.story.cue().cueText).toMatch(/press E/);
+    rig.pick('twigs');
+    const way = rig.story.cue().via;
+    expect(way[0]).toEqual({ x: P.LIFT_BRIDGE.x, z: P.LIFT_BRIDGE.z }); // (the one way over the canal)
+    for (const p of way) { expect(F.reachesWithin(p.x, p.z, 0.75)).toBe(true); expect(P.inWater(p.x, p.z)).toBe(false); }
+    expect(rig.story.cue().cueText).toMatch(/press E/);
+    rig.at(SR.NEST_FOOT); rig.press(); rig.frame();
+    expect(rig.story.cue().cueText).toMatch(/press E/);
   });
   it('has every line in the phrase table (no series words) and disposes twice', async () => {
     const { phrase } = await import('../src/clanphrases.js');
