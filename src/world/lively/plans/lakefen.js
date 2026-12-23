@@ -22,7 +22,7 @@ export const PLAN = {
   ],
   stacks: [
     { id: 'sw-low', x: -26, z: 30, kind: 'low' },
-    { id: 'sw-high', x: -27.6, z: 30.8, kind: 'high', label: 'the camp crates', vantage: true },
+    { id: 'sw-high', x: -27.6, z: 30.8, kind: 'high', label: 'the tent crates', vantage: true },
     { id: 's-bales', x: 14, z: 36, kind: 'bales' },
     { id: 'w-bales', x: -28, z: 16, kind: 'bales' },
     { id: 'e-low', x: 25, z: 20.5, kind: 'low' },
@@ -46,7 +46,7 @@ export const PLAN = {
   ],
   scenics: [
     { id: 'lakefen-lake', x: -4, z: 14, label: 'the still lake' },
-    { id: 'lakefen-camp', x: 8, z: 26, label: 'the camp fire' },
+    { id: 'lakefen-camp', x: 8, z: 26, label: 'the fire by the tents' },
     { id: 'lakefen-reeds', x: -16, z: -12, label: 'the tall reeds' },
     { id: 'lakefen-fen', x: 10, z: -20, label: 'the lantern fen' },
     { id: 'lakefen-jetty', x: 1.5, z: 12, label: 'the little jetty' },
