@@ -4,7 +4,8 @@
 // cat's feet has grain). The map's colours are near white: they multiply each surface's own vertex colours, so the trail keeps its painted rim lines and the landings their tones.
 // Then, in the life, one merged mesh of stones, pebbles and dry tufts on the gorge floor only (never on the trail, in the stream or at a rock's foot). Seeded; no light, no collider; nothing moves.
 // Only the trail's lazy stage imports it (himalayantrailstageb.js), so the start-up does not grow.
-import { makePaintedGround, makeGroundDressing, dressingPlacements } from './natureground.js';
+import { makePaintedGround } from './naturegroundmat.js';
+import { makeGroundDressing, dressingPlacements } from './naturegrounddress.js';
 import * as P from './himalayantrailplan.js';
 import { makeStones } from './naturewaterbed.js';
 import { riffles } from './himalayantrailstream.js';
