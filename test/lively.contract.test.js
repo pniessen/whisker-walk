@@ -40,6 +40,15 @@ const WORLDS = {
     },
     water: async () => (await import('../src/world/fjordharbourplan.js')).inWater,
   },
+  dunes: {
+    build: async () => {
+      const { loadDunesStages } = await import('../src/world/dunesstages.js');
+      await loadDunesStages();
+      const { build } = await import('../src/world/dunes.js');
+      return build(new THREE.Scene());
+    },
+    water: async () => (await import('../src/world/dunesplan.js')).inPool,
+  },
 };
 
 const files = readdirSync(new URL('../src/world/lively/plans/', import.meta.url)).filter((f) => f.endsWith('.js'));
