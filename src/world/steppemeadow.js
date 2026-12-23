@@ -82,7 +82,7 @@ function nearSpots(/** @type {number} */ n, /** @type {number} */ seed, /** @typ
   return out;
 }
 
-export const STEPPE_DRESS = Object.freeze({ drifts: 10, perDrift: 3, flowerDrifts: 3 }); // the frame's 40k-triangle ceiling: a tuft is 54 triangles, a flower about 88, so ~30 tufts and ~14 flowers (with the stones about 3.4k in all)
+export const STEPPE_DRESS = Object.freeze({ drifts: 9, perDrift: 3, flowerDrifts: 3 }); // the frame's 40k-triangle ceiling: a tuft is 54 triangles, a flower about 88, so ~27 tufts and ~14 flowers (with the stones about 3.4k in all)
 
 /** The edging stones and pebbles along the two land tracks. Same every time. */
 export function steppeStones() {

@@ -30,7 +30,8 @@ function drawTent(kit, M, t) {
   }
   kit.put('rope', M.paint, K.paint(K.place(new THREE.CylinderGeometry(0.55, 0.7, 0.16, 10, 1, true), t.x, 3.02, t.z), ROPE, 0)); // the smoke ring at the top
   const dx = Math.sin(t.yaw), dz = Math.cos(t.yaw);
-  kit.put('wood', M.paint, K.paint(K.place(new THREE.BoxGeometry(1.24, 1.42, 0.08), t.x + dx * (R + 0.01), 1.11, t.z + dz * (R + 0.01), { yaw: t.yaw }), WOOD, 0)); // the plain wooden door frame
+  for (const side of [-1, 1]) kit.put('wood', M.paint, K.paint(K.place(new THREE.BoxGeometry(0.12, 1.42, 0.08), t.x + dx * (R + 0.01) + dz * side * 0.56, 1.11, t.z + dz * (R + 0.01) - dx * side * 0.56, { yaw: t.yaw }), WOOD, 0)); // the plain wooden door frame: two thin posts (a post, not a slab, to the walk)
+  kit.put('wood', M.paint, K.paint(K.place(new THREE.BoxGeometry(1.34, 0.12, 0.1), t.x + dx * (R + 0.01), 1.76, t.z + dz * (R + 0.01), { yaw: t.yaw }), WOOD, 0)); // and the lintel over the flap, a little proud of the posts
   kit.put('door', M.paint, K.paint(K.place(new THREE.BoxGeometry(1.0, 1.25, 0.1), t.x + dx * (R + 0.04), 1.15, t.z + dz * (R + 0.04), { yaw: t.yaw }), DOOR, 0)); // the door's dark felt flap, hung from the wall's top and facing the camp's middle (its hem clear of the grass, so it is cloth to look at, not a wall to walk into)
 }
 
