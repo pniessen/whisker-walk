@@ -1,8 +1,8 @@
 # Play-test inventory: every story, job and errand
 
-Written by `node scripts/playtest/inventory.mjs` from `scripts/playtest/items.mjs`, which reads the game's own tables where it has them. 236 items: 232 released, 4 behind a flag. Released ones run first.
+Written by `node scripts/playtest/inventory.mjs` from `scripts/playtest/items.mjs`, which reads the game's own tables where it has them. 244 items: 240 released, 4 behind a flag. Released ones run first.
 
-By kind: story 46, errand of the day 38, finds 12, neighbour quest 4, daily tallies 1, errand 125, job 10.
+By kind: story 50, errand of the day 38, finds 12, neighbour quest 4, daily tallies 1, errand 125, job 14.
 
 ## reef
 
@@ -262,6 +262,11 @@ By kind: story 46, errand of the day 38, finds 12, neighbour quest 4, daily tall
 
 | Item | Kind | What it is | Released | The judge watches |
 |---|---|---|---|---|
+| `savanna-story` | story | the story, from arrival | yes | each step the story names (its own cue) and its end |
+| `savanna-count` | job | job: count | yes | every step of the job (the game's own step counter) |
+| `savanna-calf` | job | job: calf | yes | every step of the job (the game's own step counter) |
+| `savanna-butterfly` | job | job: butterfly | yes | every step of the job (the game's own step counter) |
+| `savanna-race` | job | job: race | yes | every step of the job (the game's own step counter) |
 | `savanna-errand-race` | errand | errand: race | yes | the errand's own state and its award |
 | `savanna-errand-hop` | errand | errand: hop | yes | the errand's own state and its award |
 | `savanna-errand-stalk` | errand | errand: stalk | yes | the errand's own state and its award |
@@ -380,6 +385,24 @@ By kind: story 46, errand of the day 38, finds 12, neighbour quest 4, daily tall
 | Item | Kind | What it is | Released | The judge watches |
 |---|---|---|---|---|
 | `arches-story` | story | the story, from arrival | yes | each step the story names (its own cue) and its end |
+
+## silverleaf
+
+| Item | Kind | What it is | Released | The judge watches |
+|---|---|---|---|---|
+| `silverleaf-story` | story | the story, from arrival | yes | each step the story names (its own cue) and its end |
+
+## sunreed
+
+| Item | Kind | What it is | Released | The judge watches |
+|---|---|---|---|---|
+| `sunreed-story` | story | the story, from arrival | yes | each step the story names (its own cue) and its end |
+
+## greatwall
+
+| Item | Kind | What it is | Released | The judge watches |
+|---|---|---|---|---|
+| `greatwall-story` | story | the story, from arrival | yes | each step the story names (its own cue) and its end |
 
 ## bamboo
 

@@ -90,9 +90,11 @@ export function drawGround() {
   return m;
 }
 
+// The river's five lanes across: a damp muddy lip just past the water's edge, a pale shallow edge and a deeper middle (vertex colours), so the bank is soft and the water has depth.
+const RIVER_TONES = Object.freeze({ lip: 0x7e8758, shallow: 0xa3b8b4, deep: 0x5f8299 });
 /** The river as one flat ribbon along the plan's S-bend (its middle line, its width), a hair over the grass, left open where the ford's flat stones and track cross it (the track is drawn on the grass). */
 export function drawRiver() {
-  const pts = G.riverSpine(1);
+  const pts = G.riverSpine(2.5);
   const ford = G.fordDeck();
   const fx = ford.x2 - ford.x1;
   const fz = ford.z2 - ford.z1;
@@ -101,21 +103,31 @@ export function drawRiver() {
     return Math.hypot(p.x - (ford.x1 + fx * t), p.z - (ford.z1 + fz * t)) < ford.halfW + 0.8;
   };
   const half = P.RIVER.w / 2;
-  const pos = [];
+  const lanes = [[half + 0.7, 0.025, RIVER_TONES.lip], [half, 0.03, RIVER_TONES.shallow], [0, 0.03, RIVER_TONES.deep], [-half, 0.03, RIVER_TONES.shallow], [-half - 0.7, 0.025, RIVER_TONES.lip]];
+  const tone = lanes.map(([, , hex]) => new THREE.Color(hex));
+  const pos = /** @type {number[]} */ ([]);
+  const col = /** @type {number[]} */ ([]);
   const index = [];
+  const L = lanes.length;
   const norm = (/** @type {number} */ dx, /** @type {number} */ dz) => { const l = Math.hypot(dx, dz) || 1; return [-dz / l, dx / l]; };
   for (let i = 0; i < pts.length; i++) {
     const a = pts[Math.max(0, i - 1)];
     const b = pts[Math.min(pts.length - 1, i + 1)];
     const [nx, nz] = norm(b.x - a.x, b.z - a.z);
-    pos.push(pts[i].x + nx * half, 0.03, pts[i].z + nz * half, pts[i].x - nx * half, 0.03, pts[i].z - nz * half);
-    if (i > 0 && !atFord(pts[i]) && !atFord(pts[i - 1])) { const k = i * 2; index.push(k - 2, k, k - 1, k - 1, k, k + 1); }
+    const sway = Math.sin(i * 0.7) * 0.25 + Math.sin(i * 0.23) * 0.2; // the bank wanders a little, never inside the walk's water band
+    lanes.forEach(([off, y], k) => {
+      const o = k === 0 || k === L - 1 ? off + Math.sign(off) * Math.max(0, sway) : off;
+      pos.push(pts[i].x + nx * o, y, pts[i].z + nz * o);
+      col.push(tone[k].r, tone[k].g, tone[k].b);
+    });
+    if (i > 0 && !atFord(pts[i]) && !atFord(pts[i - 1])) for (let k = 0; k < L - 1; k++) { const p0 = (i - 1) * L + k, p1 = i * L + k; index.push(p0, p1, p0 + 1, p0 + 1, p1, p1 + 1); }
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
+  g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(col), 3));
   g.setIndex(index);
   g.computeVertexNormals();
-  const mesh = new THREE.Mesh(g, litMaterial(P.LOOK.water, { roughness: 0.25, metalness: 0 }));
+  const mesh = new THREE.Mesh(g, litMaterial(0xffffff, { vertexColors: true, roughness: 0.22, metalness: 0 }));
   mesh.name = 'steppe:river';
   mesh.receiveShadow = true;
   mesh.castShadow = false;

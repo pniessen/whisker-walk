@@ -11,6 +11,7 @@ import { build } from '../src/world/templegarden.js';
 import * as M from '../src/world/templegardenmove.js';
 import * as LP from '../src/world/templegardenlifeplan.js';
 import { readSource } from './helpers/readsrc.js';
+import { templegardenShrubColliders, templegardenShrubs, templegardenFarTrees } from '../src/world/templegardenplants.js';
 
 const CAT_R = 0.35; // CAT_RADIUS (src/playermove.js)
 const B = P.TEMPLEGARDEN_BOUNDS;
@@ -140,7 +141,7 @@ describe('Temple Garden: the layout (slice 1)', () => {
     expect(area.bounds).toEqual(B);
     expect(area.spawn).toEqual(S);
     expect(area.ground).toBe(G);
-    expect(area.colliders).toEqual(P.templegardenColliders());
+    expect(area.colliders).toEqual([...P.templegardenColliders(), ...templegardenShrubColliders()]); // the plan's solid things, then the look pass's shrubs
     expect(area.waters[0].decks).toEqual(P.WATERS[0].decks);
     expect(area.pois.length).toBe(P.TEMPLEGARDEN_POIS.length);
     expect(area.waterFx.length).toBe(1);
@@ -427,5 +428,38 @@ describe('Temple Garden: the story (Moss Sees the Koi, slice 3)', () => {
       expect(line, id).not.toMatch(/\b(danger|scared|afraid|chase|lost|fail|hurt|bite|apprentice|temple|shrine|pray|prayer|worship|offering|incense|monk|priest|bell|torii|japan|japanese|kimono|samurai|geisha|ninja)\b/i);
       if (id.startsWith('templegarden.prompt.')) expect(line, id).toMatch(/^E — /);
     }
+  });
+});
+
+// The look pass (rounds 1 to 4): a painted floor in place of path ribbons, shrubs that are solid and clear of every walk, a far wood beyond the wall.
+describe('Temple Garden: the look pass', () => {
+  it('names its painted lawn and lays no ribbon trails over it', () => {
+    const s = new THREE.Scene(); build(s);
+    expect(s.getObjectByName('templegarden:ground')).toBeTruthy();
+    expect(readSource('src/world/templegarden.js')).not.toMatch(/addTrails/);
+  });
+  it('stands each shrub clear of the walks, the water and the spawn, inside the bounds, and makes it solid', () => {
+    const shrubs = templegardenShrubs();
+    expect(shrubs.length).toBeGreaterThanOrEqual(12);
+    for (const w of shrubs) {
+      expect(P.pathGap(w.x, w.z), w.x + ',' + w.z).toBeGreaterThan(w.r);
+      expect(P.inWater(w.x, w.z)).toBe(false);
+      expect(inside(w.x, w.z)).toBe(true);
+      expect(Math.hypot(w.x - S.x, w.z - S.z)).toBeGreaterThan(3);
+    }
+    expect(templegardenShrubColliders()).toEqual(shrubs.map((w) => ({ x: w.x, z: w.z, r: w.r })));
+  });
+  it('rings the far woods outside the wall and keeps the view out of the gate open', () => {
+    const far = templegardenFarTrees();
+    expect(far.length).toBeGreaterThan(30);
+    for (const t of far) { expect(inside(t.x, t.z)).toBe(false); expect(Math.abs(t.x) < 9 && t.z > 0).toBe(false); }
+  });
+  it("puts the shrubs in the life's own group, still within its draw budget", async () => {
+    await loadTemplegardenStages();
+    const s = new THREE.Scene(), a = build(s), life = a.life({});
+    expect(life.group.getObjectByName('templegarden:shrubs')).toBeTruthy();
+    let draws = 0; life.group.traverse((o) => { if (o.isMesh || o.isPoints) draws++; });
+    expect(draws).toBeLessThanOrEqual(8);
+    life.dispose();
   });
 });

@@ -6,17 +6,18 @@ import { litMaterial } from '../render/materials.js';
 import { hash01 } from './hashmath.js';
 import { paint, place } from './hollowkit.js';
 import * as P from './lavenderplan.js';
+import * as R from './lavenderrows.js';
 
 const L = P.LOOK, G = P.LIGHT;
 /** @typedef {ReturnType<typeof import('./hollowkit.js').createKit>} Kit */
-/** @typedef {{ paint: THREE.Material }} Mats */
-export function lavenderMaterials() {
-  return { paint: litMaterial(0xffffff, { vertexColors: true, roughness: 0.92 }) };
+/** @typedef {{ paint: THREE.Material, rows?: THREE.Material }} Mats */
+export function lavenderMaterials() { // the rows' own is double-sided: a flower spike is one thin triangle
+  return { paint: litMaterial(0xffffff, { vertexColors: true, roughness: 0.92 }), rows: litMaterial(0xffffff, { vertexColors: true, roughness: 0.92, side: THREE.DoubleSide }) };
 }
 export const box = (/** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ d) => new THREE.BoxGeometry(w, h, d);
 export const flat = (/** @type {number} */ w, /** @type {number} */ d) => new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2);
 const SAND = 0xcbb88c; // the cart track and the ramps: warm sand
-const TOP = 0.02, ON = 0.035; // a terrace's top is drawn a hair over the ground; a path or a ramp's face a hair over that
+const TOP = 0.02, ON = 0.035, EARTH = 0.028; // a terrace's top is drawn a hair over the ground; a path or a ramp's face a hair over that
 
 /** A flat quad from (x0, z0) to (x1, z1), `w` wide, at height `y`. */
 export function quad(/** @type {number} */ x0, /** @type {number} */ z0, /** @type {number} */ x1, /** @type {number} */ z1, /** @type {number} */ w, /** @type {number} */ y) {
@@ -75,7 +76,7 @@ export function drawTerraces(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
       for (let k = 0; k < n; k++) {
         const x0 = s0 + ((s1 - s0) * k) / n, x1 = s0 + ((s1 - s0) * (k + 1)) / n;
         kit.put('stone', M.paint, paint(place(box(x1 - x0, hi - lo + 0.9, 0.6), (x0 + x1) / 2, (lo - 0.9 + hi) / 2, w.z - 0.3), L.stone, hash01(x0, w.z, 5) - 0.5));
-        kit.put('stone', M.paint, paint(place(box(x1 - x0 - 0.1, 0.12, 0.8), (x0 + x1) / 2, hi + 0.04, w.z - 0.3), 0xcfc8ba, hash01(x0, w.z, 6) - 0.5));
+        kit.put('stone', M.paint, paint(place(box(x1 - x0 - 0.1, 0.12, 0.8), (x0 + x1) / 2, hi + 0.04, w.z - 0.3), 0xeadcbc, hash01(x0, w.z, 6) - 0.5));
       }
     }
   }
@@ -162,8 +163,9 @@ export function rowClear(/** @type {number} */ x, /** @type {number} */ z, /** @
 }
 
 /** The lavender: long rows that follow each terrace's contour (a gentle curve), a row of two tones with a strip of leaf under it, in pieces of 3 m; walk-through (no collider). Returns the number of rows' pieces drawn. */
-export function drawRows(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @type {{ y: (x: number, z: number) => number }} */ ground, /** @type {{ x: number, z: number, r: number }[]} */ solids) {
+export function drawRows(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @type {{ y: (x: number, z: number) => number }} */ ground, /** @type {{ x: number, z: number, r: number }[]} */ solids, /** @type {'high' | 'low' | 'lite'} */ tier = 'high') {
   const B = P.LAVENDER_BOUNDS, PIECE = 3, PITCH = P.ROW_PITCH * 3; // a drawn row stands for three real ones (a row every 1.2 m: the far ones are slice 2's baked texture)
+  const mat = M.rows ?? M.paint;
   let n = 0;
   for (const t of P.TERRACES) {
     for (let k = 0, z0 = t.minZ + 2.4; z0 < t.maxZ - 1.5; k++, z0 += PITCH) {
@@ -173,10 +175,13 @@ export function drawRows(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @typ
         const xa = x, xb = x + PIECE, za = rz(xa), zb = rz(xb), mx = (xa + xb) / 2, mz = (za + zb) / 2;
         if (![xa, mx, xb].every((q) => rowClear(q, rz(q), ground, solids))) continue;
         const yaw = Math.atan2(za - zb, xb - xa), len = Math.hypot(xb - xa, zb - za) + 0.1, j = hash01(mx, mz, 19);
-        kit.put('leaf', M.paint, paint(place(flat(len, 1.5), mx, t.y + ON, mz, { yaw }), 0x7d8f6a, j - 0.5), { noCast: true });
-        const r = 0.32 + 0.07 * j; // a row is a low rounded mound (a six-sided bar, squashed), a lighter tone on its crown
-        kit.put('bloom', M.paint, paint(place(new THREE.CylinderGeometry(r, r * 1.15, len, 6, 1, true).rotateZ(Math.PI / 2), mx, t.y + r * 0.62 + ON, mz, { sy: 0.78, yaw }), j > 0.5 ? L.lavender : 0x9a8ac4, j - 0.5), { noCast: true });
-        kit.put('bloom', M.paint, paint(place(new THREE.CylinderGeometry(r * 0.55, r * 0.7, len * 0.94, 5, 1, true).rotateZ(Math.PI / 2), mx, t.y + r * 0.95 + ON, mz, { yaw }), 0xa898d2, 0.5 - j), { noCast: true });
+        kit.put('leaf', mat, paint(place(flat(len, 2.2), mx, t.y + EARTH, mz, { yaw }), R.ROW_LOOK.earth, j - 0.5), { noCast: true }); // the dry earth the row stands in
+        const gap = P.pathGap(mx, mz), near = gap < R.NEAR && tier !== 'lite', each = near ? 4 : tier === 'lite' ? 2 : 3, spikes = R.spikesFor(gap, tier);
+        for (let c = 0; c < each; c++) { // the clumps: close and full near a path, fewer and larger far off
+          const cx = xa + (c + 0.5) * (PIECE / each) + (hash01(mx, c, 23) - 0.5) * 0.2, cz = rz(cx) + (hash01(c, mz, 24) - 0.5) * 0.18;
+          const s = hash01(cx, cz, 25), r = near ? 0.42 + 0.1 * s : each === 2 ? 0.66 + 0.1 * s : 0.52 + 0.1 * s, h = near ? 0.42 + 0.1 * s : 0.46 + 0.08 * s;
+          kit.put('bloom', mat, R.clumpGeometry(cx, t.y + ON - 0.01, cz, r, h, spikes, near ? R.SIDES.near : R.SIDES.far), { noCast: true });
+        }
         n += 1;
       }
     }
