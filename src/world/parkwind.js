@@ -20,7 +20,8 @@ export const DRIFT_MESH = 'parkBreeze';
 export const STILL_T = 4, STILL_AMP = 0.6; // reduced motion: one fixed, pleasant lean
 export const DIR = Object.freeze({ x: 0.83, z: 0.55 }); // the way the air goes
 export const CROWN_REACH = 0.8; // metres a crown's top moves down-wind at the peak of a gust (the weight is 1 at the top, 0.3 at the crown's underside)
-export const REED_REACH = 0.3, FLOWER_REACH = 0.09;
+export const REED_REACH = 0.3, FLOWER_REACH = 0.09, BUSH_REACH = 0.12; // a bush's top moves 12 cm at the peak of a gust
+const BUSHES = [[-10, 26], [10, 18], [-20, -6], [4, -24], [-35, -20], [35, 20], [-35, 35], [35, -30]]; // the park's eight bushes (park.js)
 export const LEAF_TRIS = 4, LEAVES_HIGH = 44, TRI_CAP = 500;
 const POND = Object.freeze({ x: -14, z: 2, r: 7 });
 const FOUNTAIN = Object.freeze({ x: 0, z: 20 });
@@ -212,6 +213,14 @@ export function addParkWind(life, walk, colliders) {
     if (!crown) continue;
     const bb = /** @type {THREE.Box3} */ (crown.geometry.boundingBox);
     add(crown, (_x, y) => CROWN_REACH * crownWeight(y, bb.min.y, bb.max.y), 1, 0.1);
+  }
+  for (const [bx, bz] of BUSHES) { // the eight bushes lean and shimmer too (a bare mesh, or the pivot group's mesh once the walk's wind registry has it)
+    const o = scene.children.find((c) => Math.abs(c.position.x - bx) < 1e-6 && Math.abs(c.position.z - bz) < 1e-6 && !c.userData?.canopy);
+    const m = /** @type {THREE.Mesh | undefined} */ (o && (/** @type {THREE.Mesh} */ (o).isMesh ? o : o.children.find((k) => /** @type {THREE.Mesh} */ (k).isMesh)));
+    if (!m?.geometry?.attributes?.position) continue;
+    m.geometry.computeBoundingBox();
+    const bb = /** @type {THREE.Box3} */ (m.geometry.boundingBox);
+    add(m, (_x, y) => BUSH_REACH * crownWeight(y, bb.min.y, bb.max.y), 1.3, 0.1);
   }
   add(/** @type {THREE.Mesh | null} */ (scene.getObjectByName(BEAUTY_MESH) ?? null), beautyReach, 1.6, 0.12);
   const plan = still ? [] : leafPlan(leafCrowns(scene.children), colliders, level === 'low' ? LEAVES_HIGH / 2 : LEAVES_HIGH);
