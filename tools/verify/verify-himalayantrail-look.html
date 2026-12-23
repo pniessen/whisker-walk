@@ -19,20 +19,23 @@
   const env = setUpRenderer(renderer, true);
   renderer.setPixelRatio(1);
   await loadHimalayantrailStages();
-  const scene = new THREE.Scene();
-  const area = build(scene, {});
-  scene.environment = env;
-  scene.environmentIntensity = 0.45;
-  const sun = createSun();
-  sun.castShadow = true;
-  sun.shadow.mapSize.set(4096, 4096);
-  Object.assign(sun.shadow.camera, { left: -75, right: 75, top: 75, bottom: -75, near: 1, far: 260 });
-  sun.position.setLength(90);
-  scene.add(sun, createFill(area.groundBounce));
+  // A fresh scene per view, as the game builds one per walk: the painted ground is laid by the build and handed back when its life is disposed.
+  let scene, area;
+  const fresh = () => {
+    scene = new THREE.Scene();
+    area = build(scene, {});
+    scene.environment = env;
+    scene.environmentIntensity = 0.45;
+    const sun = createSun();
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(4096, 4096);
+    Object.assign(sun.shadow.camera, { left: -75, right: 75, top: 75, bottom: -75, near: 1, far: 260 });
+    sun.position.setLength(90);
+    scene.add(sun, createFill(area.groundBounce), cat);
+  };
   const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 300);
   const player = createPlayer(camera, null, { headless: true });
   const cat = buildCat('tabby');
-  scene.add(cat);
 
   const F = (x, z, tx, tz, opts = {}) => ({ x, z, deg: (Math.atan2(-(tx - x), -(tz - z)) * 180) / Math.PI, ...opts });
   const SPOTS = { // the look pass's views: the cat at (x, z) facing (tx, tz); `up` tilts the follow camera (radians); `cam` / `at` is a free camera; `wait` is seconds of life before the picture
@@ -45,6 +48,7 @@
   window.__shot = (name) => {
     const s = SPOTS[name];
     life?.dispose();
+    fresh();
     life = area.life({ reducedMotion: false });
     player.setAvatar(cat, 3.5);
     player.setGround(area.ground);
