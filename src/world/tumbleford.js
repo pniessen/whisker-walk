@@ -13,7 +13,7 @@ import { ST } from './tumblefordstages.js'; // the stage's slot (filled by its c
 
 export { TUMBLEFORD_NAME, TUMBLEFORD_BOUNDS, TUMBLEFORD_SPAWN } from './tumblefordplan.js';
 
-const SKY = Object.freeze({ top: P.LOOK.top, horizon: P.LOOK.horizon });
+const SKY = Object.freeze({ top: 0x86acd0, horizon: 0xeed6ae }); // the look pass: a deeper desert blue over a warm dusty horizon (the plan's P.LOOK sky was a pale wash)
 
 export function build(/** @type {import('three').Scene} */ scene) {
   return withLocalUuids('tumbleford-build', () => {

@@ -39,20 +39,32 @@ function drawCorral(/** @type {Ctx} */ c) {
   for (const sx of [-0.9, 0.9]) box(c, 'trough', DARK, 0.15, 0.4, 0.7, T.x + sx, 0.2, T.z);
 }
 
-/** The cactus garden: the plan's seeded, rounded green cacti (a trunk with a domed top and one or two stubby arms, a pale flower), then low stones between them. */
+/** A cactus part with vertical ribs: each ring's radius dips between `ribs` ridges and the grooves are painted darker (round the centre cx, cz), so the ribs read from the path. */
+function ribbed(/** @type {THREE.BufferGeometry} */ g, /** @type {number} */ ribs, /** @type {number} */ cx, /** @type {number} */ cz) {
+  const p = g.attributes.position, col = g.attributes.color;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i) - cx, z = p.getZ(i) - cz, k = Math.abs(Math.cos((Math.atan2(z, x) * ribs) / 2)), r = Math.hypot(x, z) > 0.02 ? 0.88 + 0.12 * k : 1, d = 0.72 + 0.28 * k;
+    p.setX(i, cx + x * r); p.setZ(i, cz + z * r); col.setXYZ(i, col.getX(i) * d, col.getY(i) * d, col.getZ(i) * d);
+  }
+  g.computeVertexNormals();
+  return g;
+}
+
+/** The cactus garden: the plan's seeded, rounded green cacti (a ribbed trunk with a domed top, one or two arms that turn up at an elbow, a pale flower on top), then low stones between them. */
 function drawCacti(/** @type {Ctx} */ c) {
   for (const k of P.cactiScatter()) {
     const s = k.s, tone = hash01(k.x, k.z, 9) * 2 - 1;
-    c.kit.put('cactus', c.M.paint, paint(place(new THREE.CylinderGeometry(0.28 * s, 0.32 * s, 1.5 * s, 9), k.x, 0.75 * s, k.z), L.cactus, tone));
-    c.kit.put('cactus', c.M.paint, paint(place(new THREE.SphereGeometry(0.28 * s, 9, 6), k.x, 1.5 * s, k.z, { sy: 0.85 }), L.cactus, tone));
+    c.kit.put('cactus', c.M.paint, ribbed(paint(place(new THREE.CylinderGeometry(0.3 * s, 0.34 * s, 1.5 * s, 14, 2, true), k.x, 0.75 * s, k.z, { yaw: k.yaw }), L.cactus, tone), 7, k.x, k.z));
+    c.kit.put('cactus', c.M.paint, ribbed(paint(place(new THREE.SphereGeometry(0.3 * s, 14, 5, 0, Math.PI * 2, 0, Math.PI / 2), k.x, 1.5 * s, k.z, { sy: 0.9, yaw: k.yaw }), L.cactus, tone), 7, k.x, k.z));
     const arms = 1 + (hash01(k.x, k.z, 5) > 0.5 ? 1 : 0);
     for (let i = 0; i < arms; i++) {
-      const a = k.yaw + i * Math.PI, ax = k.x + Math.cos(a) * 0.5 * s, az = k.z + Math.sin(a) * 0.5 * s, ay = (0.7 + 0.3 * i) * s;
-      c.kit.put('cactus', c.M.paint, paint(place(new THREE.CylinderGeometry(0.15 * s, 0.15 * s, 0.5 * s, 7), ax, ay + 0.25 * s, az), L.cactus, tone));
-      c.kit.put('cactus', c.M.paint, paint(place(new THREE.SphereGeometry(0.15 * s, 7, 5), ax, ay + 0.5 * s, az), L.cactus, tone));
-      c.kit.put('cactus', c.M.paint, paint(place(new THREE.CylinderGeometry(0.12 * s, 0.12 * s, 0.36 * s, 6), (k.x + ax) / 2, ay, (k.z + az) / 2, { roll: Math.PI / 2, yaw: -a }), L.cactus, tone));
+      const a = k.yaw + i * Math.PI, ax = k.x + Math.cos(a) * 0.52 * s, az = k.z + Math.sin(a) * 0.52 * s, ay = (0.62 + 0.28 * i) * s, up = (0.55 - 0.12 * i) * s;
+      c.kit.put('cactus', c.M.paint, paint(place(new THREE.CylinderGeometry(0.15 * s, 0.15 * s, 0.42 * s, 8, 1, true), (k.x + ax) / 2, ay, (k.z + az) / 2, { roll: Math.PI / 2, yaw: -a }), L.cactus, tone));
+      c.kit.put('cactus', c.M.paint, paint(place(new THREE.SphereGeometry(0.16 * s, 8, 5), ax, ay, az), L.cactus, tone)); // the elbow
+      c.kit.put('cactus', c.M.paint, ribbed(paint(place(new THREE.CylinderGeometry(0.15 * s, 0.16 * s, up, 10, 1, true), ax, ay + up / 2, az), L.cactus, tone), 5, ax, az));
+      c.kit.put('cactus', c.M.paint, paint(place(new THREE.SphereGeometry(0.15 * s, 10, 4, 0, Math.PI * 2, 0, Math.PI / 2), ax, ay + up, az, { sy: 0.9 }), L.cactus, tone));
     }
-    c.kit.put('flower', c.M.paint, paint(place(new THREE.SphereGeometry(0.09 * s, 6, 4), k.x, 1.82 * s, k.z), 0xe8a0a8, 0));
+    c.kit.put('flower', c.M.paint, paint(place(new THREE.SphereGeometry(0.09 * s, 6, 4), k.x, 1.5 * s + 0.26 * s, k.z, { sy: 0.7 }), 0xf2c94c, 0));
   }
 }
 
@@ -101,19 +113,11 @@ function drawArroyo(/** @type {Ctx} */ c) {
   }
 }
 
-/** Scrub on the flats and loose stones, seeded: never on a path, a collider, the spawn or a point of interest, never beyond the plain. */
+/** Loose stones on the flats, seeded: never on a path, a collider, the spawn or a point of interest, never beyond the plain (the scrub is the nature kit's sagebrush now, tumblefordplants.js). */
 function drawScatter(/** @type {Ctx} */ c) {
   const solid = P.tumblefordColliders();
   const homes = [...PRAIRIE_DOG_SPOTS, ...SOUND_SPOTS.filter((s) => s.id === 'calf-bleat')]; // the burrows and the calf stand clear of the scrub (slice 2)
   const free = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ r) => !homes.some((h) => Math.hypot(x - h.x, z - h.z) < r * 1.6 + 1) && x > B.minX + 2 &&x < B.maxX - 2 && z > B.minZ + 3 && z < B.maxZ - 2 && P.pathGap(x, z) > r + 0.4 && !solid.some((k) => Math.hypot(x - k.x, z - k.z) < k.r + r + 0.4) && P.BUILDINGS.every((b) => Math.abs(x - b.x) > b.w / 2 + 1 || Math.abs(z - b.z) > b.d / 2 + 2.5) && Math.hypot(x - P.DEPOT.x, z - P.DEPOT.z) > 5 && !P.TUMBLEFORD_POIS.some((p) => Math.hypot(x - p.x, z - p.z) < r + 1.5) && !(z > P.CORRAL.z - P.CORRAL.d / 2 - 1 && z < P.CORRAL.z + P.CORRAL.d / 2 + 1 && x > P.CORRAL.x - P.CORRAL.w / 2 - 1 && x < P.CORRAL.x + P.CORRAL.w / 2 + 1);
-  const dry = [0x9a9a5a, 0x8a8a52, 0xa89a62];
-  for (let i = 0, placed = 0; i < 400 && placed < 34; i++) {
-    const x = B.minX + hash01(i, 1, 301) * (B.maxX - B.minX), z = B.minZ + hash01(i, 2, 302) * (B.maxZ - B.minZ), s = 0.4 + hash01(i, 3, 303) * 0.45;
-    if (!free(x, z, s)) continue;
-    placed += 1;
-    c.kit.put('scrub', c.M.paint, paint(blob(x, s * 0.5, z, s, 310 + i, { detail: 1, squash: 0.7 }), dry[i % 3], hash01(i, 4, 304) * 2 - 1));
-    c.kit.put('scrub', c.M.paint, paint(blob(x + s * 0.7, s * 0.3, z + s * 0.2, s * 0.6, 330 + i, { detail: 0, squash: 0.8 }), dry[(i + 1) % 3], 0));
-  }
   for (let i = 0, placed = 0; i < 400 && placed < 30; i++) {
     const x = B.minX + hash01(i, 5, 305) * (B.maxX - B.minX), z = B.minZ + hash01(i, 6, 306) * (B.maxZ - B.minZ), s = 0.15 + hash01(i, 7, 307) * 0.3;
     if (!free(x, z, s)) continue;
@@ -139,7 +143,7 @@ function drawFlags(/** @type {Ctx} */ c) {
   }
 }
 
-/** The edges, a metre outside the box so none can be touched: a continuous timber hoarding along the north, rail fences east, west and south, and a prickly-pear hedge of rounded pads beyond the east and west rails. */
+/** The edges, a metre outside the box so none can be touched: a continuous timber hoarding along the north, rail fences east, west and south (the ragged mesquite hedge beyond them is the nature kit's, tumblefordplants.js). */
 function drawEdges(/** @type {Ctx} */ c) {
   const x0 = B.minX - 0.6, x1 = B.maxX + 0.6, z0 = B.minZ - 0.6, z1 = B.maxZ + 0.6, cx = (x0 + x1) / 2, w = x1 - x0;
   box(c, 'hoarding', 0x8a6a4a, w, 2.6, 0.14, cx, 1.3, z0, {}, 0.3);
@@ -149,20 +153,41 @@ function drawEdges(/** @type {Ctx} */ c) {
   for (const x of [x0, x1]) {
     for (const y of [0.55, 1.05]) box(c, 'rails', PLANK, 0.07, 0.12, z1 - z0, x, y, (z0 + z1) / 2);
     for (let z = z0; z <= z1; z += 3) pole(c, 'fence', DARK, 0.09, 1.3, x, z, 0.08);
-    for (let z = z0 + 1; z < z1; z += 2) c.kit.put('pear', c.M.paint, paint(place(new THREE.IcosahedronGeometry(0.75, 0), x + Math.sign(x) * (1.1 + hash01(z, 1, 90) * 0.4), 0.55, z, { sx: 0.8, sy: 0.85, yaw: hash01(z, 2, 91) * 3 }), L.cactus, hash01(z, 3, 92) * 2 - 1));
   }
 }
 
-/** Far flat red-orange mesa cards in haze, beyond the plain: our own trapezoids of mixed height, never named, never climbable, dimmed to the horizon colour with distance. */
+/** One butte's outline (w wide, h tall): a pale talus skirt, steep banded cliffs in several rows (so the strata can be painted), a jutting caprock and a flat or stepped top. Our own proportions, seeded by k. @param {number} w @param {number} h @param {number} k */
+function butteShape(w, h, k) {
+  const l = 0.26 + hash01(k, 1, 71) * 0.1, r = 0.26 + hash01(k, 2, 72) * 0.1, step = hash01(k, 3, 73) < 0.5 ? 0.9 : 1, s = new THREE.Shape();
+  /** @type {[number, number][]} */ const pts = [[-0.5, 0], [0.5, 0], [r + 0.13, 0.16], [r + 0.05, 0.3], [r + 0.02, 0.5], [r, 0.7], [r - 0.01, 0.88], [r + 0.02, 0.92], [r + 0.02, 1], [0, 1], [-0.04, step], [-l - 0.02, step], [-l - 0.02, step - 0.08], [-l, step - 0.12], [-l - 0.02, 0.62], [-l - 0.05, 0.32], [-l - 0.14, 0.15]];
+  s.moveTo(pts[0][0] * w, 0); for (const [x, y] of pts.slice(1)) s.lineTo(x * w, y * h); s.closePath();
+  return s;
+}
+
+/** Paints a butte by height: the talus fades toward the sand, the cliffs carry soft red and buff bands, the caprock is darker, and all of it is hazed toward the horizon by `far`. @param {THREE.BufferGeometry} g @param {number} h @param {number} far @param {number} k */
+function strata(g, h, far, k) {
+  const pos = g.attributes.position, col = g.attributes.color, base = new THREE.Color(L.mesa), sand = new THREE.Color(0xd8b07c), haze = new THREE.Color(L.horizon), cap = new THREE.Color(0x8e4a2e), t = new THREE.Color();
+  for (let i = 0; i < pos.count; i++) {
+    const y = Math.max(0, pos.getY(i) + 0.3) / h;
+    t.copy(base).offsetHSL(0, 0, Math.sin(y * 19 + k) * 0.035 + (y > 0.55 && y < 0.62 ? 0.07 : 0));
+    if (y < 0.3) t.lerp(sand, 0.45 * (1 - y / 0.3));
+    if (y > 0.86) t.lerp(cap, 0.55);
+    t.lerp(haze, far);
+    col.setXYZ(i, t.r, t.g, t.b);
+  }
+}
+
+/** Far red-orange buttes beyond the plain, in two hazy rows: a near ring of twelve and a lower, paler ring behind. Our own shapes of mixed height, never named, never climbable, dimmed to the horizon colour with distance. */
 function drawMesas(/** @type {Ctx} */ c) {
-  const haze = new THREE.Color(L.horizon), near = new THREE.Color(L.mesa), tone = new THREE.Color();
   const cards = [[-2.2, 20, 9], [-1.7, 14, 6], [-1.2, 26, 11], [-0.5, 18, 7], [0.1, 24, 10], [0.7, 16, 6], [1.3, 28, 12], [1.9, 18, 8], [2.6, 22, 9], [3.2, 14, 6], [3.8, 24, 10], [4.4, 18, 7]];
-  cards.forEach(([a, w, h], i) => {
-    const r = 60 + (i % 3) * 1.5, x = Math.cos(a) * r, z = Math.sin(a) * r * 0.9;
-    const shape = new THREE.Shape(); shape.moveTo(-w / 2, 0); shape.lineTo(w / 2, 0); shape.lineTo(w * 0.34, h); shape.lineTo(-w * 0.38, h * 0.9); shape.closePath();
-    const g = new THREE.ExtrudeGeometry(shape, { depth: 1.2, bevelEnabled: false });
-    tone.copy(near).lerp(haze, 0.3 + 0.08 * (i % 3));
-    c.kit.put('mesa', c.M.paint, paint(place(g, x, -0.3, z, { yaw: Math.atan2(-x, -z) }), tone.getHex(), 0), { noCast: true });
+  const back = [[-1.95, 34, 7], [-0.85, 30, 6], [0.4, 38, 8], [1.6, 32, 7], [2.9, 36, 8], [4.1, 30, 6]];
+  [...cards.map((q, i) => [...q, 60 + (i % 3) * 1.5, 0.22 + 0.08 * (i % 3)]), ...back.map((q) => [...q, 80, 0.55])].forEach(([a, w, h, r, far], i) => {
+    const x = Math.cos(a) * r, z = Math.sin(a) * r * 0.9, depth = w * 0.45;
+    const g = new THREE.ExtrudeGeometry(butteShape(w, h, i), { depth, bevelEnabled: false });
+    g.translate(0, 0, -depth / 2);
+    const p = paint(place(g, x, -0.3, z, { yaw: Math.atan2(-x, -z) }), L.mesa, 0);
+    strata(p, h, far, i);
+    c.kit.put('mesa', c.M.paint, p, { noCast: true });
   });
 }
 
