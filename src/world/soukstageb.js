@@ -8,7 +8,7 @@ import * as P from './soukplan.js';
 import * as K from './hollowkit.js';
 import { litMaterial } from '../render/materials.js';
 import { hash01 } from './hashmath.js';
-import { addSoukWalls, END_H } from './soukwalls.js';
+import { addSoukWalls, END_H, END_Z } from './soukwalls.js';
 import { addSoukFirstView } from './soukfirst.js';
 import { addSoukShade } from './soukshade.js';
 import { createSoukLife } from './souklife.js'; import { addRockAndBark } from './soukrock.js'; import { addSoukGround } from './soukground.js'; import { addSoukWind } from './soukwind.js'; import { addSoukCorners } from './soukcorners.js'; import { addSoukWater } from './soukwater.js'; // addSoukWind: the breeze (soukwind.js); addRockAndBark: the walls' rubble footing and plaster skin (soukrock.js)
@@ -46,7 +46,7 @@ function drawLane(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   for (let z = 26; z > -8; z -= 0.95) box(kit, M, 'bands', 6.4, 0.012, 0.95 * 0.46, 0, 0.04, z - 0.2, SUN); // ...and its warm bands (46 per cent, 0.95 m apart)
   for (const [z0, z1] of [[12.2, 26.2], [-8, -2.7], [-1.3, 9.8]]) box(kit, M, 'walls', 0.8, 4, z1 - z0, -3.6, 2, (z0 + z1) / 2, WALL[0]); // the west wall, open at the side alley and at the plank's doorway (the plank is above the wall's top)
   box(kit, M, 'walls', 0.8, 4, 34.2, 3.6, 2, 9.1, WALL[1]); // the east wall
-  box(kit, M, 'walls', 7.2, GATE_END_H, 0.8, 0, GATE_END_H / 2, 26.2, WALL[2]); // the gate's end: a kerb, so the follow camera behind her (2 m off it at the arrival) sees over it
+  box(kit, M, 'walls', 7.2, GATE_END_H, 0.8, 0, GATE_END_H / 2, END_Z, WALL[2]); // the gate's end: a kerb, so the follow camera behind her (2 m off it at the arrival) sees over it
   for (let k = 0; k < 9; k++) { // beams across the lane, and between them the slats of the roof, 3.6 m up (they cast nothing)
     const z = 25.2 - k * 4;
     box(kit, M, 'slats', 7.2, 0.18, 0.22, 0, 3.7, z, WOOD, { jit: ((k * 3) % 5) - 2 }); // each beam its own weathering

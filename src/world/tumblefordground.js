@@ -3,6 +3,7 @@
 // The walk's ground is flat (the flat-trace physics), so the 0.6 m arroyo and the 0.8 m rise are painted, never dug or heaped; she can never drop into either.
 import * as P from './tumblefordplan.js';
 import { addTrails } from './pathribbon.js';
+import { path } from './builder.js';
 import { smoothstep, lerp3, lin } from './dressing.js';
 
 const SAND = lin(P.LOOK.sand);
@@ -30,6 +31,7 @@ export function tumblefordGroundTint(/** @type {number} */ x, /** @type {number}
 
 /** The trails, one ribbon mesh per kind: street dust, boardwalk planks, packed-sand trails, arroyo gravel. They run past the box's edge so no end shows. */
 export function drawTrails(/** @type {import('three').Scene} */ scene) {
-  const edge = P.TUMBLEFORD_BOUNDS.maxZ, rows = /** @type {[string, string, number][]} */ ([['street', 'sand', P.LOOK.dust], ['boards', 'wood', 0xa68558], ['arroyo', 'sand', 0xa89878], ['trail', 'sand', P.LOOK.path], ['longtrail', 'sand', P.LOOK.path]]);
+  const edge = P.TUMBLEFORD_BOUNDS.maxZ, rows = /** @type {[string, string, number][]} */ ([['boards', 'wood', 0xa68558]]); // the look pass paints the street, trails and arroyo into the ground itself (tumblefordpaint.js, no seam): only the planks stay a ribbon
+  for (const g of P.PATHS) if (g.role !== 'boards') for (const s of g.segs) scene.add(path(...(/** @type {[number, number, number, number]} */ (s)), g.w, { footprint: true })); // the painted ones keep their hidden footprints (what the walk and the gate rules read as a path)
   for (const [role, surface, color] of rows) addTrails(scene, P.PATHS.filter((g) => g.role === role).map((g) => ({ w: g.w, segs: g.segs })), { surface, color }, `tumbleford-${role}`, { edge, extend: role === 'street' || role === 'arroyo' ? 14 : 0 });
 }
