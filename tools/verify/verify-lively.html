@@ -34,7 +34,9 @@
     await Object.values(st).find((f) => typeof f === 'function' && /^load.*Stages$/.test(f.name))();
     area = build(scene, {});
     const s = area.spawn;
-    SPOTS = Object.fromEntries(NEWSPOTS[world].map((p, i) => [`s${i + 1}`, world === 'redwoodfog' ? [s.x, s.z, p[2], p[3]] : p]));
+    const PL = (await import(`/src/world/lively/plans/${world}.js`)).PLAN; // four spots, each 4.5 m back from one baked cluster, looking at it
+    const picks = [0, 2, 4, 6].map((i) => PL.clusters[i]).filter(Boolean);
+    SPOTS = Object.fromEntries(picks.map((c, i) => { const d = Math.hypot(c.x, c.z) || 1; const x = c.x - (c.x / d) * 4.5, z = c.z - (c.z / d) * 4.5; return [`s${i + 1}`, [x, z, (Math.atan2(x - c.x, z - c.z) * 180) / Math.PI, 0.12]]; }));
   } else if (world === 'fjord') {
     const { loadFjordStages } = await import('/src/world/fjordstages.js');
     const { build } = await import('/src/world/fjord.js');
