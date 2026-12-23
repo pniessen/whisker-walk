@@ -56,7 +56,7 @@ describe('Himalayan Trail: the plan', () => {
       for (const p of P.HIMALAYANTRAIL_POIS) expect(reach(p.x, p.z), p.x + ',' + p.z).toBe(true);
     });
     it('reaches the tea house door, the shed, the pen, the drying line, the firewood, the bench and the far lookout', () => {
-      for (const [x, z] of [[20, -14.6], [27, -9.5], [32, -4], [24, -18.5], [28, -16.5], [-8, -8], [36, 4], [7, -8]]) expect(reach(x, z, 1), x + ',' + z).toBe(true);
+      for (const [x, z] of [[20, -14.6], [27, -9.5], [32, -4], [35, -9], [28, -16.5], [-8, -8], [36, 4], [7, -8]]) expect(reach(x, z, 1), x + ',' + z).toBe(true);
     });
     it('never stands her below the foot shelf: the gorge floor (PIT) is out of reach, every cell is at 0 m or higher', () => {
       expect(P.PIT).toBeLessThan(-1);
@@ -181,6 +181,12 @@ describe('Himalayan Trail: things to do (look 2)', () => {
     const spots = [...F.FINDS, ...F.SCENICS, ...F.himalayantrailCritters(), ...F.himalayantrailCritters().filter((c) => c.x2 != null).map((c) => ({ x: c.x2, z: c.z2 })), ...F.MOMENTS, ...F.MOMENTS.map((m) => m.from)];
     for (const s of spots) { expect(near(s.x, s.z), `${s.x},${s.z}`).toBe(true); expect(solid.every((c) => Math.hypot(c.x - s.x, c.z - s.z) >= c.r + 0.35), `${s.x},${s.z} clear`).toBe(true); }
   });
+  it('play-test r2: the hairpin finds sparkle on the way on, a few metres past each landing (a cat on the landing faced the drop)', () => {
+    for (const [id, bend, next] of [['himalayantrail-find-3', [-8, 12], [-28, 8]], ['himalayantrail-find-4', [-26, 2], [-20, 2]]]) {
+      const f = F.FINDS.find((t) => t.id === id), b = Math.hypot(f.x - bend[0], f.z - bend[1]); expect(b, id).toBeGreaterThan(3); expect(b, id).toBeLessThan(5);
+      const ux = next[0] - bend[0], uz = next[1] - bend[1], along = ((f.x - bend[0]) * ux + (f.z - bend[1]) * uz) / Math.hypot(ux, uz); expect(along, `${id} toward the next bend`).toBeGreaterThan(3);
+    }
+  });
   it('stands every perch on a solid thing (a collider under it), within a jump of the ground beside it, with walkable ground next to it', () => {
     for (const p of F.himalayantrailPerches()) {
       expect(solid.some((c) => Math.hypot(c.x - p.x, c.z - p.z) <= c.r), `${p.x},${p.z} solid`).toBe(true);
@@ -210,6 +216,59 @@ describe('Himalayan Trail: the way speaks (play-fix, 2026-12-23)', () => {
     const solid = D.dressColliders();
     expect(rim.every(([x, z]) => solid.some((c) => c.x === x && c.z === z))).toBe(true);
     for (const [x, z] of [[-28.64, 18.44], [-24.25, 0.92], [-28.42, 3.93]]) expect(solid.some((c) => Math.hypot(c.x - x, c.z - z) < c.r + 0.35)).toBe(true); // the landing lips beside the trail a newcomer was caught on (play-test 2026-12-23)
+  });
+  it('fills the hairpins’ inside corners with walked ground at an easy grade (play-test r2, r2e)', async () => {
+    const D = await import('../src/world/himalayantraildress.js'), G = P.HIMALAYANTRAIL_GROUND, solid = D.dressColliders();
+    for (const [x, z] of [[-26, 7.4], [-25, 3.9], [-24, 3.5], [-12.2, 0], [-12.5, -1]]) expect(G.y(x, z)).toBeGreaterThan(P.PIT + 1); // where cats cutting the turn stood stuck
+    expect(solid.some((c) => Math.hypot(c.x + 12, c.z - 0.2) < c.r + 0.4)).toBe(false); // no stone left in the third bend's corner
+    for (const C of [P.CORNER_FILL, P.CORNER_FILL_EAST]) { expect(Math.abs(C.y1 - C.y0) / Math.hypot(C.x1 - C.x0, C.z1 - C.z0)).toBeLessThan(1 / 5);
+    for (let t = 0; t < 1; t += 0.1) { const x = C.x0 + (C.x1 - C.x0) * t, z = C.z0 + (C.z1 - C.z0) * t, n = 0.1 / Math.hypot(C.x1 - C.x0, C.z1 - C.z0); expect(Math.abs(G.y(x + (C.x1 - C.x0) * n, z + (C.z1 - C.z0) * n) - G.y(x, z))).toBeLessThan(STEP_MAX + MAX_GRADE * 0.1); } }
+  });
+  it('keeps the strays on the foot shelf and the village flat, never on the pit floor below the climb (play-test r2: basin cats were taken for the hello errand)', async () => {
+    const { keepOutPoint } = await import('../src/keepout.js');
+    const area = { bounds: P.HIMALAYANTRAIL_BOUNDS, keepOut: { rects: [], capsules: [], margin: 0.4, onlyOn: P.STRAY_STAND_ON } };
+    for (const r of P.STRAY_STAND_ON) for (const [x, z] of [[r.minX, r.minZ], [r.maxX, r.maxZ], [(r.minX + r.maxX) / 2, (r.minZ + r.maxZ) / 2]]) expect(P.HIMALAYANTRAIL_GROUND.y(x, z)).toBeGreaterThanOrEqual(0);
+    for (const [x, z] of [[-8, 4], [-6, 6], [-12, 0], [4, 8]]) { const p = keepOutPoint(area, x, z); expect(P.HIMALAYANTRAIL_GROUND.y(p.x, p.z)).toBeGreaterThanOrEqual(0); }
+    const { readSource } = await import('./helpers/readsrc.js');
+    expect(readSource('src/world/himalayantrail.js')).toMatch(/keepOut: \{[^}]*onlyOn: P\.STRAY_STAND_ON/);
+  });
+  it('fills the necks between a hairpin’s two landings full width, stoned along their open sides, so a cat cutting the turn is caught on no lip (play-test r2)', async () => {
+    const D = await import('../src/world/himalayantraildress.js'), G = P.HIMALAYANTRAIL_GROUND, N = P.neckFills(), solid = D.dressColliders();
+    expect(N.map((k) => [k.x0, k.z0, k.x1, k.z1])).toEqual(expect.arrayContaining([[-8, 16, -8, 12], [-10, 2, -10, -2]]));
+    for (const [x, z] of [[-8.9, 0.2], [-6.9, 14.2], [-11.1, 0], [-7.1, 14]]) for (const [dx, dz] of [[0.5, 0], [-0.5, 0], [0, 0.5], [0, -0.5]]) { expect(G.canStep(x, z, x + dx, z + dz)).toBe(true); expect(Math.abs(G.y(x + dx, z + dz) - G.y(x, z))).toBeLessThanOrEqual(STEP_MAX + MAX_GRADE * 0.5 + 1e-9); } // where two newcomers stood stuck, and the other side of each neck
+    for (const k of N) for (const side of [-1, 1]) { const x = k.x0 + side * (k.width / 2), z = (k.z0 + k.z1) / 2; if (G.y(x + side, z) < Math.min(k.y0, k.y1) - 1) expect(solid.some((c) => Math.hypot(c.x - x, c.z - z) < 0.6)).toBe(true); } // where a drop is left beside a neck, it has its stones (a corner fill takes the drop away)
+    expect(N.filter((k) => [-1, 1].some((side) => P.HIMALAYANTRAIL_GROUND.y(k.x0 + side * (k.width / 2 + 1), (k.z0 + k.z1) / 2) < Math.min(k.y0, k.y1) - 1)).length).toBeGreaterThan(0);
+  });
+  it('stands the shelf’s wall on its very edge, so a cat off a cap stone lands inside, never on a strip outside it (play-test r2)', async () => {
+    const F = await import('../src/world/himalayantrailfinds.js'), S = P.SHELF, G = P.HIMALAYANTRAIL_GROUND;
+    const ring = F.wallStones().filter(([x, z]) => Math.hypot(x - S.x, z - S.z) < S.r + 0.5);
+    expect(ring.length).toBeGreaterThan(30);
+    for (const [x, z] of ring) { const d = Math.hypot(x - S.x, z - S.z); expect(d + 0.34).toBeGreaterThan(S.r); expect(G.y(S.x + ((x - S.x) * (S.r + 0.3)) / d, S.z + ((z - S.z) * (S.r + 0.3)) / d)).toBeLessThan(-1); }
+  });
+  it('rings the west rim’s landing too, so a newcomer stays on it within hello reach of Tufty (play-test r2)', async () => {
+    const D = await import('../src/world/himalayantraildress.js'), FB = await import('../src/placestory/himalayantrail/beats.js');
+    const L = P.WEST_RIM_LANDING, near = D.rimStones().filter(([x, z]) => Math.abs(Math.hypot(x - L.x, z - L.z) - L.r) < 0.8);
+    expect(near.length).toBeGreaterThanOrEqual(6);
+    expect(Math.hypot(L.x - FB.TUFTY_WAIT.x, L.z - FB.TUFTY_WAIT.z) + L.r).toBeLessThanOrEqual(FB.HELLO_REACH + 1.5);
+  });
+  it('closes the gap west of the tea house with a low wall inside the stove’s reach, so the run east stops at the stove (play-test r2)', async () => {
+    const D = await import('../src/world/himalayantraildress.js'), FB = await import('../src/placestory/himalayantrail/beats.js');
+    const wall = D.teaWall();
+    expect(wall.length).toBeGreaterThanOrEqual(5);
+    for (const [x, z] of wall) { expect(Math.hypot(x - FB.STOVE.x, z - FB.STOVE.z)).toBeLessThan(FB.STOVE_REACH + 1.5); expect(P.pathGap(x, z)).toBeGreaterThan(0.05); }
+    const solid = D.dressColliders();
+    expect(wall.every(([x, z]) => solid.some((c) => c.x === x && c.z === z))).toBe(true);
+    const xs = wall.map(([x]) => x).sort((a, b) => a - b);
+    for (let i = 1; i < xs.length; i++) expect(xs[i] - xs[i - 1]).toBeLessThan(0.7); // no gap a cat slips through
+  });
+  it('hangs plain washing on a low line, away from the coloured wool line: towels, a shirt and socks of different sizes, pegged (play-test r2)', async () => {
+    const W = (await import('../src/world/himalayantrailstageb.js')).WASHING, FB = await import('../src/placestory/himalayantrail/beats.js');
+    expect(W.line).toBeLessThanOrEqual(1);
+    expect(W.towels.length).toBe(2);
+    expect(new Set(W.socks.map((s) => s[2])).size).toBe(W.socks.length);
+    expect(Math.hypot(P.DRYING_LINE.x - FB.WOOL_LINE.x, P.DRYING_LINE.z - FB.WOOL_LINE.z)).toBeGreaterThan(5);
+    for (const h of FB.HANKS) expect(Math.hypot(P.DRYING_LINE.x - h.x, P.DRYING_LINE.z - h.z)).toBeGreaterThan(Math.hypot(FB.WOOL_LINE.x - h.x, FB.WOOL_LINE.z - h.z) + 2); // from every hank the wool line is the nearer line
+    expect(P.DRYING_LINE.note).toMatch(/towels.*shirt.*socks.*pegs/);
   });
 });
 
@@ -361,6 +420,28 @@ describe('Himalayan Trail: the story (Tufty at the Bridge)', () => {
     expect(still.story.beat).toBe(FB.BEAT.TOLD);
     expect(still.items.size).toBe(0);
     expect(still.writes).toEqual([]);
+  });
+  it('lights the stove while the tea is wanted: a tall smoke column before it is served, low steam after, reachable from the yard side (play-test r2e)', async () => {
+    await load();
+    const Pr = await import('../src/placestory/himalayantrail/props.js');
+    const s = Pr.stove(), puffs = s.group.children.filter((c) => c.visible === false && c.geometry?.type === 'SphereGeometry');
+    expect(puffs.length).toBe(3);
+    s.steam(0.9, true); const tall = Math.max(...puffs.map((p) => p.position.y));
+    s.steam(0.9); const low = Math.max(...puffs.map((p) => p.position.y));
+    expect(puffs.every((p) => p.visible)).toBe(true); expect(tall).toBeGreaterThan(low + 1); expect(tall).toBeGreaterThan(2.5);
+    expect(readSource('src/placestory/himalayantrail/index.js')).toMatch(/stoveApi\.steam\(served \|\| atStove \?/);
+    expect(FB.STOVE_REACH).toBeGreaterThanOrEqual(3.6); // a newcomer on the yard side passed 3.4 m off
+  });
+  it('stands the ring in front of the wool line while she carries a hank, and nowhere once the wool is all hung (play-test r2f: the washing line was taken for it)', async () => {
+    await load();
+    const rig = rigUp(), front = { x: FB.WOOL_LINE.x, z: FB.WOOL_LINE.z + 1.2 };
+    const lit = () => rig.sc.children.filter((c) => c.visible && Math.hypot(c.position.x - front.x, c.position.z - front.z) < 0.01).length;
+    const go = (p) => { rig.at(p); rig.press(); };
+    go(FB.FLASK_AT); go({ x: FB.TUFTY_WAIT.x - 1.5, z: FB.TUFTY_WAIT.z }); go(FB.FAR_END); go({ x: FB.STOVE.x + 0.6, z: FB.STOVE.z + 1.4 }); rig.frames(28);
+    expect(lit()).toBe(0); // not before she has one
+    for (const h of FB.HANKS) { go(h); expect(rig.held.id).toMatch(/^hank/); expect(lit()).toBe(1); go(front); }
+    expect(rig.story.state.told).toBe(true);
+    expect(lit()).toBe(0);
   });
   it('gives the cue marks a goal at every step and none once told', async () => {
     await load();

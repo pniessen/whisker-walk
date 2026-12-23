@@ -217,10 +217,11 @@ export function start(host) {
       if (postIn > 0 && (postIn -= d) <= 0) { host.say(POSTCARD_LINES[postLine++]); postIn = postLine < POSTCARD_LINES.length ? POSTCARD_AFTER_S : -1; }
       const t = tufty();
       life()?.story?.calf({ x: t.x, z: t.z, yaw: arrived ? facing(t, STOVE) : t.yaw, walking: called && !arrived, head: !met ? -1 : arrived ? 1 : 0 });
-      stoveApi.steam(served ? (reduced ? 0.6 : clock) : null);
-      const atStove = beat === BEAT.STOVE && !served; // the ring stands round the stove too: a newcomer walked past it to the back of the house (play-test 2026-12-23)
-      ring.visible = beat === BEAT.CROSS || atStove;
-      if (atStove) { ring.position.set(STOVE.x, gy(STOVE) + 0.08, STOVE.z); ring.scale.setScalar(1.5); }
+      const atStove = beat === BEAT.STOVE && !served;
+      stoveApi.steam(served || atStove ? (reduced ? 0.6 : clock) : null, atStove); // the ring stands round the stove too: a newcomer walked past it to the back of the house (play-test 2026-12-23); and it smokes, tall, till the tea is on
+      const toLine = beat === BEAT.WOOL && !!host.holding()?.startsWith('hank'); // and in front of the wool line while she carries a hank: newcomers took the washing line for it (play-test r2f)
+      ring.visible = beat === BEAT.CROSS || atStove || toLine;
+      if (atStove || toLine) { const at = atStove ? STOVE : { x: WOOL_LINE.x, z: WOOL_LINE.z + 1.2 }; ring.position.set(at.x, gy(at) + 0.08, at.z); ring.scale.setScalar(1.5); }
       const pic = picture();
       bubbleApi.show(pic.p ? pic.name : null);
       if (pic.p) bub.position.set(pic.p.x, gy(pic.p) + pic.up + (reduced ? 0 : 0.06 * Math.sin(clock * 2.2)), pic.p.z);

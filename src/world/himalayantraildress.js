@@ -36,7 +36,7 @@ function drawSlabs(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
 
 /** The low walls: one course of rough blocks with a smaller cap on every other one, dry laid, no mortar. */
 function drawWalls(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
-  wallStones().forEach(([x, z, yaw], i) => {
+  [...wallStones(), ...teaWall()].forEach(([x, z, yaw], i) => {
     const h = hash01(i, 1, 411), y = G.y(x, z);
     kit.put('rock', M.paint, K.paint(K.place(new THREE.BoxGeometry(0.58, 0.36 + 0.1 * h, 0.42), x, y + 0.17, z, { yaw: yaw + 0.15 * (h - 0.5), pitch: 0.05 * (h - 0.5) }), WALL[i % 3], h - 0.5));
     if (i % 2 === 0) kit.put('rock', M.paint, K.paint(K.place(new THREE.BoxGeometry(0.4, 0.14, 0.34), x, y + 0.42 + 0.1 * h, z, { yaw: yaw + 0.3 * (h - 0.5) }), WALL[(i + 1) % 3], 0.5 - h));
@@ -58,7 +58,7 @@ const QUARTZ = 0xe9e4d6; // the pale top stone that catches the light
 /** Rim stones: a low ring of rough stones round each turn's landing wherever its edge is a drop, so the way that goes on is the only open one (play-test 2026-12-23: a newcomer walked off the bend's drop again and again). [x, z, y, yaw]. */
 export function rimStones() {
   const cairns = cairnSpots();
-  return P.landings().flatMap((d) => {
+  const ring = [...P.landings(), P.WEST_RIM_LANDING].flatMap((d) => { // (the west rim too: a newcomer stood on its far edge looking at the crag, out of Tufty's reach: play-test r2)
     const n = Math.round((2 * Math.PI * (d.r - 0.1)) / 0.7), out = /** @type {[number, number, number, number][]} */ ([]);
     for (let i = 0; i < n; i++) {
       const t = (i / n) * 2 * Math.PI, c = Math.cos(t), sn = Math.sin(t), x = d.x + c * (d.r - 0.1), z = d.z + sn * (d.r - 0.1); // on the very edge, so no strip is left outside them to be caught on
@@ -67,11 +67,31 @@ export function rimStones() {
     }
     return out;
   });
+  return [...ring, ...neckEdges(ring, cairns)];
+}
+
+/** Rim stones down the filled necks' open sides (between the two landings' rings), 0.7 m apart, none on the trail or by a ring stone or a cairn. @param {[number, number, number, number][]} ring @param {[number, number, number][]} cairns */
+function neckEdges(ring, cairns) {
+  return P.neckFills().flatMap((k) => {
+    const dx = k.x1 - k.x0, dz = k.z1 - k.z0, len = Math.hypot(dx, dz), nx = -dz / len, nz = dx / len, out = /** @type {[number, number, number, number][]} */ ([]);
+    for (let t = 0.35; t < len; t += 0.7) for (const side of [-1, 1]) {
+      const o = k.width / 2 - 0.1, x = k.x0 + (dx / len) * t + side * nx * o, z = k.z0 + (dz / len) * t + side * nz * o, y = G.y(x, z);
+      if (G.y(x + side * nx * 0.7, z + side * nz * 0.7) > y - 1 || P.pathGap(x, z) <= 0.05 || [...ring, ...out].some(([sx, sz]) => Math.hypot(x - sx, z - sz) < 0.5) || cairns.some(([cx, cz]) => Math.hypot(x - cx, z - cz) < 0.45)) continue;
+      out.push([x, z, y, Math.atan2(dz, dx)]);
+    }
+    return out;
+  });
+}
+
+/** A short dry wall across the gap between the tea house's west side and the shelf's edge, just behind the stove, so a cat running for the stove stops at it, not round the back (play-test r2). [x, z, yaw]. */
+export function teaWall() {
+  const T = P.TEA_HOUSE, z = T.z + 0.7, x0 = P.VILLAGE_FLAT.x0 + 0.3, x1 = T.x - T.r - 0.1, n = Math.ceil((x1 - x0) / 0.5);
+  return Array.from({ length: n + 1 }, (_, i) => /** @type {[number, number, number]} */ ([x0 + ((x1 - x0) * i) / n, z, 0]));
 }
 
 /** Colliders for the wall stones and the cairns (they stand on walkable ground). */
 export function dressColliders() {
-  return [...wallStones().map(([x, z]) => ({ x, z, r: 0.34 })), ...cairnSpots().map(([x, z]) => ({ x, z, r: 0.32 })), ...rimStones().map(([x, z]) => ({ x, z, r: 0.3 }))];
+  return [...wallStones().map(([x, z]) => ({ x, z, r: 0.34 })), ...teaWall().map(([x, z]) => ({ x, z, r: 0.3 })), ...cairnSpots().map(([x, z]) => ({ x, z, r: 0.32 })), ...rimStones().map(([x, z]) => ({ x, z, r: 0.3 }))];
 }
 
 /** A cairn: a pointed pile of stone, and a pale quartz one on top. */
@@ -85,10 +105,19 @@ function drawCairns(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
 
 /** The rim stones: low rough stones, each a little different. */
 function drawRim(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
-  rimStones().forEach(([x, z, y, yaw], i) => {
-    const h = hash01(i, 2, 491);
-    kit.put('rock', M.paint, K.paint(K.place(new THREE.TetrahedronGeometry(0.3, 0), x, y + 0.08, z, { sx: 1.3, sy: 0.7, yaw: yaw + 0.6 * (h - 0.5) }), WALL[i % 3], h - 0.5)); // (four triangles a stone: the budget is tight)
-  });
+  const st = rimStones();
+  for (let i = 0; i < st.length; i++) { // (a low kerb, one squared block over two stones side by side: play-test r2 read the pointed stones as spikes)
+    const [x, z, y] = st[i], nb = st[i + 1], two = !!nb && nb[2] === y && Math.hypot(nb[0] - x, nb[1] - z) < 0.9, h = hash01(i, 2, 491);
+    const [ex, ez] = two ? [nb[0], nb[1]] : [x + Math.cos(st[i][3] + Math.PI / 2) * 0.1, z - Math.sin(st[i][3] + Math.PI / 2) * 0.1];
+    kit.put('rock', M.paint, K.paint(K.place(kerb(Math.hypot(ex - x, ez - z) + 0.5), (x + ex) / 2, y + 0.06, (z + ez) / 2, { yaw: -Math.atan2(ez - z, ex - x) + 0.08 * (h - 0.5) }), WALL[i % 3], h - 0.5));
+    if (two) i++;
+  }
+}
+/** A kerb block: a low squared stone with no underside (ten triangles). @param {number} len */
+function kerb(len) {
+  const g = new THREE.BoxGeometry(len, 0.24, 0.34), ix = /** @type {THREE.BufferAttribute} */ (g.index);
+  g.setIndex([...ix.array.slice(0, 18), ...ix.array.slice(24)]); g.clearGroups();
+  return g;
 }
 
 /** A small scree stone: a squashed octahedron, half in the floor. @param {number} x @param {number} z @param {number} r @param {number} salt */

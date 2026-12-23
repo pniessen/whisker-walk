@@ -54,8 +54,8 @@ export const HANKS = Object.freeze([
   Object.freeze({ id: 'hank2', colour: 'blue', hex: 0x3f6fc0, x: 24, z: -13.5 }), // nearest, between the line and the shed: all three blown the one way, south
 ]);
 export const PICK_REACH = 2.4;
-export const HELLO_REACH = 3.8;
-export const STOVE_REACH = 2.9;
+export const HELLO_REACH = 4.8; // the whole of the west rim's landing that faces the bridge (play-test r2: a newcomer stood on its far edge, 4.4 m off, with no prompt)
+export const STOVE_REACH = 3.8; // the tea wall behind the stove stops a cat within this (play-test r2); a newcomer walking by on the yard side passed 3.4 m off it (r2e)
 export const LINE_REACH = 2.9;
 export const ACROSS_X = BRIDGE.toX - 0.5; // east of this she is across
 
