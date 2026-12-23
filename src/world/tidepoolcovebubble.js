@@ -3,6 +3,8 @@
 import * as THREE from 'three';
 
 export const BUBBLE_ICON = Object.freeze({ shell: '\u{1F41A}', heart: '\u{1F49B}', house: '\u{1F3E0}' });
+/** The camera distance (m) under which the bubble is gone, and over which it is whole. */
+export const NEAR_MIN = 1.5, NEAR_FULL = 3;
 
 export function makeBubble() {
   const cv = globalThis.document?.createElement?.('canvas');
@@ -15,6 +17,8 @@ export function makeBubble() {
   Object.assign(sprite.userData, { noMerge: true, noCast: true, noContactShadow: true });
   sprite.name = 'tidepoolcove:button:bubble';
   sprite.scale.set(0.8, 0.8, 1);
+  sprite.userData.fade = 0; // the life's fade (0 to 1); the draw below also thins it out when the camera is close, so the picture never fills the view (world faults 2026-12-23)
+  sprite.onBeforeRender = (_r, _s, cam) => { const d = cam.position.distanceTo(sprite.position); mat.opacity = sprite.userData.fade * Math.min(1, Math.max(0, (d - NEAR_MIN) / (NEAR_FULL - NEAR_MIN))); };
   sprite.visible = false;
   let shown = /** @type {string | null} */ (null);
   return {

@@ -8,7 +8,6 @@ import { AWARDS } from '../discoveries.js';
 import { payErrand } from './pay.js';
 import { createAnswer, errandReact } from './answer.js';
 import { clearRings } from '../answers/index.js';
-import { cuesOn } from '../cues.js';
 import { phrase } from '../clanphrases.js';
 
 export const TOUCH_R = 1.2; // metres: she is at the flag
@@ -30,7 +29,6 @@ export function createRaceErrand(/** @type {RaceCtx} */ ctx) {
   let legFrom = 0; // how far from it she was when she set out
   const answer = createAnswer(ctx, () => race.group.getObjectByName('racePennant'));
   const running = () => race.state === 'running';
-  const startMarks = cuesOn() ? { flag: /** @type {import('three').Object3D} */ (race.group.getObjectByName('racePennant')), pad: /** @type {import('three').Object3D} */ (race.group.children.find((o) => o.userData.racePad)) } : null;
 
   const toRing = (/** @type {Pt} */ cat) => {
     const r = race.rings[race.currentRing - 1];
@@ -91,7 +89,6 @@ export function createRaceErrand(/** @type {RaceCtx} */ ctx) {
         race.reset();
       }
       answer.update(dt);
-      if (startMarks) { startMarks.pad.visible = false; if (race.state === 'idle') startMarks.flag.visible = false; } // ?cues=1: no start mark of its own, the Pillar shows the way
       return race.state;
     },
     dispose() { race.dispose(); clearRings(scene); },

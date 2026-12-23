@@ -75,11 +75,11 @@ function build(/** @type {V3[][]} */ rings, /** @type {(k: number, i: number, y:
   return geoOf(pos, col);
 }
 
-/** @typedef {{ x: number, z: number, h: number, r: number, salt: number, prof: (t: number) => number, y0?: number, sides?: number, bands?: number, lean?: number, step?: number, bottom?: boolean }} MassSpec */
+/** @typedef {{ x: number, z: number, h: number, r: number, salt: number, prof: (t: number) => number, y0?: number, sides?: number, bands?: number, lean?: number, step?: number, bottom?: boolean, sx?: number, sz?: number }} MassSpec */
 
 /** A tall stone (a butte, a pedestal, a boulder): rings from the foot to the cap, `prof(t)` the outline (1 is the radius `r`), the beds alternately proud and recessed, one cleft down one side. */
 function mass(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M, /** @type {string} */ key, /** @type {MassSpec} */ o) {
-  const { x, z, h, r, salt, prof, y0 = 0, sides = 13, bands = 6, lean = 0, step = 0.07, bottom = false } = o;
+  const { x, z, h, r, salt, prof, y0 = 0, sides = 13, bands = 6, lean = 0, step = 0.07, bottom = false, sx = 1, sz = 1 } = o; // sx, sz: an oval footprint (a broad butte, not a column)
   const la = hash01(x, z, salt) * Math.PI * 2;
   const ang = Array.from({ length: sides }, (_, i) => ((i + (hash01(i, salt, 3) - 0.5) * 0.55) / sides) * Math.PI * 2);
   const flute = Array.from({ length: sides }, (_, i) => 0.9 + 0.16 * hash01(i, salt, 77)); // each column a little proud or deep: vertical fluting
@@ -91,7 +91,7 @@ function mass(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M, /** @type {stri
     const ox = x + Math.cos(la) * lean * t * h, oz = z + Math.sin(la) * lean * t * h, y = y0 + t * h;
     return /** @type {V3[]} */ (ang.map((a, i) => {
       const rr = prof(t) * r * f * flute[i] * (i === cleft ? 0.8 : 1) * (1 + 0.07 * (hash01(i, Math.round(t * 60), salt) - 0.5));
-      return [ox + Math.cos(a) * rr, y, oz + Math.sin(a) * rr];
+      return [ox + Math.cos(a) * rr * sx, y, oz + Math.sin(a) * rr * sz];
     }));
   };
   /** @type {V3[][]} */ const rings = [];
@@ -104,7 +104,7 @@ function mass(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M, /** @type {stri
     if (k > 0) { // the step from the bed below to this one
       const up = rings[rings.length - 1], dn = ring(t0, fb);
       rings.push(dn); meta.push({ band: k, ledge: true });
-      const ra = up.reduce((s, p) => s + Math.hypot(p[0] - x, p[2] - z), 0), rb = dn.reduce((s, p) => s + Math.hypot(p[0] - x, p[2] - z), 0);
+      const ra = up.reduce((s, p) => s + Math.hypot((p[0] - x) / sx, (p[2] - z) / sz), 0), rb = dn.reduce((s, p) => s + Math.hypot((p[0] - x) / sx, (p[2] - z) / sz), 0);
       flip[meta.length - 1] = rb < ra; // a ledge you could stand on faces up
     } else rings.push(ring(0, 1.0));
     if (k === 0) { rings.push(ring(0.035, 1.0)); meta.push({ band: 0, ledge: false }); } // the foot, still broad
@@ -188,12 +188,22 @@ export function rubblePlan() {
   return out;
 }
 
-/** A butte's outline: a broad foot, a waist, then a hard shoulder under the cap. */
-const butteProf = (/** @type {number} */ t) => 0.84 + 0.16 * Math.exp(-t * 18) - 0.2 * t + 0.05 * Math.sin(t * 9);
+/** A butte's outline: a broad foot, near-upright walls with a soft bench part way up, then a hard shoulder under the flat cap. */
+const butteProf = (/** @type {number} */ t) => 0.9 + 0.1 * Math.exp(-t * 18) - 0.1 * t - 0.04 * Math.max(0, Math.sin(t * Math.PI * 2.2)) + 0.03 * Math.sin(t * 9);
+
+/** The two Gap buttes as broad oval bodies (not columns): each keeps its plan spot's gap-side edge and grows away from the Gap along the rim, so the Gap stays as wide as the plan's. */
+export function butteBodies() {
+  return P.BUTTES.map((b) => { const side = b.x < P.THE_GAP.x ? -1 : 1, hx = b.r * 2.3, hz = b.r * 1.3; return { x: b.x + side * (hx - b.r), z: b.z - 0.4, hx, hz, h: b.h }; });
+}
+
+/** The broad buttes' own colliders (on top of the plan's circle at each spot): a row of circles down each oval's long middle, as wide as its short half, so no wall is walked through. */
+export function butteColliders() {
+  return butteBodies().flatMap((b) => { const n = 5, reach = b.hx - b.hz * 0.92; return Array.from({ length: n }, (_, i) => ({ x: Math.round((b.x - reach + (2 * reach * i) / (n - 1)) * 100) / 100, z: b.z, r: Math.round(b.hz * 1.02 * 100) / 100 })); });
+}
 
 /** Draws the buttes, the arches, Balanced Rock and the blocks at their feet into the kit. */
 export function drawStone(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
-  P.BUTTES.forEach((t, i) => mass(kit, M, 'buttes', { x: t.x, z: t.z, h: t.h, r: t.r * 0.97, salt: 10 + i * 7, prof: butteProf, bands: 6, lean: 0.05 * (i ? -1 : 1), sides: 9, step: 0.05 }));
+  butteBodies().forEach((t, i) => mass(kit, M, 'buttes', { x: t.x, z: t.z, h: t.h, r: t.hz * 0.95, sx: t.hx / t.hz, salt: 10 + i * 7, prof: butteProf, bands: 7, lean: 0.015 * (i ? -1 : 1), sides: 16, step: 0.05 }));
   const F = P.FREESTANDING_ARCH, L = P.LONG_SPAN, D = P.DOUBLE_ARCH;
   sweep(kit, M, 'arches', [...F.legs], { legH: 3.2, rise: F.span / 2 + 0.1, salt: 1, thin: 0.42 });
   sweep(kit, M, 'arches', [...L.legs], { legH: 5.5, rise: 6.5, salt: 2, thin: 0.5 }); // thin and long: the path runs under it

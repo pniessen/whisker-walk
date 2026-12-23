@@ -114,7 +114,7 @@ export interface CoopSeam {
   /** Cat two can play the place's story (src/coop/acts.js is in): it runs with two cats. */
   story?: boolean;
   /** The walk's prompt ladder and buttons (game/interactions.js), for cat two's own asking. */
-  hands?: { scan: (over: Partial<import('./gameplay.js').PromptDeps>) => (s: import('./gameplay.js').PlaySession) => void; press: (s: object) => void; jump: () => void };
+  hands?: { scan: (over: Partial<import('./gameplay.js').PromptDeps>) => (s: import('./gameplay.js').PlaySession) => void; press: (s: object) => void; jump: () => void; hop: () => boolean };
   /** Metres from cat two to the goal line's target (null: the line has none), for its half of the split screen. */
   goalTwo?: number | null;
   /** Where a place's own goal mark stands (cuegoallive.js). */

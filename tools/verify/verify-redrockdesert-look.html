@@ -1,0 +1,85 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Red Rock Desert look pass: the walking cat's views</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- Red Rock Desert look pass: the built place with its life and the story at its first step (so Mosey stands at home), drawn with the game's renderer settings, sun, sky, cat and follow camera
+     (src/player.js), one frame per picture. Driven by tools/verify/redrockdesert-look-shot.mjs: window.__shot(name), window.__stats(). No post effects or sound. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { createPlayer } from '/src/player.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadRedrockdesertStages } from '/src/world/redrockdesertstages.js';
+  import { build } from '/src/world/redrockdesert.js';
+  import { applyDusk } from '/src/render/dusk.js';
+  import { LOOK } from '/src/world/redrockdesertplan.js';
+  import { start } from '/src/placestory/redrockdesert/index.js';
+  import * as SP from '/src/placestory/redrockdesert/spots.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadRedrockdesertStages();
+  const scene = new THREE.Scene();
+  const area = build(scene, {});
+  const life = area.life({ scene, reducedMotion: false });
+  scene.environment = env;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -60, right: 60, top: 60, bottom: -60, near: 1, far: 200 });
+  sun.position.setLength(60);
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill);
+  const look = applyDusk({ scene, sun, fill, areaData: { ...area, skyDusk: { top: LOOK.top, horizon: LOOK.horizon } } });
+  if (scene.fog) { scene.fog.near = 70; scene.fog.far = 240; }
+  scene.environmentIntensity = 0.45 * look.envScale;
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 400);
+  const player = createPlayer(camera, null, { headless: true });
+  const cat = buildCat('tabby');
+  scene.add(cat);
+  const host = {
+    place: 'redrockdesert', resumed: false, marks: false, reducedMotion: false, scene, cat, rng: () => 0.5,
+    session: { fx: { burst() {} }, areaLife: life }, walk: { audio: { chime() {}, trill() {}, findChime() {}, peep() {} }, camera }, ground: { y: () => 0 },
+    record: () => ({ step: 0, done: 0, flags: 0, keeps: 0, best: [0, 0, 0, 0], time: [0, 0, 0, 0], slot: [0, 0, 0, 0, 0, 0, 0, 0] }),
+    add: (o) => { scene.add(o); return o; }, say() {}, addCollider() {}, addItem: () => true, removeItem() {}, holding: () => null,
+    advance: () => false, finish: () => false, part: () => false, rank: () => false, setFlags: () => false, keep: () => false, best: () => false, time: () => false, setSlot: () => false,
+  };
+  const story = start(host);
+  const yawOf = (from, to) => (Math.atan2(-(to.x - from.x), -(to.z - from.z)) * 180) / Math.PI;
+  // [cat spot, a point to look at, seconds of life first, optional camera tip down (m the look point drops)]
+  const SHOTS = {
+    '1-arrival': [{ x: 0, z: 34 }, { x: 0, z: 0 }, 2],
+    '2-landmark-gap': [{ x: 14, z: -18 }, { x: 28, z: -40 }, 2],
+    '3-ground-close': [{ x: -6, z: 4 }, { x: -12, z: -2 }, 2, 3.2],
+    '4-rock-pool': [{ x: -18.5, z: 22.5 }, { x: -26.5, z: 17.5 }, 2],
+    '5-far-west': [{ x: -33, z: 12 }, { x: -90, z: 0 }, 2],
+    '6-story-mosey': [{ x: 16.9, z: 28.2 }, SP.MOSEY_HOME, 2],
+    '7-story-frame': [SP.FRAME_SPOT, SP.ARCH_MID, 2],
+    '8-long-span': [{ x: 0, z: -92 }, { x: 0, z: -114 }, 2],
+    '9-fins': [{ x: 4, z: -56 }, { x: -6, z: -72 }, 2],
+    '10-edge-east': [{ x: 40, z: 0 }, { x: 80, z: -10 }, 2],
+    '11-middle-flats': [{ x: 10, z: 12 }, { x: -10, z: -10 }, 2],
+    '12-back-south': [{ x: 0, z: -20 }, { x: 0, z: 40 }, 2],
+  };
+  window.__spots = Object.keys(SHOTS);
+  window.__shot = (name) => {
+    const [spot, view, secs, tip = 0] = SHOTS[name];
+    cat.position.set(spot.x, 0, spot.z);
+    for (let i = 0; i < secs * 10; i++) { life.update(0.1, i * 0.1, { x: spot.x, z: spot.z }); story.update(0.1, 0, cat.position); }
+    const deg = yawOf(spot, view);
+    camera.fov = 70; camera.updateProjectionMatrix();
+    player.setAvatar(cat, 3.5);
+    cat.rotation.y = (deg * Math.PI) / 180;
+    player.setViewYaw((deg * Math.PI) / 180);
+    player.enable();
+    for (let i = 0; i < 120; i++) { player.update(1 / 30, area.colliders, area.bounds, area.waters); cat.position.set(spot.x, 0, spot.z); }
+    if (tip) camera.lookAt(view.x, -tip, view.z);
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles });
+  window.__ready = true;
+</script>
