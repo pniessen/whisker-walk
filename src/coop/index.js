@@ -30,11 +30,13 @@ import { createCatTwo } from './cattwo.js';
 import { createLines } from './lines.js';
 import { createTogether } from './together.js';
 import { createSharedView } from './sharedcam.js';
+import { createWaiting } from './waiting.js';
 import './words.js';
 import { phrase } from '../clanphrases.js';
 import { glyphify, plainify, padKind } from '../tv/glyphs.js';
 import { getProfile } from '../profile.js';
 import { DEFAULT_PITCH } from '../player.js';
+import { pushOutOfColliders } from '../playermove.js';
 import { PAD_BUTTONS } from '../gamepadinput.js';
 import { tvToastTiming } from '../tv/toasttime.js';
 import { CAT_LOOK_Y } from '../cat/model.js';
@@ -152,6 +154,7 @@ export function start(/** @type {import('../types/coop.js').CoopContext} */ ctx)
   const { lostCard, menuKind, readyLine, hintStrip, joinPill } = createLines(kit, leave);
   const { calm, verbs, late } = createTogether(kit);
   const sharedView = createSharedView(kit, { view, lens, vel, scr });
+  const waiting = createWaiting(kit);
 
   function onEvent(/** @type {import('../types/coop.js').PadEvent} */ ev, /** @type {boolean} */ engaged, /** @type {string} */ kind) {
     if (ev.type === 'join') join();
@@ -183,7 +186,7 @@ export function start(/** @type {import('../types/coop.js').CoopContext} */ ctx)
     if (w.tallyLeft > 0 && (w.tallyLeft -= dt) <= 0) cards?.hideTally();
     const s = /** @type {NonNullable<typeof w.cur>} */ (ctx.getSession?.() ?? null);
     if (s !== w.cur) switchSession(s);
-    const pads = standardPads(ctx.nav);
+    const all = standardPads(ctx.nav), pads = hub.distinct(all);
     state.pads = pads.length;
     state.ready = !!s && !s.net && coopReady(s.areaId);
     const prof = profile();
@@ -196,11 +199,12 @@ export function start(/** @type {import('../types/coop.js').CoopContext} */ ctx)
     if (!live) {
       if (state.joined) leave(false, state.couch); // a place that is not ready yet: cat two waits, and is brought back to the next ready one
       if (!state.couch) w.carry = false;
-      if (!w.carry) hub.reset();
+      waiting.step(all, s, dt, state.couch);
       cards?.hideLost();
       cards?.showHints(null);
       hud?.hideAll();
       joinPill(pads, !!ctx.player.engaged, state.couch);
+      waiting.say();
       readyLine(false);
       return;
     }
@@ -210,7 +214,7 @@ export function start(/** @type {import('../types/coop.js').CoopContext} */ ctx)
     if (engaged) w.menuOwner = 0;
     const fightOn = state.joined && fights.on; // a fight sheet is up: the challenger's pad plays it, the other cat sits
     const playing = engaged && !s.cameraMode && !fightOn;
-    const { events, two: pad2, pressed } = hub.step(pads, { joinOpen: (engaged || ready) && !state.joined && !!hub.seats()[0] && !hub.seats()[0]?.lost, engaged: playing, dt });
+    const { events, two: pad2, pressed } = hub.step(all, { joinOpen: (engaged || ready || SHARED.has(kind)) && !state.joined && !hub.seats()[0]?.lost, engaged: playing, dt, keepDriver: true });
     // Safe menus (the Ready card, the pause card, the map) answer to whichever pad was used last; every other screen (home, dressing room, shops, a place with a price) is pad one's, so the two cannot fight over a purchase.
     if (!engaged && kind !== 'unknown') {
       const seated = hub.seats();
@@ -289,6 +293,7 @@ export function start(/** @type {import('../types/coop.js').CoopContext} */ ctx)
       stop(body.position, prev.b, prev.a, limit);
     } else if (!fightAny && boarding(s) && !w.carried) stop(body.position, prev.b, prev.a, limit); // cat one on a skateboard: the leash still holds cat two
     const towed = !fightAny && keepUp(dt, s, wide); // cat two behind cat one's skateboard
+    if (!w.carried && !w.mover.player.perchY) for (let n = 0; n < 7; n++) pushOutOfColliders(body.position, /** @type {{ x: number, z: number, r: number }[]} */ (area.colliders)); // one push a frame (and the leash after it) can leave it a few cm inside the notch of two round walls
     vel.a.set((cat.position.x - prev.a.x) / Math.max(dt, 1e-3), (cat.position.z - prev.a.y) / Math.max(dt, 1e-3));
     vel.b.set((body.position.x - prev.b.x) / Math.max(dt, 1e-3), (body.position.z - prev.b.y) / Math.max(dt, 1e-3));
     prev.a.set(cat.position.x, cat.position.z);
