@@ -88,7 +88,8 @@ export function start(host) {
   let goalPt = /** @type {Pt | null} */ (S.MOSEY_HOME);
 
   const holdMosey = () => cast.stand('mosey', { ...S.MOSEY_HOME, yaw: Math.atan2(S.SHADE.x - S.MOSEY_HOME.x, S.SHADE.z - S.MOSEY_HOME.z), walking: false });
-  const goTo = (/** @type {string} */ id, /** @type {readonly Pt[]} */ route, /** @type {number} */ speed, /** @type {number} */ near) => { guide = createGuide({ cast, id, route, speed, near, reduced }); };
+  let guideNear = S.NEAR_R, waiting = false, waitCool = 0; // waiting: the guide stands still because she is too far behind
+  const goTo = (/** @type {string} */ id, /** @type {readonly Pt[]} */ route, /** @type {number} */ speed, /** @type {number} */ near) => { guide = createGuide({ cast, id, route, speed, near, reduced }); guideNear = near; waiting = false; };
 
   // ---- the sky: the evening comes a twelfth at a time (at most thirteen paintings) ------------------------------------------------------------------------------------------------------
   function paintDusk(/** @type {number} */ k) {
@@ -178,6 +179,9 @@ export function start(host) {
   /** What each step does by itself as time goes (a sit that counts only while she stays near, a guide, a fade). */
   function tick(/** @type {number} */ dt, /** @type {Pt} */ p) {
     guide?.update(dt, p);
+    waitCool = Math.max(0, waitCool - dt);
+    waiting = !!guide && !guide.done && !reduced && dist(p, guide.at) > guideNear; // the guide waits for her: say so, and mark the guide herself
+    if (waiting && waitCool <= 0) { waitCool = 20; host.say(phrase('redrockdesert.story.waits')); }
     if (beat === BEAT.TO_POOL && guide?.done && dist(p, S.POOL_SPOT) <= S.POOL_R + 2) enter(BEAT.EMPTY);
     else if (beat === BEAT.EMPTY && emptied && t >= 3.5) enter(BEAT.SKITTER);
     else if (beat === BEAT.SKITTER && guide?.done && dist(p, S.HEAD_SPOT) <= S.HEAD_R) enter(BEAT.SHELTER);
@@ -206,7 +210,7 @@ export function start(host) {
 
   enter(BEAT.MEET); // (the first step opens by itself: Mosey is held in the shade, and her words are said)
   const live = {
-    targets: () => (goalPt ? [{ x: goalPt.x, z: goalPt.z }] : []),
+    targets: () => { const g = waiting && guide ? guide.at : goalPt; return g ? [{ x: g.x, z: g.z }] : []; },
     update(/** @type {number} */ dt, /** @type {number} */ _t, /** @type {Pt} */ p) {
       if (gone) return;
       const d = Math.min(Math.max(dt, 0), 0.25);
@@ -219,7 +223,7 @@ export function start(host) {
     prompt: (/** @type {Pt} */ p) => { lastAct = act(p); return lastAct?.text ?? null; },
     interact() { lastAct?.run(); lastAct = null; },
     meow() {}, // (calling: the help is the cue marks'; the animals only hum)
-    cue: () => redrockCue({ beat, goal: goalPt, caller: SPEAKER[beat] ? cast.where(/** @type {string} */ (SPEAKER[beat])) : null, n: Math.floor(sat) + (emptied ? 1 : 0) + (peeked ? 1 : 0) }),
+    cue: () => redrockCue({ beat, waiting, goal: waiting && guide ? guide.at : goalPt, caller: SPEAKER[beat] ? cast.where(/** @type {string} */ (SPEAKER[beat])) : null, n: Math.floor(sat) + (emptied ? 1 : 0) + (peeked ? 1 : 0) }),
     dispose() {
       gone = true;
       for (const id of ['mosey', 'skitter']) cast.release(id);

@@ -86,6 +86,8 @@ export function startNoticed(/** @type {GateSession | null | undefined} */ sessi
   deps.adopt?.(job);
   return true;
 }
+/** Is a place story's step open on this walk (cueOpen, host.js)? Then a noticed job does not take the card or the map pin; it is offered quietly (E starts it). */
+export const storyHolds = (/** @type {unknown} */ session) => !!(/** @type {{ story?: { cueOpen?: () => boolean } | null } | null | undefined} */ (session))?.story?.cueOpen?.();
 export { claimOwn, releaseOwn };
 export const OWN_IDLE = 90; // seconds a job's own claim holds without progress: after that it is given up (nothing of the job is lost), so no job can keep the gate shut for good
 
@@ -214,7 +216,7 @@ export function createJobSet(/** @type {SetCtx} */ ctx, /** @type {readonly Reci
     // E by the rings of a job not yet started begins it (nobody has to know to stand still there); a running job answers for its own step.
     lift(/** @type {Pt} */ cat) {
       if (cur) return cur.lift?.(cat) ?? null;
-      const t = troubles.find((x) => dist2d(cat, x.cue.anchor ?? troubleAnchor(x.recipe) ?? cat) <= START_R);
+      const t = troubles.find((x) => dist2d(cat, x.cue.anchor ?? troubleAnchor(x.recipe) ?? cat) <= START_R || (x.recipe.noticeAt && dist2d(cat, x.recipe.noticeAt) <= START_R)); // (or where she must stand to notice it)
       return t && !jobBusy(session) ? { line: 'E — help here', ans: 'help', then: () => { begin(t.recipe); } } : null;
     },
     // a running job answers for itself; else any trouble waiting close by
@@ -244,6 +246,7 @@ export function createJobSet(/** @type {SetCtx} */ ctx, /** @type {readonly Reci
       rearm(catPos);
       for (const tr of troubles.slice()) {
         if (tr.cue.update(dt, catPos) !== 'noticed') continue;
+        if (storyHolds(session)) continue; // a place story's step is open: it keeps the card and the pin; the trouble waits quietly, and E by it starts the job (lift)
         if (begin(tr.recipe)) return;
         sayWait(tr.id);
       }

@@ -557,6 +557,8 @@ describe('jobs and other cats', () => {
     b.over();
     expect(losses(b)).toBe(1);
     south();
+    // the show over, the box is hers to notice: with a story step still open it is offered quietly (E), else it starts at once (play-test 13)
+    if (!set.active) set.lift(b.session.cat.position)?.then();
     expect(set.active, 'the show over, the box is hers to notice').toBe(true);
     b.end();
   }, 90_000);
