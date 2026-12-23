@@ -17,6 +17,7 @@ import './scentmeadowwords.js';
 import { createTrailFx } from './scentmeadowtrailfx.js';
 import { hedgehogMesh, mouseMesh, seedMesh, basketLid, creamMesh } from './scentmeadowcreatures.js';
 import * as T from './scentmeadowtrailplan.js';
+import { coop } from '../coopseam.js';
 
 /** @typedef {{ x: number, z: number }} Pt */
 /** @typedef {{ sniffTime?: number, idleTime?: number, perched?: unknown, rest?: { kind: string, t: number } | null, cat?: { userData?: { breed?: unknown, stars?: unknown } }, fx?: { burst?: (at: { x: number, y: number, z: number }, color: number, n?: number) => void } } | null | undefined} Sess */
@@ -49,7 +50,8 @@ export function createTrailsLife({ scene, reducedMotion = false, tier, audio = n
     peek: 0, touch: 0, hush: false, hushUp: 0, mouse: /** @type {'in' | 'out' | 'give' | 'back'} */ ('in'), mouseT: 0, mouseCool: 0, mouseArmed: true, ate: false, gatherT: 0, lid: 0, lidWant: 0, napWait: 0, allT: -1, gathered: false, chimed: false, sniffs: 0, taps: 0,
   };
   let clock = 0, prevSniff = 0, autoAt = -99, sniffAt = -99, still = 0, reach = 7;
-  const prev = { x: 0, z: 0, set: false }, cat = { x: 0, z: 0, set: false };
+  const prev = { x: 0, z: 0, set: false }, cat = { x: 0, z: 0, set: false }, ask = { x: 0, z: 0, set: false };
+  let lead2 = false; // couch play: the life follows the cat that is at a step (cat two's sit-still counts as hers: leadCat)
   let sess = /** @type {Sess} */ (null);
   const later = /** @type {{ at: number, fn: () => void }[]} */ ([]);
   const say = (/** @type {string} */ name, /** @type {number} */ vol = 1) => { try { /** @type {((v: number) => void) | undefined} */ (audio?.[name])?.(vol); } catch { /* sound is optional */ } };
@@ -68,24 +70,35 @@ export function createTrailsLife({ scene, reducedMotion = false, tier, audio = n
   const allFound = () => state.found.hedgehog && state.found.mouse && state.found.basket;
 
   /** The nose goes down and the nearest unfinished smell in reach answers: a ripple of prints, its motes brighten, its own sound. */
-  function respond() {
+  function respond(/** @type {Pt} */ me = cat) {
     let k = -1, bd = reach;
-    for (let i = 0; i < T.TRAILS.length; i++) { if (!unfinished(i)) continue; const d = T.nearestOn(T.TRAILS[i], cat.x, cat.z).d; if (d < bd) { bd = d; k = i; } }
+    for (let i = 0; i < T.TRAILS.length; i++) { if (!unfinished(i)) continue; const d = T.nearestOn(T.TRAILS[i], me.x, me.z).d; if (d < bd) { bd = d; k = i; } }
     state.sniffs++;
     sniffAt = clock;
     if (k < 0) return;
-    const near = T.nearestOn(T.TRAILS[k], cat.x, cat.z);
+    const near = T.nearestOn(T.TRAILS[k], me.x, me.z);
     fx.ripple(k, Math.max(0, Math.floor(near.s / T.PRINT_GAP)));
     state.last = k;
     for (const [name, vol, wait] of SOUNDS[T.TRAILS[k].id]) later.push({ at: clock + wait, fn: () => say(name, vol) });
   }
-  const noseDown = () => { if (sess) { sess.sniffTime = 1; prevSniff = 1; } respond(); };
+  const noseDown = (/** @type {Pt} */ me = cat) => { if (sess) { sess.sniffTime = 1; prevSniff = 1; } respond(me); };
+  /** How far a spot is from the nearest step still to do there (an end spot, or the lid). */
+  const busy = (/** @type {Pt} */ p) => Math.min(state.found.hedgehog ? 99 : dist(p, HEDGE.cat), state.found.mouse ? 99 : dist(p, MOUSE.cat), state.found.basket && !state.lidWant ? 99 : dist(p, BASKET.at));
+  /** Couch play: cat two at a step and cat one not (1 m either way, so it does not flicker) makes her the one the trails watch. */
+  function leadCat(/** @type {Pt} */ one) {
+    const two = coop.two ? coop.secondPos?.() : null;
+    if (!two) { lead2 = false; return one; }
+    const a = busy(one), b = busy(two);
+    if (lead2 ? a < b - 1 : b < a - 1 && b <= T.HOLD_R + 1) lead2 = !lead2;
+    return lead2 ? two : one;
+  }
 
   // ---- one frame ----------------------------------------------------------------------------------------------------------------------
   function update(/** @type {number} */ dt, /** @type {number} */ _t, /** @type {{ x: number, z: number } | undefined} */ at, /** @type {unknown} */ _camera, /** @type {Sess} */ session) {
     const d = dt > 0 ? Math.min(dt, 0.1) : 0;
     if (!at) return;
     sess = session; clock += d;
+    at = leadCat(at);
     cat.x = at.x; cat.z = at.z; cat.set = true;
     reach = revealRange(session?.cat?.userData?.breed, /** @type {never} */ (session?.cat?.userData?.stars));
     // how long she has been still (her own, so a thumb on the stick that goes nowhere does not count against her)
@@ -177,14 +190,15 @@ export function createTrailsLife({ scene, reducedMotion = false, tier, audio = n
   }
 
   // ---- the action button -------------------------------------------------------------------------------------------------------------
-  const nearLid = () => dist(cat, BASKET.at) <= BASKET.reach;
+  const nearLid = (/** @type {Pt} */ p) => dist(p, BASKET.at) <= BASKET.reach;
+  const onTrail = (/** @type {Pt} */ p) => p === cat ? state.on >= 0 : T.TRAILS.some((t, i) => unfinished(i) && T.nearestOn(t, p.x, p.z).d < T.ON_R);
   /** What E would do here: 'lid', 'wait' (hedgehog or mouse), 'sniff', or null. */
-  function which() {
+  function which(/** @type {Pt} */ p = cat) {
     if (!cat.set) return null;
-    if (nearLid()) return 'lid';
-    if (!state.gathered && dist(cat, HEDGE.cat) <= T.HOLD_R && state.peek < 0.05 && !state.hush) return 'wait';
-    if (!state.gathered && dist(cat, MOUSE.cat) <= T.HOLD_R && state.mouse === 'in' && state.mouseCool <= 0 && state.mouseArmed && !state.hush) return 'wait';
-    if (state.on >= 0 && clock - sniffAt >= 5) return 'sniff';
+    if (nearLid(p)) return 'lid';
+    if (!state.gathered && dist(p, HEDGE.cat) <= T.HOLD_R && state.peek < 0.05 && !state.hush) return 'wait';
+    if (!state.gathered && dist(p, MOUSE.cat) <= T.HOLD_R && state.mouse === 'in' && state.mouseCool <= 0 && state.mouseArmed && !state.hush) return 'wait';
+    if (onTrail(p) && clock - sniffAt >= 5) return 'sniff';
     return null;
   }
   const LINES = { lid: () => phrase(state.lidWant > 0 ? 'scentmeadow.prompt.lidshut' : 'scentmeadow.prompt.lid'), wait: () => phrase('scentmeadow.prompt.wait'), sniff: () => phrase('scentmeadow.prompt.sniff') };
@@ -193,18 +207,18 @@ export function createTrailsLife({ scene, reducedMotion = false, tier, audio = n
     state, fx, root, mother, hogA, hogB, mouse, seed, lid, cream,
     update,
     /** The action button's words, or null. */
-    promptAt(/** @type {{ x: number, z: number }} */ _pos) { const w = which(); return w ? LINES[w]() : null; },
+    promptAt(/** @type {{ x: number, z: number } | undefined} */ pos) { if (pos) { ask.x = pos.x; ask.z = pos.z; ask.set = true; } const w = which(pos ? ask : cat); return w ? LINES[w]() : null; }, // (the last one asked presses: coop/acts.js asks for cat two's spot just before her press)
     /** The press: every one has its visible answer in the world. Returns 'eat' the first time the lid is lifted (the walk plays her eat pose; she naps after). */
     interact() {
       state.taps++;
-      const w = which();
+      const me = ask.set ? ask : cat, w = which(me);
       if (w === 'lid') {
         const opening = state.lidWant === 0; state.lidWant = opening ? 1 : 0; say('creak', 0.7);
         if (opening && !state.found.basket) { state.found.basket = true; state.napWait = 12; burst(BASKET.at, 0xfff0b0, 8); return 'eat'; }
         return null;
       }
-      if (w === 'wait') { state.hush = true; still = Math.max(still, 0); motherLift = reduced ? 1 : 0.01; say('peep', 0.25); burst(dist(cat, HEDGE.cat) <= T.HOLD_R ? MOTHER_AT : DOOR, 0xe8f4d0, 4); return null; }
-      if (w === 'sniff') { noseDown(); return null; }
+      if (w === 'wait') { state.hush = true; still = Math.max(still, 0); motherLift = reduced ? 1 : 0.01; say('peep', 0.25); burst(dist(me, HEDGE.cat) <= T.HOLD_R ? MOTHER_AT : DOOR, 0xe8f4d0, 4); return null; }
+      if (w === 'sniff') { noseDown(me); return null; }
       return null;
     },
     /** Is her nose busy with a smell: an unfinished trail within reach? (the buried-treat sniff stays quiet then: game/autosniff.js) */
