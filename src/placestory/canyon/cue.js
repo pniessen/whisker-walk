@@ -22,13 +22,13 @@ export function canyonCue(n) {
   const stairFoot = { x: STAIR.x, z: STAIR.fromZ }; // the carved stair's foot: the terrace and the cistern's rim are up it
   const woken = n.woken.filter(Boolean).length;
   if (n.beat === BEAT.WATER) {
-    if (woken < GLINTS) { const take = GLINT_SPOTS.filter((_, i) => !n.woken[i]); return { key: `1.glints.${woken}`, goal: take[0], caller, take, n: woken, cueText: 'Walk along the water channel to the next glint of water' }; }
+    if (woken < GLINTS) { const take = GLINT_SPOTS.filter((_, i) => !n.woken[i]); return { key: `1.glints.${woken}`, goal: take[0], caller, take, n: woken, cueText: 'Follow the water channel to the next glint of water, under the tall light' }; }
     return { key: '1.rim', goal: RIM, via: stairFoot, caller, cueText: 'Climb the carved stair to the cistern and touch its rim stone' };
   }
   if (n.beat === BEAT.ECHO) return { key: `2.stones.${n.got}`, goal: STONE_SPOTS[n.next], caller, n: n.got, cueText: stonesWords(n) };
   if (n.beat === BEAT.JAR) {
     if (n.holding === 'jar') return { key: '3.terrace', goal: JAR_DOWN, via: stairFoot, caller, cueText: 'Carry the jar up the carved stair and set it down on the terrace' };
-    return { key: '3.jar', goal: n.jarOut ? JAR_SPOT : SHELF, caller, take: n.jarOut ? [{ x: JAR_SPOT.x, z: JAR_SPOT.z, id: 'jar' }] : null, cueText: 'Pick up the clay jar by the potter\'s shelf' };
+    return { key: '3.jar', goal: n.jarOut ? JAR_SPOT : SHELF, caller, take: n.jarOut ? [{ x: JAR_SPOT.x, z: JAR_SPOT.z, id: 'jar' }] : null, cueText: 'Pick up the clay jar from the wooden shelf of jars, under the tall light' };
   }
   if (n.beat === BEAT.LAMP) return { key: '4.lamp', goal: LAMP, caller, cueText: 'Go to the lamp on the hall wall and light it' };
   return null; // (the lamp is lit: she only watches)

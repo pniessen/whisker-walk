@@ -18,12 +18,12 @@ export function fjordCue(n) {
       return { key: `2.rack.${hung}`, goal: RACK_STAND[i < 0 ? 0 : i], caller, cueText: 'Hang the fish on an empty drying rack' };
     }
     const take = FISH_SPOTS.flatMap((p, i) => (n.fishOut[i] ? [{ x: p.x, z: p.z, id: `fish${i}` }] : []));
-    return { key: `2.fish.${hung}`, goal: take[0] ?? FISH_SPOTS[0], caller, take, cueText: 'Pick up a silver fish by the crate under the tall light, east of the boathouse' };
+    return { key: `2.fish.${hung}`, goal: take[0] ?? FISH_SPOTS[0], caller, take, cueText: 'Pick up a silver fish by the fish crate at the drying racks, under the tall light' };
   }
   if (n.beat === BEAT.FLOATS) {
     const found = n.floats.filter(Boolean).length;
     const next = FLOAT_SPOTS[n.floats.findIndex((f) => !f)] ?? FLOAT_SPOTS[0];
-    return { key: `3.float.${found}`, goal: next, caller, take: [{ x: next.x, z: next.z }], cueText: `Pick up glass float ${found + 1} of 3, under the tall light, south of the boathouse` };
+    return { key: `3.float.${found}`, goal: next, caller, take: [{ x: next.x, z: next.z }], cueText: `Pick up glass float ${found + 1} of 3, on the shore beside the path up the cliff, under the tall light` };
   }
   if (n.beat === BEAT.LEDGE) return { key: '4.ledge', goal: LEDGE_AT, caller, via: SHELF_WAY, cueText: 'Climb the stone path along the west cliff, up to the ledge behind the waterfall' };
   return null; // (the day is done: she only listens)
