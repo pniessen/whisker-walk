@@ -3,12 +3,13 @@
 // itself is in the lazy shop kit (src/cat/shoptint.js); a cat drawn before the kit lands is drawn again when it does.
 // NOT IN THE SAVE: the store is one device key (whisker-walk-shop-tints), the cat's own (src/savekeys.js RESET_KEYS, so each
 // player on a device has their own and a fresh cat clears it). Another device shows the pieces as they came.
-// Switch: ?tints=1 on in a browser, ?tints=0 off; with nothing in the address TINTS_DEFAULT_ON. Off: every piece is drawn as it
+// Switch: ON for everyone (owner, 2026-12-23); ?tints=0 turns it off; with nothing in the address TINTS_DEFAULT_ON. Off: every piece is drawn as it
 // came and the colour screen is not offered; what was chosen stays in the store for when it is on.
 import { SHOP_WEAR, shopKit } from './shophook.js';
 import { safeStorage } from './safestorage.js';
 
-export const TINTS_DEFAULT_ON = false;
+// UNDO: set TINTS_DEFAULT_ON to false (the old default, ON only with ?tints=1).
+export const TINTS_DEFAULT_ON = true;
 export const TINTS_KEY = 'whisker-walk-shop-tints';
 export const TINT_COUNT = 8; // colours 1..8 (0: as it came); the hexes are the kit's (src/cat/shoptint.js TINT_COLOURS)
 export const PATTERN_SLOTS = Object.freeze(['body', 'neck']); // a pattern on a coat, cape or scarf; a hat or boots is one colour

@@ -26,7 +26,7 @@ const fresh = (/** @type {string} */ world) => (/** @type {Record<string, any>} 
 
 /** @returns {import('./items.mjs').Item[]} */
 export function worldItems(/** @type {string} */ world) {
-  const base = { place: world, released: true, query: world === 'redrockdesert' ? { redrockdesert: '1' } : world === 'steppe' ? { steppe: '1' } : {}, world };
+  const base = { place: world, released: true, query: ['canyon','clockbend','dunes','fjord'].includes(world) ? { [world]: '1' } : world === 'redrockdesert' ? { redrockdesert: '1' } : world === 'steppe' ? { steppe: '1' } : {}, world };
   /** @type {import('./items.mjs').Item[]} */ const out = [];
   // Scent Meadow has no story, job or errand: its three smell trails and the shared picnic are the walk (a solo walk there: ?scentmeadow=1)
   if (world === 'scentmeadow') out.push({ ...base, id: 'scentmeadow-trails', group: 'story', name: 'the three trails and the picnic', query: { scentmeadow: '1' }, watch: { type: 'scent' } });

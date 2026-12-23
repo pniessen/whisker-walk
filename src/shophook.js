@@ -2,10 +2,10 @@
 // Forty things to wear in eight collections of five, and twenty den things in four. Names, models and the den toys live in
 // the lazy kit (src/cat/shopkit.js, src/world/denshopart.js); a row's name is read from the kit when it is shown.
 // THE IDS ARE APPEND-ONLY: every one may be somebody's bought piece. An id is the collection plus an ending, 3 to 16 letters.
-// Switch: ?newshop=1 on in a browser, ?newshop=0 off; with nothing in the address (the iOS app, node tests) NEWSHOP_DEFAULT_ON.
+// Switch: ON for everyone (owner, 2026-12-23, with save format 24); ?newshop=0 turns it off; with nothing in the address (the iOS app, node tests) NEWSHOP_DEFAULT_ON.
 // Off: nothing here is sold, but a piece she owns stays hers and is drawn (the switch hides, it never deletes).
-// Off by default because the ids need save format 24: an older build drops ids it does not know (docs/save-format.md).
-export const NEWSHOP_DEFAULT_ON = false;
+// UNDO: set NEWSHOP_DEFAULT_ON to false (the old default, ON only with ?newshop=1). An older build drops ids it does not know (docs/save-format.md).
+export const NEWSHOP_DEFAULT_ON = true;
 /** @type {boolean | null} */ let forced = null;
 export function setNewshopForced(/** @type {boolean | null | undefined} */ v) { forced = v === null || v === undefined ? null : !!v; }
 export function newshopOn() {

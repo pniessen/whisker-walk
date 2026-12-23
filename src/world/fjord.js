@@ -61,7 +61,7 @@ export function build(/** @type {import('three').Scene} */ scene, /** @type {{ w
     const area = {
       name: P.FJORDHARBOUR_NAME,
       bounds: { ...P.FJORDHARBOUR_BOUNDS },
-      spawn: { ...P.FJORDHARBOUR_SPAWN },
+      spawn: { ...P.FJORDHARBOUR_SPAWN }, spawnFace: 2.05, // she starts looking north-west at the boathouse and Tangle (play-test 15: facing the sea, Tangle was out of sight)
       colliders: P.fjordHarbourColliders(),
       ground: P.FJORDHARBOUR_GROUND, // the shelf path's ramp and the ledge's floor, raised and walkable (no ceiling)
       waters: [], // no swimming in slice 1: the shore chain keeps her out of the water (the boat is slice 2)

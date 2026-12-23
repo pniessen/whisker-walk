@@ -116,6 +116,7 @@ export function createGamepad({
     const sx = rs.x * SCROLL_PX_PER_SEC * dt, sy = rs.y * SCROLL_PX_PER_SEC * dt;
     const used = dir || rs.mag > 0 || down.some((d, i) => d && edge(i));
     if (used) setRing(true);
+    if (doc?.querySelector?.('[data-pad-own]')) { if (edge(PAD_BUTTONS.B)) padBack?.(); return; } // the world map steers the pad itself (worldwalk/padmap.js); Circle is still back
     if (dir && r.fire) {
       const el = doc?.activeElement;
       const slider = (dir === 'left' || dir === 'right') && (/** @type {HTMLInputElement | null | undefined} */ (el)?.type === 'range' || el?.tagName === 'SELECT');
