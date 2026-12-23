@@ -51,6 +51,15 @@ const WORLDS = {
     },
     water: async () => () => false,
   },
+  bonebrook: {
+    build: async () => {
+      const { loadBonebrookStages } = await import('../src/world/bonebrookstages.js');
+      await loadBonebrookStages();
+      const { build } = await import('../src/world/bonebrook.js');
+      return build(new THREE.Scene());
+    },
+    water: async () => () => false, // the brook is shallow (waters: []): she wades it, so it blocks no walk
+  },
 };
 
 const files = readdirSync(new URL('../src/world/lively/plans/', import.meta.url)).filter((f) => f.endsWith('.js'));

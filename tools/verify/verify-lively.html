@@ -36,6 +36,12 @@
     await loadHollowStages();
     area = build(scene, {});
     SPOTS = { 'start': [0, 26, 0, 0.1], 'orchard': [-8, 8, -60, 0.12], 'patch': [14, 14, 90, 0.1], 'crates': [-10, 15, -90, 0.12] };
+  } else if (world === 'bonebrook') {
+    const { loadBonebrookStages } = await import('/src/world/bonebrookstages.js');
+    const { build } = await import('/src/world/bonebrook.js');
+    await loadBonebrookStages();
+    area = build(scene, {});
+    SPOTS = { 'start': [0, 26, 0, 0.1], 'camp': [-1, 19, -70, 0.12], 'tent': [16, 3, 70, 0.1], 'dig': [-3, -9, -35, 0.12] };
   } else {
     const { loadSoukStages } = await import('/src/world/soukstages.js');
     const { build } = await import('/src/world/souk.js');
