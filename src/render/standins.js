@@ -145,8 +145,10 @@ export function standInOf(/** @type {import('three').Object3D} */ object) {
       minX = Math.min(minX, v.x); maxX = Math.max(maxX, v.x);
       minZ = Math.min(minZ, v.z); maxZ = Math.max(maxZ, v.z);
     }
-    const wide = Math.max(maxX - minX, maxZ - minZ);
-    const trunk = maxY - minY > 3 * wide;
+    // how wide: over the band above the root flare and below the limbs a leafy trunk puts out (treetrunks.js), so neither makes it read as a crown
+    let lx0 = Infinity, lx1 = -Infinity, lz0 = Infinity, lz1 = -Infinity;
+    for (const v of verts) if (v.y >= minY + 0.2 * (maxY - minY) && v.y <= minY + 0.45 * (maxY - minY)) { lx0 = Math.min(lx0, v.x); lx1 = Math.max(lx1, v.x); lz0 = Math.min(lz0, v.z); lz1 = Math.max(lz1, v.z); }
+    const wide = Math.max(maxX - minX, maxZ - minZ), trunk = maxY - minY > (lx1 >= lx0 ? 2.4 * Math.min(wide, Math.max(lx1 - lx0, lz1 - lz0)) : 3 * wide);
     if (trunk) addLathe(p, verts, { sides: 3, bands: [[0, 0.2, 0], [0.8, 1, 1]], caps: false });
     else addLathe(p, verts, { sides: SIDES, bands: BANDS, caps: true });
   });

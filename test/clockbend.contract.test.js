@@ -392,6 +392,21 @@ describe('Clockbend: the story (The Quiet Clock, slice 3)', () => {
     r.story.dispose();
     r.life.dispose();
   });
+  it('says what to do with the raven and the brass key (play-test 2026-12-22): an action, the thing, and where', async () => {
+    const r = await rig();
+    const { story, SR, SP } = r;
+    const say = () => story.cue().cueText;
+    r.at(SP.TUPPENCE_AT); r.frame();
+    expect(say()).toMatch(/^Say hello to Tuppence/);
+    r.at(near(SP.TUPPENCE_AT, 1.5)); r.press(); r.frame();
+    expect(say()).toMatch(/^Ask the oldest raven/);
+    r.at(near(SP.RAVEN_AT, 1.5)); r.press(); r.frames(SR.FLY_S + 1);
+    expect(say()).toMatch(/^Pick up the brass key, on the pebbles/);
+    r.pick('key');
+    expect(say()).toMatch(/^(Carry|Hang) the key\b.*\bhook\b/);
+    r.story.dispose();
+    r.life.dispose();
+  });
   it('smokes from five terrace pots: placed on the drawn pots, deterministic, capped, half on low, none on lite, still under reduced motion, no light or collider, one draw', async () => {
     const S = await import('../src/world/clockbendsmoke.js');
     const T = P.TERRACE, pots = S.smokingPots();
@@ -607,7 +622,7 @@ describe('Clockbend: big plants (beauty pass)', () => {
     for (const m of meshesOf(scene)) { expect(m.isInstancedMesh).toBe(true); expect(m.castShadow).toBe(false); }
     scene.traverse((o) => expect(o.isLight).toBeFalsy());
     const src = readSource('src/world/clockbendtrees.js');
-    expect(src).toMatch(/from '\.\/natureplant\.js'/);
+    expect(src).toMatch(/from '\.\/natureplantwoody\.js'/);
     expect(src).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(|new THREE\.\w*Light|clockbendColliders/);
   });
   it('sways with the walk clock, and holds one still frame under reduced motion', async () => {
@@ -776,6 +791,63 @@ describe('Clockbend: light and color (beauty pass)', () => {
   });
 });
 
+describe('Clockbend: nature corners (beauty pass)', () => {
+  const C = () => import('../src/world/clockbendcorners.js');
+  const verts = (m) => { const a = m.geometry.getAttribute('position'); return Array.from({ length: a.count }, (_, i) => [a.getX(i), a.getY(i), a.getZ(i)]); };
+  const drawn = async (quality) => { const { drawCorners, cornersDrawn } = await C(); const scene = new THREE.Scene(); drawCorners(scene, quality); return { scene, n: cornersDrawn() }; };
+  it('is seeded: the same corners twice give the same triangles, and the plan names three', async () => {
+    const { cornerTriangles, CORNERS, buildCorners, cornersFor } = await C();
+    expect(CORNERS).toHaveLength(3);
+    expect(cornerTriangles()).toEqual(cornerTriangles());
+    const a = buildCorners(cornersFor(1)).geometry.getAttribute('position').array, b = buildCorners(cornersFor(1)).geometry.getAttribute('position').array;
+    expect(Array.from(a)).toEqual(Array.from(b));
+    expect(readSource('src/world/clockbendcorners.js') + readSource('src/world/clockbendcornersgeo.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(|new THREE\.\w*Light|clockbendColliders|requestAnimationFrame/);
+  });
+  it('stands inside the place, off every path, out of the river and the pond, clear of the trunks, the keep and the drawn solids', async () => {
+    const { buildCorners, cornersFor, GRASS_SPOTS } = await C();
+    const m = buildCorners(cornersFor(1));
+    const circles = P.clockbendColliders().filter((c) => c.r > 0.3); // the trunks, the tower, the keep, the boxes, the bus (the wall's little circles are the solids' boxes below)
+    const boxes = P.clockbendSolids().filter((s) => 'x0' in s);
+    const onShore = (x, z) => x >= P.FORESHORE.minX && x <= P.FORESHORE.maxX && z >= P.FORESHORE.minZ && z <= P.FORESHORE.maxZ;
+    for (const [x, y, z] of [...verts(m), ...GRASS_SPOTS.map((g) => [g.x, 0, g.z])]) {
+      expect(inside(x, z)).toBe(true);
+      expect(y).toBeGreaterThan(-0.2);
+      expect(y).toBeLessThan(0.9); // everything is at a cat's height
+      expect(P.pathGap(x, z)).toBeGreaterThan(0.5);
+      expect(P.inWater(x, z) && !onShore(x, z)).toBe(false);
+      for (const c of circles) expect(Math.hypot(x - c.x, z - c.z)).toBeGreaterThan(c.r);
+      for (const s of boxes) expect(x > s.x0 && x < s.x1 && z > s.z0 && z < s.z1).toBe(false);
+    }
+  });
+  it('keeps to its budget: two draws, at most 2,500 triangles in all (own and kit grass), LOW at most half of the own shapes, LITE none', async () => {
+    const full = await drawn(1), low = await drawn('low'), lite = await drawn('lite');
+    expect(full.n.draws).toBe(2);
+    expect(full.n.own + full.n.grass).toBeLessThanOrEqual(2500);
+    expect(full.n.own).toBeGreaterThan(600); // was 1000 with five corners; HQ took out two (round 2)
+    expect(low.n.own).toBeLessThanOrEqual(full.n.own / 2);
+    expect(low.n.own).toBeGreaterThan(0);
+    expect(low.n.grass).toBeLessThanOrEqual(full.n.grass / 2 + 108); // the kit halves its own tufts (and thins the blades): nothing is halved again here
+    expect(lite.n).toMatchObject({ own: 0, grass: 0, draws: 0 });
+    expect(lite.scene.children).toHaveLength(0);
+  });
+  it('is one painted mesh and one kit call: no light, no collider, no clock of its own, the grass held still under reduced motion', async () => {
+    const { drawCorners, tickCorners, CORNERS } = await C();
+    const scene = new THREE.Scene();
+    drawCorners(scene, 1, true);
+    const grass = scene.children.find((o) => o.name.startsWith('natureplant'));
+    expect(grass).toBeTruthy();
+    const mesh = scene.children.find((o) => o.name === 'clockbend-corners');
+    expect(mesh.castShadow).toBe(false);
+    expect(mesh.geometry.getAttribute('color')).toBeTruthy();
+    const before = JSON.stringify(Array.from(grass.children[0].instanceMatrix.array.slice(0, 16)));
+    tickCorners(0, { x: 2, z: 12 }); tickCorners(9.7, { x: -13, z: 6 });
+    expect(JSON.stringify(Array.from(grass.children[0].instanceMatrix.array.slice(0, 16)))).toBe(before);
+    expect(CORNERS.map((c) => c.id)).toEqual(['nest', 'stump', 'wrack']);
+    expect(readSource('src/world/clockbendstageb.js')).toMatch(/drawCorners\(scene, quality\)/);
+    expect(readSource('src/world/clockbendlife.js')).toMatch(/tickCorners\(T, cat\)/);
+  });
+});
+
 describe('Clockbend: wind and motion (beauty pass)', () => {
   const W = () => import('../src/world/clockbendwind.js');
   const build3 = async (quality, ctx = {}) => {
@@ -918,7 +990,7 @@ describe('Clockbend: undergrowth (beauty pass)', () => {
     for (const m of scene.children.flatMap((g) => g.children)) { expect(m.isInstancedMesh).toBe(true); expect(m.castShadow).toBe(false); }
     scene.traverse((o) => expect(o.isLight).toBeFalsy());
     const src = readSource('src/world/clockbendundergrowth.js');
-    expect(src).toMatch(/from '\.\/natureplant\.js'/);
+    expect(src).toMatch(/from '\.\/natureplantmeadow\.js'/);
     expect(src).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(|new THREE\.\w*Light|clockbendColliders/);
     expect(readSource('src/world/clockbendstageb.js')).toMatch(/drawUndergrowth\(scene, /);
     expect(readSource('src/world/clockbendlife.js')).toMatch(/tickUndergrowth\(T, cat\)/);

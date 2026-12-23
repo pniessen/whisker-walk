@@ -5,7 +5,8 @@
 // every place to tap straight in. "Go" is today's own button (data-dr-place), so a pick goes through the same code.
 import { phrase } from '../clanphrases.js';
 import { walkMapModel, tripTo } from './model.js';
-import { stopHtml, barHtml, listHtml } from './views.js';
+import { stopHtml, barHtml, listHtml, useGroupedList } from './views.js';
+import { landscapeOn } from '../landscapeflag.js';
 import { createWalker } from './walker.js';
 import { createMapInput } from './input.js';
 import { createMapLoop } from './loop.js';
@@ -18,6 +19,7 @@ import { buildDressingModel } from '../ui/dressingroom.js';
 import { thumbUrl } from './thumbs.js';
 import { themeCue } from '../music.js';
 import { note } from '../diagnostics.js';
+import { tourSeam } from '../tourflag.js';
 import './worldwalk.css';
 
 /** @typedef {import('../types/save.js').State} State */
@@ -127,12 +129,19 @@ export function createWalkMap(deps) {
         controls = m.createMapControls({ el: /** @type {HTMLElement} */ (root.querySelector('.wwm-ctl')), getCam: () => (listOpen ? null : scene?.cam ?? null), act: (it) => input.act(it), sound: tableWanted() ? deps.sound ?? null : null }); // (a click on the Board's table only: the web map stays as it was)
         controls.sync();
       },
-      (err) => { askedControls = false; console.warn('Whisker Walk: the map buttons could not load', err); },
+      (err) => { askedControls = false; note('ui', err); },
     );
   }
   function drawBar() { barSig = `${!!scene?.overview}`; barEl.innerHTML = barHtml({ listOpen, whole: !!scene?.overview, hasScene: !!scene, listFirst }); controls?.sync(); }
   function drawHint() { hintEl.textContent = sceneFailed ? phrase('wwm.nopicture') : phrase(isTouch() ? 'wwm.hint.touch' : 'wwm.hint.keys'); }
+  let askedGrouped = false;
+  function wantGrouped() {
+    if (askedGrouped || !landscapeOn()) return;
+    askedGrouped = true;
+    import('./regionlist.js').then((m) => { useGroupedList(m.groupedListHtml); if (listOpen) paintLayers(); }, (err) => note('ui', err));
+  }
   function paintLayers() {
+    wantGrouped();
     paintCard();
     listSlot.innerHTML = listOpen ? listHtml(model, { first: listFirst }) : '';
     root.classList.toggle('has-card', !!cardId);
@@ -244,12 +253,13 @@ export function createWalkMap(deps) {
   root.addEventListener('click', (ev) => {
     const t = /** @type {Element | null} */ (ev.target)?.closest?.('button');
     if (!t) return;
-    if (t.hasAttribute('data-wwm-stop')) { visit(/** @type {string} */ (t.getAttribute('data-wwm-stop'))); return; }
+    if (t.hasAttribute('data-wwm-stop')) { const id = /** @type {string} */ (t.getAttribute('data-wwm-stop')); if (id !== cardId || !cards?.padGo(root)) visit(id); return; }
     if (t.hasAttribute('data-wwm-close')) { closeCard(); return; }
     if (t.hasAttribute('data-wwm-lands') || t.hasAttribute('data-wwm-land') || t.hasAttribute('data-wwm-lands-close') || t.hasAttribute('data-wwm-land-close')) { landsClick(t); return; }
     if (t.hasAttribute('data-wwm-list')) { setList(!listOpen); return; }
     if (t.hasAttribute('data-wwm-list-close')) { setList(false); return; }
     if (t.hasAttribute('data-wwm-whole')) { closeCard(); scene?.setOverview(!scene.overview); scene?.follow(walker.x, walker.z, walker.h); drawBar(); loop.invalidate(); return; }
+    if (t.hasAttribute('data-wwm-tour')) { setList(false); tourSeam.open?.(); return; }
     if (t.hasAttribute('data-wwm-show')) { const id = /** @type {string} */ (t.getAttribute('data-wwm-show')); setList(false); visit(id); }
   });
   /** The Lands list and a land's card (lands.js, a lazy chunk; src/landsflag.js): drawn into the list and card slots. */
@@ -323,6 +333,9 @@ export function createWalkMap(deps) {
   return api;
 }
 
+/** The World Tour's balloon view (src/tour/view/, ?balloonview=1) takes the landscape from here (and the miniatures through it), so they stay this chunk's. */
+export const balloonViewParts = () => import('./landscape/index.js');
+
 /** The cat on the map: the one she is walking as, built as the dressing room builds her. */
 export function heroCat(/** @type {State} */ state, /** @type {typeof CATALOG} */ catalog) {
   const m = buildDressingModel(state, catalog, {});
@@ -361,8 +374,9 @@ export function createDoor({ root, getState, getIsTouch, reduced, live, style, l
       // The board-game style is another, fetched only when it is chosen (a failed fetch: today's look, and logged).
       loading = true;
       Promise.all([
-        import('./places.js').then((m) => m.drawLandmark, (err) => { console.warn('Whisker Walk: the map miniatures could not load', err); return null; }),
+        import('./places.js').then((m) => m.drawLandmark, (err) => { note('ui', err); return null; }),
         want ? import('./boardstyle.js').then((m) => m.boardScene(sound), (err) => { note('ui', err); return undefined; }) : undefined,
+        landscapeOn() && !want ? import('./landscape/index.js').then((m) => m.install(), (err) => note('ui', err)) : undefined, // (?landscape=1, today's look only; a failed fetch: today's map)
       ]).then(([landmarks, createScene]) => make(landmarks, createScene));
     },
     /** The page is being drawn over: keep the map for the new frame, or (the sheet was left) let it go. */

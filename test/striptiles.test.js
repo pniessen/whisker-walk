@@ -402,7 +402,7 @@ describe('with nearer ranges, walking away alone brings the scene back', () => {
 // stream). test/riversouth.test.js pins the same worst spot.
 // ---------------------------------------------------------------------------
 describe('the budget, switch on: the most the River puts on screen at once', () => {
-  const CEILING = { meshes: 222, casters: 155, triangles: 70000 };
+  const CEILING = { meshes: 222, casters: 155, triangles: 79600 }; // 2026-12-22, merging main into the shared trees: 70,300 -> 79,600 (measured 79,521; the River's willows are 357 -> 584 triangles each); // 70,000 -> 70,300: the layered tall rock, as test/riversouth.test.js
   // the built and merged scene alone, as test/budget.test.js measures (no decals)
   const built = buildRiver(river, setGrow, true);
   mergeStaticProps(built.scene);
@@ -415,7 +415,7 @@ describe('the budget, switch on: the most the River puts on screen at once', () 
 
   it('everything there is, drawn at once, is what it is with nothing streamed: nothing lost, nothing twice', () => {
     if (process.env.BUDGET_LOG) console.log('stream budget', JSON.stringify({ fixed: m.fixed, always: m.always, all, worst }));
-    expect(m.fixed.triangles + m.always + all).toBe(84405); // 84,365 -> 84,405: the thicker west reedbed (+40); 84,393 before RIV-2's bank clumps (-28); 84,017 -> 84,393: the River beauty round (foam collars, ripple slivers; the stones' hidden caps dropped), +376
+    expect(m.fixed.triangles + m.always + all).toBe(96534); // 2026-12-22, merging main into the shared trees: 84,696 -> 96,534 (the shared trees' leafy crowns and trunks); // 84,405 -> 84,696: the landmark-and-walls pass's layered tall rock (+291, riverrocks.js); 84,365 -> 84,405: the thicker west reedbed (+40); 84,393 before RIV-2's bank clumps (-28); 84,017 -> 84,393: the River beauty round (foam collars, ripple slivers; the stones' hidden caps dropped), +376
     // and it is the whole scene's own count, every tile built, but for the stand-ins
     expect(m.fixed.triangles + m.always + all).toBe(budgetOf(built.scene.children.filter((c) => c !== tiles.standIns.mesh), rig).triangles);
   });

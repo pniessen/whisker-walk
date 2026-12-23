@@ -2,8 +2,8 @@
   "row": {"budget":"staged","flag":null,"gate":null,"id":"arches","jobs":null,"map":null,"modules":["src/world/arches.js"],"nameKey":null,"region":null,"storyPlace":true,"storyRecord":"arches","walksKey":"arches"},
   "edition": {"id":"world-arches","kind":"feature","desc":"Arches (a red-rock desert of slickrock, fins and stone windows; its walk-scoped story Rain on the Rocks: follow Rusk, the bighorn lamb, over the fins, find the little window, wait in the rock's shade for a soft shower, sit by the filled pools and watch the sun through the arch)","switches":["?arches"],"default":"on for everyone (on the maps); ?arches=0 turns it off; ?arches=1 still starts a solo walk there","status":{"web":"on","ios":"on","android":"on","board":"on","family":"on","swift":"missing"},"note":"swift: not built"},
   "gaps": {"catalog":"mapstep","region":"mapstep","map":"mapstep","layout":"mapstep","land":"mapstep","icon":"mapstep","jobplaces":"devswitch","jobloader":"devswitch"},
-  "coop": false,
+  "coop": true,
   "life": true,
-  "staged": {"label":"arches stages ","stageCeiling":65,"totalCeiling":150,"stages":[["archesb","b",["src/world/archesstageb.js"],"the drawn pieces: out of the landing"]]},
+  "staged": {"label":"arches stages ","stageCeiling":65,"totalCeiling":150,"stages":[["archesb","b",["src/world/archesstageb.js"],"the drawn pieces: out of the landing"],["archesc","c",["src/world/archesstagec.js"],"the nature kit's ground animals (lizard, jackrabbit, fox): out of stage b"]]},
   "budget": {"meshes":23,"casters":10,"triangles":34000,"note":"Arches slice 1 (2026-12-20, the layout behind ?arches=1): measured 20 meshes (the ground, the trail, merged stage buckets), 9 casters and 30,344 triangles (arches in three pieces each so she walks under the crowns, the fins, the rim and cairn rocks, the far cards); ceilings measured +12%: 23 / 10 / 34,000. The design estimated about 28,500 triangles and 8 meshes."}
 }

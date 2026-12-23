@@ -15,7 +15,7 @@ export interface JungleStages { b?: StageSlot; c?: StageSlot; story?: StageSlot 
 export interface ReefStages { lab: StageSlot; wreck: StageSlot; ride: StageSlot; story: StageSlot }
 export interface FairStages { live: typeof import('../fairlive.js'); show: typeof import('../fairshow.js') }
 export interface HouseStages { wing: StageSlot; story: StageSlot }
-export interface LighthouseStages { story: StageSlot }
+export interface LighthouseStages { story: StageSlot; ground: StageSlot; undergrowth?: StageSlot }
 export interface CrystalStages { wingc?: StageSlot; play?: StageSlot; deep?: StageSlot; story: StageSlot; grotto?: StageSlot }
 export interface MarketStages { live: typeof import('../marketlive.js'); life: StageSlot; shops?: typeof import('../world/marketshops.js') }
 export interface SnowvilleStages { b?: StageSlot; c?: StageSlot; story: StageSlot; hill?: StageSlot }

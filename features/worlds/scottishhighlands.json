@@ -1,8 +1,8 @@
 {
   "row": {"budget":"staged","flag":null,"gate":null,"id":"scottishhighlands","jobs":null,"map":null,"modules":["src/world/scottishhighlands.js"],"nameKey":null,"region":null,"storyPlace":false,"storyRecord":null,"walksKey":"scottishhighlands"},
   "edition": {"id":"world-scottishhighlands","kind":"feature","desc":"Scottish Highlands (a new world, behind a dev switch)","switches":["?scottishhighlands"],"default":"off; ?scottishhighlands=1 starts a solo walk there (a dev switch, not in the menu)","status":{"web":"flag","ios":"flag","android":"flag","board":"flag","family":"flag","swift":"missing"},"note":"swift: not built"},
-  "gaps": {"catalog":"devswitch","region":"devswitch","map":"devswitch","layout":"devswitch","land":"devswitch","icon":"devswitch","jobplaces":"devswitch","jobloader":"devswitch","picture":"devswitch","thumb":"devswitch"},
-  "coop": false,
+  "gaps": {"catalog":"mapstep","region":"mapstep","map":"mapstep","layout":"mapstep","land":"mapstep","icon":"mapstep","jobplaces":"devswitch","jobloader":"devswitch"},
+  "coop": true,
   "life": true,
   "staged": {"label":"scottishhighlands stages","stageCeiling":65,"totalCeiling":150,"stages":[["scottishhighlandsb","b",["src/world/scottishhighlandsstageb.js"],"the drawn pieces: out of the landing"]]},
   "budget": {"meshes":43,"casters":30,"triangles":13900,"note":"2026-12-22, slice 1 (the place): measured 38 meshes (16 are the trail's own path pieces) and 12,390 triangles built, +12%; casters ceiling set from the first run."}

@@ -7,19 +7,11 @@ import * as K from './hollowkit.js';
 import { drawBoardwalk } from './mangroveboardwalkdraw.js';
 import { drawNature } from './mangroveboardwalknature.js';
 import { createMangroveBoardwalkLife } from './mangroveboardwalklife.js';
+import { drawMangroves, mangroveStands, backStands, rootColliders } from './mangroveboardwalktrees.js';
+import { drawWaterAndBank } from './mangroveboardwalkwater.js';
 
 export const WATER_Y = 0.0; // the shallow sea and stream at low tide (the plan's WATER.low): every walkable root and the ribbon stand above it
 export const MUD_Y = -0.35; // the mud under the water
-
-function drawWater(/** @type {THREE.Scene} */ scene) {
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(260, 260), new THREE.MeshStandardMaterial({ color: P.LOOK.water, roughness: 0.25, metalness: 0, transparent: true, opacity: 0.72, depthWrite: false }));
-  m.rotation.x = -Math.PI / 2;
-  m.position.y = WATER_Y;
-  m.name = 'mangroveboardwalk:water';
-  m.receiveShadow = false;
-  m.userData.noMerge = true;
-  scene.add(m);
-}
 
 ST.b = Object.freeze({
   draw(/** @type {THREE.Scene} */ scene) {
@@ -29,8 +21,8 @@ ST.b = Object.freeze({
     drawBoardwalk(kit, M, glow);
     drawNature(kit, M, glow);
     for (const m of kit.meshes()) scene.add(m);
-    drawWater(scene);
+    drawMangroves(scene, drawWaterAndBank(scene, [...mangroveStands(), ...backStands()]));
   },
-  colliders: () => P.mangroveColliders(),
+  colliders: () => [...P.mangroveColliders(), ...rootColliders()], // the prop roots are solid too
   life: (/** @type {Parameters<typeof createMangroveBoardwalkLife>[0]} */ ctx) => createMangroveBoardwalkLife(ctx),
 });

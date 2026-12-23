@@ -1,5 +1,5 @@
 // Kettle Quay on the maps and its way in (the map step): its own slot in the Sunlands (the first spare one, src/maplands.js), road from the Docks, icon, land, catalog row, region,
-// the signposts at both ends, the 3-D map's stop, landmark and way (stick, pad and tap). All exist only with ?kettlequay=1 in the address (the tables spread them in at load),
+// the signposts at both ends, the 3-D map's stop, landmark and way (stick, pad and tap). All exist unless ?kettlequay=0 is in the address (the tables spread them in at load),
 // so each test imports fresh modules under its own address.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { alone } from './helpers/alone.js';
@@ -184,7 +184,7 @@ describe('Kettle Quay on the maps: ?kettlequay=1', () => {
 
   it('shares the south sea with Sunreed (both switches, Sunreed\'s rectangle holds both islands) and with Cenote Pueblo (both switches): one pan outline holds each island, each above the sea, the islands apart, and both roads stand over land', async () => {
     const { inside } = await import('../src/worldwalk/camera.js');
-    for (const [others, ids] of /** @type {const} */ ([['sunreed=1&cenote=0', ['kettlequay', 'sunreed']], ['sunreed=0&cenote=1', ['kettlequay', 'cenote']], ['sunreed=1&cenote=1', ['kettlequay', 'sunreed', 'cenote']]])) {
+    for (const [others, ids] of /** @type {const} */ ([['sunreed=1&cenote=0&piratecove=0', ['kettlequay', 'sunreed']], ['sunreed=0&cenote=1&piratecove=0', ['kettlequay', 'cenote']], ['sunreed=1&cenote=1&piratecove=0', ['kettlequay', 'sunreed', 'cenote']]])) {
       const { terrain, wm } = await load(`?kettlequay=1&${others}&aurora=0&fjord=0&nightmarket=0&windisle=0`);
       for (const id of ids) {
         const [x, z] = [wm.LAYOUT[id][0] / 10, wm.LAYOUT[id][1] / 10];
@@ -217,16 +217,16 @@ describe('Kettle Quay on the maps: ?kettlequay=1', () => {
 });
 
 describe('Kettle Quay: the switch', () => {
-  it('is on only with ?kettlequay=1 in a browser address, a forced value wins, off with no address bar', async () => {
+  it('is on in a browser address (no value, =1), off only with ?kettlequay=0, a forced value wins, off with no address bar', async () => {
     const { kettlequayOn, setKettlequay } = await import('../src/kettlequayflag.js');
     const at = (/** @type {string} */ q) => { vi.stubGlobal('location', { search: q }); return kettlequayOn(); };
     try {
-      expect(at('')).toBe(false);
-      expect(at('?kettlequay=1')).toBe(true);
+      expect(at('')).toBe(true);
+      expect(at('?other=1')).toBe(true);
       expect(at('?kettlequay=0')).toBe(false);
-      expect(at('?other=1')).toBe(false);
+      expect(at('?kettlequay=1')).toBe(true);
       setKettlequay(false); expect(at('?kettlequay=1')).toBe(false);
-      setKettlequay(true); expect(at('')).toBe(true);
+      setKettlequay(true); expect(at('?kettlequay=0')).toBe(true);
     } finally { setKettlequay(null); vi.unstubAllGlobals(); }
     expect(kettlequayOn()).toBe(false);
   });

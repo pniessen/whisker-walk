@@ -22,6 +22,8 @@ import { createErrandLive } from './reeferrandlive.js';
 // createReefStoryLife(ctx) -> the place's life, plus { marlo, promptAt, interact, credit }; ctx is walk.js's life context.
 export function createReefStoryLife(ctx) {
   const life = createReefLife(ctx);
+  let seabed = /** @type {{ dispose(): void } | null} */ (null), gone = false; // the painted seabed (the nature kit's ground): its own lazy chunk, fetched after arrival like riverwild.js in the river, so the stage stays small
+  import('./reefgroundkit.js').then((m) => { if (!gone) seabed = m.paintReefGround(ctx); }).catch(() => {});
   const { audio, player, progression, scene, reducedMotion = false, log = null, tier = null } = ctx;
   let house = /** @type {ReturnType<typeof createHousewarming>} */ (/** @type {unknown} */ (null)); // chapters 2 and 3's lanterns and parade (milestone R5), made just after Marlo (he needs them to start it, they need him to apply a step)
   const marlo = createMarlo({
@@ -81,6 +83,7 @@ export function createReefStoryLife(ctx) {
       house.dispose();
       marlo.dispose();
       life.dispose();
+      gone = true; seabed?.dispose();
       if (hooks && scene.userData.reefJob === hooks) delete scene.userData.reefJob;
     },
   };

@@ -174,8 +174,40 @@ describe('Tinytown: the built place', () => {
     expect(area.critterSpawns).toEqual([]);
     expect(area.scenics).toEqual([]);
   });
+  it('starts a fresh walk looking east down the table, not into the Depot hall, and dresses every hall with boards, windows and a painted sign', () => {
+    expect(area.spawnFace).toBe(P.TINYTOWN_SPAWN_YAW);
+    expect(-Math.sin(P.TINYTOWN_SPAWN_YAW)).toBeGreaterThan(0.9); // the walk faces (-sin, -cos): east
+    expect(readSource('src/game/walkself.js')).toMatch(/areaData\.spawnFace/);
+    expect(readSource('src/world/tinytownparts.js')).toMatch(/dressHall\(kit, m, hx, hz, col, face\)/);
+    const hall = readSource('src/world/tinytownhall.js');
+    for (const k of ['glazed(', 'sign(']) expect(hall, k).toContain(k);
+    expect(hall).not.toMatch(/TextGeometry|fillText|CanvasTexture/); // a painted sign, no real writing
+  });
+  it('lays model-railway turf on the felt (the nature kit, its own module, no barrels), with sponge bushes, fences and flower dots', () => {
+    const names = scene.children.map((c) => c.name);
+    for (const n of ['tinytown:sponge', 'tinytown:fences', 'tinytown:dots', 'tinytown:grass']) expect(names, n).toContain(n);
+    expect(/** @type {THREE.Mesh} */ (scene.getObjectByName('tinytown:grass')).castShadow).toBe(false); // static grass: no shadow
+    const turf = readSource('src/world/tinytownturf.js'), stage = readSource('src/world/tinytownstageb.js');
+    expect(turf).toMatch(/import \{ makePaintedGround \} from '\.\/naturegroundmat\.js'/); // the kit's own modules, not the barrel (test/nature-barrels.test.js)
+    expect(turf).toMatch(/import \{ makeGroundDressing \} from '\.\/naturegrounddress\.js'/);
+    expect(turf).toMatch(/onto: felt/); // the felt's own material is swapped: no new draw
+    for (const src of [turf, stage]) expect(src).not.toMatch(/render\/grass\.js|natureplant\.js|naturewater\.js/);
+    expect(stage).toMatch(/withTurf\(createTinytownLife\(ctx\), ctx/);
+  });
+  it('sets the table in a soft child\'s room: one unlit, shadowless mesh with a window, a shelf and the lamp\'s glow', () => {
+    const room = /** @type {THREE.Mesh} */ (scene.getObjectByName('tinytown:room'));
+    expect(room.castShadow).toBe(false);
+    expect(/** @type {THREE.MeshBasicMaterial} */ (room.material).isMeshBasicMaterial).toBe(true);
+    const src = readSource('src/world/tinytownroom.js');
+    for (const k of ['window', 'shelf', 'glow(', 'curtain']) expect(src, k).toContain(k);
+  });
+  it('paints every house and tree a little differently: no two near houses share a paint, no tree the green of its neighbour', () => {
+    const src = readSource('src/world/tinytownhouses.js');
+    for (const k of ['pickFree(BODIES', 'pickFree(ROOFS', 'pickFree(GREENS', 'gable', 'chimney', 'tint(']) expect(src, k).toContain(k);
+    expect(readSource('src/world/tinytownparts.js')).toMatch(/export \{ drawHouses, drawForest \} from '\.\/tinytownhouses\.js'/);
+  });
   it('draws the same table every time (no clock, no random numbers in the plan, the ground or the drawing)', () => {
-    for (const f of ['tinytownplan', 'tinytownground', 'tinytownparts', 'tinytownstageb', 'tinytown']) expect(readSource(`src/world/${f}.js`), f).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+    for (const f of ['tinytownplan', 'tinytownground', 'tinytownparts', 'tinytownstageb', 'tinytown', 'tinytownturf', 'tinytownroom', 'tinytownhouses']) expect(readSource(`src/world/${f}.js`), f).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
     expect(readSource('src/world/tinytownplan.js')).not.toMatch(/from 'three'/);
     const again = new THREE.Scene();
     build(again);

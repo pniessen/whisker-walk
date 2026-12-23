@@ -28,9 +28,8 @@
  "src/world/market.js": 1248,
  "src/world/marketparts.js": 1058,
  "src/world/pines.js": 1125,
- "src/world/plants.js": 1245,
+ "src/world/plants.js": 888,
  "src/world/roofs.js": 2107,
- "src/world/seaside.js": 883,
- "src/world/woods.js": 951,
+ "src/world/woods.js": 950,
  "src/world/woodssouth.js": 813
 }

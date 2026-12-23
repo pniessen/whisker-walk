@@ -489,7 +489,8 @@ describe('something to find', () => {
 // docs/superpowers/specs/2026-11-19-bigger-areas-riversouth.md.
 // ---------------------------------------------------------------------------
 describe('the budget, switch on: the most the grown River puts on screen at once', () => {
-  const CEILING = { meshes: 222, casters: 155, triangles: 70000 };
+  // 2026-12-22, landmark and walls pass: 70,000 -> 70,300 (the layered tall rock, +291 triangles; the worst spot was 69,970 before).
+  const CEILING = { meshes: 222, casters: 155, triangles: 79600 }; // 2026-12-22, merging main into the shared trees: 70,300 -> 79,600 (measured 79,521; the River's willows are 357 -> 584 triangles each);
   const built = buildRiver(river, setGrow, true);
   mergeStaticProps(built.scene);
   rig.assignShadowCasters(built.scene);

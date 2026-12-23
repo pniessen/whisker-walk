@@ -169,7 +169,7 @@ function init() {
   // Split screen (docs/split-screen-s0.md): a lazy two-view draw while couch play has two cats out; loads with couch play or ?split=1, never with ?split=0.
   let split = /** @type {ReturnType<typeof import('./coop/splitview.js').createSplit> | null} */ (null);
   let loadSplit = /** @type {(() => void) | null} */ (() => { loadSplit = null; import('./coop/splitview.js').then((m) => { split = m.createSplit({ renderer, camera }); if (import.meta.env.DEV) window.__split = split; }).catch((err) => note('split', err)); }); if (splitMode(location.search, false)) loadSplit?.();
-  const splitOn = () => splitMode(location.search, couchOn() && settings.get('splitScreen') !== false); const renderFrame = () => { if (!(split && splitOn() && split.draw(session))) composerRig.renderFrame(session); };
+  const splitOn = () => splitMode(location.search, couchOn() && settings.get('splitScreen') !== false); const renderFrame = () => { if (!(split && (splitOn() ? split.draw(session) : split.active() && split.clear()))) composerRig.renderFrame(session); };
 
   const player = createPlayer(camera, canvas);
   // isTouch gates which control surface is active; a hybrid device that only
@@ -411,7 +411,7 @@ function init() {
     getCrossing: () => crossing, getFindCard: () => findCard,
   });
 
-  if (tourOn()) import('./tour/index.js').then((m) => m.install({ getSession: sessionStore.get, startWalkWhenReady, endWalk, getPendingRoom, reduced: () => !!settings.get('reducedMotion'), toast: (t) => hud.toast(t), engaged: () => player.engaged, pause: () => handleTouchAction('pause'), wakeSound: () => audio.getContext() })).catch((err) => note('ui', err)); // Juniper's tour balloon (?tour=1)
+  if (tourOn()) import('./tour/index.js').then((m) => m.install({ getSession: sessionStore.get, startWalkWhenReady, endWalk, getPendingRoom, reduced: () => !!settings.get('reducedMotion'), toast: (t) => hud.toast(t), engaged: () => player.engaged, pause: () => handleTouchAction('pause'), wakeSound: () => audio.getContext(), getState: () => progression.state })).catch((err) => note('ui', err)); // Juniper's tour balloon (?tour=1; its balloon view, ?balloonview=1, reads her places and her cat)
   attachResize({ camera, renderer, composerRig });
   attachBusHaptics({ haptics, progression, log, getSession: () => session });
   function resumeWalk() {

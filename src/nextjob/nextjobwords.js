@@ -30,6 +30,8 @@ export const STORY_HOOKS = Object.freeze({
   sunreed: 'a grain sack has a hole and the grain leads away', // The Grain Watch
   dunes: "a traveller’s water jar has cracked", // Sahar and the Cracked Jar
   granite: 'a bear tugs a squeaking locker',
+  tumbleford: 'the windmill out past the town has stopped', // (the Jammed Windmill; ?tumbleford=1)
+  redrockdesert: 'a young roadrunner dashes across the red flat', // (the First Water; ?redrockdesert=1)
   clockbend: 'the clock on the tower has stopped', // (The Quiet Clock; a dev-switch world: no catalog row, so nothing points here yet)
   castlehill: 'the bell on the tall tower is silent', // (The Supper Bell; a dev-switch world: no catalog row, so nothing points here yet)
   terraces: 'a baby llama is lost in the mist above the stairs', // (Quilla and the hiding cloud; src/terracesflag.js)
@@ -37,7 +39,7 @@ export const STORY_HOOKS = Object.freeze({
   alpine: 'a bell rings far up the meadow', // (The Bells of the Village; on for everyone, ?alpine=0 turns it off)
   polder: 'a mill cat waits beside a mill that has stood still all winter', // (on for everyone, ?polder=0 turns it off; The Storks Come Home)
   bamboo: 'three posts hold empty hooks in a quiet bamboo grove', // (behind ?bamboo=1; The Quiet Chimes)
-  tinytown: 'a little wind-up engine has run down on a toy train table', // (a dev-switch world: nothing points here yet; Clack’s Grand Opening, ?tinytown=1)
+  tinytown: 'a little wind-up engine has run down on a toy train table', // (on for everyone; ?tinytown=0 turns it off; Clack’s Grand Opening)
   canallock: 'a boat is stuck below a lock', // (only with ?canallock=1; The Boat That Must Reach the Top)
   nightmarket: 'a stall cat has lost the bell from her collar', // (on for everyone; ?nightmarket=0 turns it off; Kumquat’s Bell)
   wattle: 'a young kangaroo on the creek bank has her ears up', // (on for everyone; ?wattle=0 turns it off; The Creek Runs)
@@ -51,19 +53,20 @@ export const STORY_HOOKS = Object.freeze({
   cenote: 'a village cat sits by a bell with no rope', // (on for everyone; ?cenote=0 turns it off; The Bell Has No Rope)
   chimneyvale: 'a balloon keeper has one basket still waiting, with its red lines lying loose', // (on for everyone; ?chimneyvale=0 turns it off; The Balloon Morning)
   mangroveboardwalk: 'a lantern cat points at a dark lantern on a boardwalk', // (a dev-switch world: ?mangroveboardwalk=1; The Lantern Walk)
-  piratecove: 'gulls in paper hats all look at an old ship, where a map is waiting', // (a dev-switch world: nothing points here yet; Old Marrow's Map, ?piratecove=1)
+  piratecove: 'gulls in paper hats all look at an old ship, where a map is waiting', // (on for everyone; ?piratecove=0 turns it off; Old Marrow's Map)
   redwoodfog: 'a little blue jay waits by a lantern hook in the fog', // (behind ?redwoodfog=1; The Ranger's Lantern: nothing points here yet)
-  railwayhalt: 'a stationmaster has a paper ticket to stamp, and it blew under the bench', // (a dev-switch world: ?railwayhalt=1; The Ticket Cat)
+  railwayhalt: 'a stationmaster has a paper ticket to stamp, and it blew under the bench', // (on for everyone; ?railwayhalt=0 turns it off; The Ticket Cat)
   paris: 'a booksellers\' cat looks for postcards the wind blew away', // (on for everyone; ?paris=0 turns it off; Zinc\'s Postcards)
   floatingmarket: 'a grandmother on the far walk would like one mango', // (a dev-switch world: nothing points here yet; A Lunch for Gran, ?floatingmarket=1)
   souk: 'a wool dyer\'s skein has rolled into the shade', // (a dev-switch world: nothing points here yet; The Blue Skein, ?souk=1)
   arches: 'a bighorn lamb calls from the fins and the pools are dry', // (a dev-switch world: nothing points here yet; Rain on the Rocks, ?arches=1)
-  hollow: 'a hedgehog stands by an empty cart', // (Burdock’s Long Sleep; on for everyone, ?hollow=0 turns it off)
+  himalayantrail: 'a little yak calf waits near a bridge', // (a dev-switch world: nothing points here yet; Tufty at the Bridge, ?himalayantrail=1)
+  hollow: 'a hedgehog stands by an empty cart',// (Burdock’s Long Sleep; on for everyone, ?hollow=0 turns it off)
   bonebrook: 'a mole squints at a map of old bones', // (Dottie Finds Her Herd, ?bonebrook=1)
   greatwall: 'three beacons on a misty wall have gone cold', // (no catalog row, so nothing points here yet; Momo and the Cold Beacons; on for everyone since 2026-12-19, src/greatwallflag.js; ?greatwall=0 turns it off)
-  kettlequay: 'the last boat is waiting for its kitten', // (a dev-switch world: nothing points here yet; Last Boat Home, ?kettlequay=1)
+  kettlequay: 'the last boat is waiting for its kitten', // (on for everyone; ?kettlequay=0 turns it off; Last Boat Home)
   starobservatory: 'an owl nods at the first dark lamp on the hill', // (a dev-switch world: nothing points here yet; Light the Hill, ?starobservatory=1)
-  tidepoolcove: 'a hermit crab has outgrown his shell', // (a dev-switch world: nothing points here yet; Button's New House, ?tidepoolcove=1)
+  tidepoolcove: 'a hermit crab has outgrown his shell', // (on for everyone; ?tidepoolcove=0 turns it off; Button's New House)
 });
 
 export const NEXT_TIME = 'Next time';

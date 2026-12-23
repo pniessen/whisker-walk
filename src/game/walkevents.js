@@ -11,7 +11,7 @@
 // can end the walk, so the code after it reads again.
 
 import { bus as sharedBus } from '../events.js';
-import { goalRows } from '../goals.js';
+import { goalRows, storyOpen } from '../goals.js';
 import { rankFor } from '../progression.js';
 import { hapticForDiscovery } from '../haptics.js';
 import { takeArrivalLine } from '../housecats.js';
@@ -33,7 +33,7 @@ export function createWalkEvents({
   // the normal goal award either way, so a duo goal your partner finishes
   // still pays you too, plus the extra 'duogoal' bonus on a duo completion.
   function applyGoalResult(s, res) {
-    hud.setGoals(goalRows(s.goals, s.errandRows)); // the three, her role's row, then the world errands started (goals.js goalRows)
+    hud.setGoals(goalRows(s.goals, s.errandRows, storyOpen(s)), storyOpen(s)); // the three, her role's row, then the world errands started (goals.js goalRows)
     if (res.bonus) { // her role's extra row (game/rolewalk.js): paid like any goal, never part of the jackpot
       log.award('goal', `goal-${res.bonus.id}`, `errand done: ${res.bonus.text}`);
       s.fx?.burst(s.cat.position, 0x8ae08a, 14);

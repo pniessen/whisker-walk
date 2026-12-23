@@ -11,12 +11,12 @@ The tables are features/editions.json. A world in the registry keeps its own lin
 
 | Edition | missing | flag-only | differs |
 |---|---|---|---|
-| web | 0 | 32 | 0 |
-| ios | 0 | 28 | 0 |
-| android | 0 | 28 | 0 |
-| board | 0 | 28 | 0 |
-| family | 0 | 32 | 0 |
-| swift | 65 | 0 | 4 |
+| web | 0 | 34 | 0 |
+| ios | 0 | 30 | 0 |
+| android | 0 | 30 | 0 |
+| board | 0 | 30 | 0 |
+| family | 0 | 34 | 0 |
+| swift | 68 | 0 | 4 |
 
 ## All entries
 
@@ -36,6 +36,7 @@ The tables are features/editions.json. A world in the registry keeps its own lin
 | place-reef | ?reef (on; ?reef=0 turns it off) | on | on | on | on | on | on |
 | place-moon | ?moon (on; ?moon=0 turns it off) | on | on | on | on | on | on |
 | place-crystal | ?crystal (on; ?crystal=0 turns it off) | on | on | on | on | on | on |
+| feature-leafy-trees | ?trees (on (leafy trees); ?trees=old shows the old trees) | on | on | on | on | on | missing |
 | feature-tour-balloon | ?tour (on for everyone (the balloon on the world map); ?tour=0 turns it off) | on | on | on | on | on | missing |
 | place-snowville | ?snowville (on; ?snowville=0 turns it off) | on | on | on | on | on | on |
 | feature-skihill | ?skihill (off; ?skihill=1 turns it on) | flag | flag | flag | flag | flag | missing |
@@ -76,6 +77,7 @@ The tables are features/editions.json. A world in the registry keeps its own lin
 | market-shops | ?shops (off) | flag | flag | flag | flag | flag | missing |
 | feature-lands-on | ?lands (on for everyone; ?lands=0 turns it off) | on | on | on | on | on | missing |
 | feature-landscape | ?landscape (off; ?landscape=1 turns it on) | flag | flag | flag | flag | flag | missing |
+| feature-balloon-view | ?balloonview (off; ?balloonview=1 turns it on) | flag | flag | flag | flag | flag | missing |
 | secret-tunnels | ?tunnels (off) | flag | flag | flag | flag | flag | missing |
 | loading-screen-choice | ?splash (on; 3D is the default without a stored choice; 3D falls back to Drawn if too slow or unavailable; ?splash=flat|3d|off forces one for a page load) | on | on | on | on | on | na |
 | splash-3d | ?splash (on; this is the default; ?splash=3d forces it, ?splash=flat forces Drawn, ?splash=off gives today's splash) | on | on | on | on | on | na |
@@ -113,6 +115,7 @@ The tables are features/editions.json. A world in the registry keeps its own lin
 | first-week | ?firstweek (off) | flag | flag | flag | flag | flag | missing |
 | guided-walk |  | on | on | on | on | on | on |
 | journal |  | on | on | on | on | on | on |
+| postcards | ?postcards (off; ?postcards=1 turns it on) | flag | flag | flag | flag | flag | missing |
 | skills |  | on | on | on | on | on | missing |
 | job-roofs-long-leap |  | on | on | on | on | on | missing |
 | den-shop |  | on | on | on | on | on | on |

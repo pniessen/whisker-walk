@@ -3,6 +3,7 @@
 // Nothing here is climbable and nothing is a hazard: the cacti are rounded green shapes, the mesas are far cards.
 import * as THREE from 'three';
 import * as P from './tumblefordplan.js';
+import { PRAIRIE_DOG_SPOTS, SOUND_SPOTS } from './tumblefordlifeplan.js';
 import { box, pole, run, blob, paint, place } from './tumblefordkit.js';
 import { paintGeo, tilted } from './tumblefordtown.js';
 import { hash01 } from './hashmath.js';
@@ -55,6 +56,9 @@ function drawCacti(/** @type {Ctx} */ c) {
   }
 }
 
+/** Where the windmill's wheel turns: its hub, facing east. */
+export const WHEEL_HUB = Object.freeze({ x: P.WINDMILL.x + 0.55, y: 6.85, z: P.WINDMILL.z });
+
 /** The Windmill Lookout: a four-legged timber tower, a head with a tail vane and a twelve-blade wheel facing east, standing still. Its low earth rise is painted into the ground (the walk's ground is flat). */
 function drawWindmill(/** @type {Ctx} */ c) {
   const W = P.WINDMILL;
@@ -64,13 +68,15 @@ function drawWindmill(/** @type {Ctx} */ c) {
   box(c, 'mill', 0x7a5c3e, 1.0, 0.5, 0.6, W.x, 6.8, W.z, {}, 0.3); // the head
   box(c, 'mill', 0x6d4d33, 3.0, 0.1, 0.14, W.x - 1.9, 6.85, W.z); // the tail
   box(c, 'vane', L.flag, 0.04, 0.85, 1.2, W.x - 3.3, 6.85, W.z); // the tail vane: the red accent
-  const hx = W.x + 0.55, hy = 6.85;
+  const hx = WHEEL_HUB.x, hy = WHEEL_HUB.y, was0 = c.kit.bucket;
+  c.kit.bucket = 'wheel'; // the wheel is a mesh of its own (tumblefordstageb.js hangs it on its hub), so the story can turn it
   for (let i = 0; i < 12; i++) { // the wheel: twelve blades round a hub, in the plane facing east
     const g = new THREE.BoxGeometry(0.05, 2.2, 0.42); g.rotateX(0.35); g.translate(0, 1.5, 0);
     c.kit.put('wheel', c.M.paint, paint(place(g, hx, hy, W.z, { pitch: (i / 12) * Math.PI * 2 }), i % 2 ? 0xd9c9a4 : 0xc9b88c, 0));
   }
   c.kit.put('wheel', c.M.paint, paint(place(new THREE.CylinderGeometry(0.2, 0.2, 0.3, 8), hx, hy, W.z, { roll: Math.PI / 2 }), 0x3e3a36, 0));
   c.kit.put('wheel', c.M.paint, paintGeo(new THREE.TorusGeometry(2.6, 0.04, 4, 24).rotateY(Math.PI / 2).translate(hx, hy, W.z), 0x8a7a5a)); // the rim
+  c.kit.bucket = was0;
   const G = P.LOOKOUT; // a ring of stones round the rise (soft, like the other stones)
   const was = c.kit.bucket; c.kit.bucket = 'soft';
   for (let i = 0; i < 9; i++) {
@@ -98,7 +104,8 @@ function drawArroyo(/** @type {Ctx} */ c) {
 /** Scrub on the flats and loose stones, seeded: never on a path, a collider, the spawn or a point of interest, never beyond the plain. */
 function drawScatter(/** @type {Ctx} */ c) {
   const solid = P.tumblefordColliders();
-  const free = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ r) => x > B.minX + 2 && x < B.maxX - 2 && z > B.minZ + 3 && z < B.maxZ - 2 && P.pathGap(x, z) > r + 0.4 && !solid.some((k) => Math.hypot(x - k.x, z - k.z) < k.r + r + 0.4) && P.BUILDINGS.every((b) => Math.abs(x - b.x) > b.w / 2 + 1 || Math.abs(z - b.z) > b.d / 2 + 2.5) && Math.hypot(x - P.DEPOT.x, z - P.DEPOT.z) > 5 && !P.TUMBLEFORD_POIS.some((p) => Math.hypot(x - p.x, z - p.z) < r + 1.5) && !(z > P.CORRAL.z - P.CORRAL.d / 2 - 1 && z < P.CORRAL.z + P.CORRAL.d / 2 + 1 && x > P.CORRAL.x - P.CORRAL.w / 2 - 1 && x < P.CORRAL.x + P.CORRAL.w / 2 + 1);
+  const homes = [...PRAIRIE_DOG_SPOTS, ...SOUND_SPOTS.filter((s) => s.id === 'calf-bleat')]; // the burrows and the calf stand clear of the scrub (slice 2)
+  const free = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ r) => !homes.some((h) => Math.hypot(x - h.x, z - h.z) < r * 1.6 + 1) && x > B.minX + 2 &&x < B.maxX - 2 && z > B.minZ + 3 && z < B.maxZ - 2 && P.pathGap(x, z) > r + 0.4 && !solid.some((k) => Math.hypot(x - k.x, z - k.z) < k.r + r + 0.4) && P.BUILDINGS.every((b) => Math.abs(x - b.x) > b.w / 2 + 1 || Math.abs(z - b.z) > b.d / 2 + 2.5) && Math.hypot(x - P.DEPOT.x, z - P.DEPOT.z) > 5 && !P.TUMBLEFORD_POIS.some((p) => Math.hypot(x - p.x, z - p.z) < r + 1.5) && !(z > P.CORRAL.z - P.CORRAL.d / 2 - 1 && z < P.CORRAL.z + P.CORRAL.d / 2 + 1 && x > P.CORRAL.x - P.CORRAL.w / 2 - 1 && x < P.CORRAL.x + P.CORRAL.w / 2 + 1);
   const dry = [0x9a9a5a, 0x8a8a52, 0xa89a62];
   for (let i = 0, placed = 0; i < 400 && placed < 34; i++) {
     const x = B.minX + hash01(i, 1, 301) * (B.maxX - B.minX), z = B.minZ + hash01(i, 2, 302) * (B.maxZ - B.minZ), s = 0.4 + hash01(i, 3, 303) * 0.45;

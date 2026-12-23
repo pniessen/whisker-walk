@@ -112,6 +112,18 @@ export function parseArgs(argv) {
 /** @param {string} text */
 export const wholeStub = (text) => /\bexport\s*\{[^{}]+\}\s*;?\s*$/.test(text);
 
+// A tiny script made of nothing but imports is real too (a chunk whose code moved into a shared one, e.g.
+// `import"./naturegrounddress-x.js";`, 40 bytes). The files it names are returned so they can be checked; any
+// other text, a cut-off import included, gives null.
+/** @param {string} text */
+export const importOnly = (text) => {
+  const one = /\s*import\s*(["'])(\.\.?\/[^"'\s]+)\1\s*;?/y;
+  const out = [];
+  let end = 0;
+  for (let m; (m = one.exec(text)); end = one.lastIndex) out.push(m[2]);
+  return out.length && !text.slice(end).trim() ? out : null;
+};
+
 // A cache-busting query keeps the CDN from answering with a stale copy.
 const bust = (url) => url + (url.includes('?') ? '&' : '?') + 'smoke=' + Date.now();
 
@@ -119,6 +131,25 @@ async function get(url) {
   const res = await fetch(bust(url), { method: 'GET', redirect: 'follow', cache: 'no-store' });
   const body = Buffer.from(await res.arrayBuffer());
   return { status: res.status, type: res.headers.get('content-type') || '', body };
+}
+
+// Is every file a tiny import-only script names served as a whole script?
+/** @param {string[]} refs @param {string} from */
+async function importsOk(refs, from) {
+  for (const ref of refs) {
+    const r = await get(new URL(ref, from).href);
+    if (r.status !== 200 || !contentTypeOk('script', r.type)) return false;
+    if (r.body.length < MIN_ASSET_BYTES && !wholeStub(r.body.toString('utf8'))) return false;
+  }
+  return true;
+}
+
+/** @param {string} kind @param {string} text @param {string} url */
+async function tinyOk(kind, text, url) {
+  if (kind !== 'script') return false;
+  if (wholeStub(text)) return true;
+  const refs = importOnly(text);
+  return !!refs && importsOk(refs, url);
 }
 
 // One full pass. Returns a list of problem strings (empty = healthy).
@@ -129,7 +160,7 @@ export async function runChecks({ base, commit }, log = () => {}) {
       const r = await get(url);
       if (r.status !== 200) problems.push(`${kind} ${url}: HTTP ${r.status}`);
       else if (!contentTypeOk(kind, r.type)) problems.push(`${kind} ${url}: odd content type "${r.type}"`);
-      else if (r.body.length < minBytes && !(kind === 'script' && wholeStub(r.body.toString('utf8')))) problems.push(`${kind} ${url}: only ${r.body.length} bytes`);
+      else if (r.body.length < minBytes && !(await tinyOk(kind, r.body.toString('utf8'), url))) problems.push(`${kind} ${url}: only ${r.body.length} bytes`);
       else {
         log(`ok  ${kind} ${url} (${r.body.length} bytes)`);
         if (/html|script|stylesheet|manifest|precache|modulepreload/.test(kind)) problems.push(...wordProblems(kind, url, r.body.toString('utf8')));

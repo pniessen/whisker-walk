@@ -58,6 +58,7 @@ const THREE = await import('three');
 const __plan = await import('../src/world/snowvilleplan.js');
 const __fauna = await import('../src/world/snowvillefaunalive.js');
 const __shapes = await import('../src/world/snowvillefauna.js');
+const __wild = await import('../src/world/snowvillewild.js');
 
 describe("pass 1", () => {
 const { gustAt, flakeAt } = __s0;
@@ -2527,5 +2528,251 @@ describe('cut scenes: Snowville', () => {
       expect(seen).toEqual([...seen].sort((a, b) => a - b));
       expect(s.skipTo).toBe('end');
     }
+  });
+});
+
+describe('Snowville: the painted ground (beauty pass, 2026-12-22): the nature kit\'s snow under the village, and its stones and tufts', async () => {
+  const GK = await import('../src/world/snowvilleground.js');
+  const { readSource: gSrc } = await import('./helpers/readsrc.js');
+  const lifeOf = (tier, reduced = false) => { const scene = new THREE.Scene(); const a = __d12.build(scene); const life = a.life({ scene, ground: a.ground, reducedMotion: reduced, dusk: false, player: null, doc: null, tier, progression: null, audio: null }); return { scene, life, a }; };
+  const dressOf = (o) => o.scene.children.find((c) => c.name === 'natureground:dressing');
+  const trisOf = (o) => { let n = 0; o.traverse((c) => { if (c.isMesh) n += ((c.geometry.index ? c.geometry.index.count : c.geometry.attributes.position.count) / 3) * (c.isInstancedMesh ? c.count : 1); }); return n; };
+  it('puts the same stones and tufts in the same places every time, inside the bounds, off every path, the pond, the hill and the colliders', () => {
+    const a = GK.snowvilleDressingPlacements();
+    expect(a.length).toBeGreaterThan(60);
+    expect(JSON.stringify(GK.snowvilleDressingPlacements())).toBe(JSON.stringify(a));
+    const cols = [...__plan.snowvilleColliders(), ...(__d11.ST.b?.colliders?.() ?? [])];
+    for (const p of a) {
+      expect(Math.abs(p.x)).toBeLessThan(__plan.SNOWVILLE_BOUNDS.maxX - 2); expect(p.z).toBeGreaterThan(__plan.SNOWVILLE_BOUNDS.minZ + 2); expect(p.z).toBeLessThan(__plan.SNOWVILLE_BOUNDS.maxZ - 2);
+      expect(Math.hypot(p.x - __plan.POND.x, p.z - __plan.POND.z)).toBeGreaterThan(__plan.POND.r + 2);
+      expect(Math.hypot(p.x - __plan.HILL.x, p.z - __plan.HILL.z)).toBeGreaterThan(__plan.HILL.r);
+      for (const c of cols) expect(Math.hypot(p.x - c.x, p.z - c.z)).toBeGreaterThan(c.r);
+    }
+  });
+  it('is one painted snow (no new draw: the village keeps its mesh and its vertex tones) and one merged dressing mesh of at most 2,500 triangles, not casting, on HIGH', () => {
+    const o = lifeOf(null);
+    const ground = o.scene.getObjectByName('snowville:ground');
+    expect(ground.material.name).toBe('natureground:snow');
+    expect(ground.material.vertexColors).toBe(true);
+    const d = dressOf(o);
+    expect(d).toBeTruthy();
+    expect(trisOf(d)).toBeLessThanOrEqual(2500);
+    expect(d.castShadow).toBeFalsy();
+    o.life.dispose();
+    expect(o.scene.getObjectByName('snowville:ground').material.name).not.toBe('natureground:snow');
+    expect(dressOf(o)).toBeUndefined();
+  });
+  it('draws about half the dressing on LOW (at most half) and none on LITE; reduced motion is the same picture', () => {
+    const hi = lifeOf(null), hiT = trisOf(dressOf(hi)), lo = lifeOf({ name: 'low', rung: 3 }), lite = lifeOf({ bare: true, rung: 7 });
+    const loT = dressOf(lo) ? trisOf(dressOf(lo)) : 0, liteT = dressOf(lite) ? trisOf(dressOf(lite)) : 0;
+    expect(loT).toBeLessThanOrEqual(hiT / 2 + 1);
+    expect(liteT).toBe(0);
+    const red = lifeOf(null, true);
+    expect(trisOf(dressOf(red))).toBe(hiT);
+    for (const o of [hi, lo, lite, red]) o.life.dispose();
+  });
+  it('is only in the story stage: the base place never imports the kit file, and it draws no random number', () => {
+    expect(gSrc('src/world/snowvillestagestory.js')).toMatch(/snowvilleground\.js/);
+    expect(gSrc('src/world/snowville.js')).not.toMatch(/import .*snowvilleground/);
+    expect(gSrc('src/world/snowvilleground.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
+  });
+});
+
+
+describe('Snowville water and weather pass: the frozen pond as ice (snowvillepond.js)', async () => {
+  const pond = await import('../src/world/snowvillepond.js');
+  const W = await import('../src/world/snowvillewingplan.js');
+  /** Draws into a fake kit; returns the one geometry it was handed and the triangle count. */
+  const draw = (/** @type {{ low?: boolean }} */ opts) => { /** @type {import('three').BufferGeometry[]} */ const got = []; const n = pond.drawPondWeather(/** @type {never} */ ({ put: (/** @type {string} */ _k, /** @type {unknown} */ _m, /** @type {import('three').BufferGeometry} */ g) => { got.push(g); } }), /** @type {never} */ ({ paint: null }), opts); return { geo: got[0], n, puts: got.length }; };
+  it('the same seed gives the same ice: two draws are identical, and it is one piece (no new draw call)', () => {
+    const a = draw({}); const b = draw({});
+    expect(a.puts).toBe(1);
+    expect(Array.from(a.geo.attributes.position.array)).toEqual(Array.from(b.geo.attributes.position.array));
+    expect(Array.from(a.geo.attributes.color.array)).toEqual(Array.from(b.geo.attributes.color.array));
+  });
+  it('the triangle count is capped at 2,500, LOW draws at most about half of it, and nothing is NaN', () => {
+    const hi = draw({}); const lo = draw({ low: true });
+    expect(hi.n).toBeLessThanOrEqual(2500); expect(hi.n).toBeGreaterThan(400);
+    expect(lo.n).toBeLessThanOrEqual(hi.n * 0.55);
+    for (const g of [hi.geo, lo.geo]) for (const v of g.attributes.position.array) expect(Number.isFinite(v)).toBe(true);
+  });
+  it('everything stays inside the pond and its bank, and the tall pieces (reeds) keep off the colliders', () => {
+    const { geo } = draw({}); const p = geo.attributes.position; const cols = [...W.wingColliders()];
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i); const y = p.getY(i); const z = p.getZ(i);
+      expect(Math.hypot(x - W.ICE.x, z - W.ICE.z)).toBeLessThan(W.ICE.r + 3.2);
+      if (y > W.ICE.y + 0.25) for (const c of cols) expect(Math.hypot(x - c.x, z - c.z)).toBeGreaterThan(c.r + 0.02);
+    }
+  });
+  it('the damp bank lies lower than the ice, and the lead is never higher than its own rim (no damp band over the water)', () => {
+    const { geo } = draw({}); const p = geo.attributes.position;
+    let damp = 0;
+    for (let i = 0; i < p.count; i++) { const d = Math.hypot(p.getX(i) - W.ICE.x, p.getZ(i) - W.ICE.z); if (d > W.ICE.r + 0.9 && d < W.ICE.r + 2 && p.getY(i) < 0.04) damp++; }
+    expect(damp).toBeGreaterThan(50);
+    const L = pond.LEAD; const cx = W.ICE.x + Math.cos(L.a) * L.r; const cz = W.ICE.z + Math.sin(L.a) * L.r; const waterY = W.ICE.y + 0.014;
+    for (let i = 0; i < p.count; i++) if (Math.hypot(p.getX(i) - cx, p.getZ(i) - cz) < L.minor * 0.5 && p.getY(i) < W.ICE.y + 0.03) expect(p.getY(i)).toBeLessThanOrEqual(waterY + 1e-6);
+  });
+  it('it is a pure drawing: static (the same still frame in reduced motion), LITE-safe, and exports only the drawing, its numbers and the buried-face trim', () => {
+    expect(Object.keys(pond).sort()).toEqual(['LEAD', 'POND_LOOK', 'drawPondWeather', 'dropBuried']);
+  });
+});
+
+// ---- rock and bark (the 2026-12-21 beauty pass: boulders in layers, furrowed fir trunks, log cottages on a fieldstone footing, crusted roofs; src/world/snowvillerock.js). Rows, not a new file. ----
+const __rb = await import('../src/world/snowvillerock.js');
+const __rbParts = await import('../src/world/snowvilleparts.js');
+const __rbRead = (await import('./helpers/readsrc.js')).readSource;
+const __rbKit = () => { const puts = []; return { puts, put: (key, mat, geo, o) => { puts.push({ key, mat, geo, o }); } }; };
+const __rbTris = (puts) => puts.reduce((n, p) => n + p.geo.attributes.position.count / 3, 0);
+const __rbDraw = (tier) => { const kit = __rbKit(); __rb.drawRockBark(kit, { paint: new THREE.MeshStandardMaterial() }, tier); return kit.puts; };
+const __rbHigh = { name: 'high', shadows: true }; const __rbLow = { name: 'low', rung: 3, shadows: true }; const __rbLite = { name: 'low', rung: 7, shadows: false, bare: true };
+const __rbEach = (geo, fn) => { const p = geo.attributes.position; for (let i = 0; i < p.count; i++) fn(p.getX(i), p.getY(i), p.getZ(i)); };
+describe('Snowville rock and bark', () => {
+  afterEach(() => { __rb.setRockBarkOff(false); vi.restoreAllMocks(); });
+  it('the same seed draws the same stones, every time', () => {
+    const sum = (puts) => puts.map((p) => Array.from(p.geo.attributes.position.array).reduce((a, v) => a + v, 0).toFixed(4) + ':' + p.geo.attributes.position.count).join('|');
+    expect(sum(__rbDraw(__rbHigh))).toBe(sum(__rbDraw(__rbHigh)));
+  });
+  it('goes into the one paint bucket (no new mesh, no new draw call), and off means nothing is drawn', () => {
+    const puts = __rbDraw(__rbHigh);
+    expect(puts.length).toBeGreaterThan(50);
+    expect(new Set(puts.map((p) => p.key))).toEqual(new Set(['paint']));
+    expect(puts.every((p) => p.o.keepUv)).toBe(true);
+    __rb.setRockBarkOff(true);
+    expect(__rbDraw(__rbHigh)).toEqual([]);
+  });
+  it('the triangles are capped: 2,500 at most on the full tier, about half on LOW, none on LITE', () => {
+    const hi = __rbTris(__rbDraw(__rbHigh)); const lo = __rbTris(__rbDraw(__rbLow));
+    expect(hi).toBeGreaterThan(1200); expect(hi).toBeLessThanOrEqual(2500);
+    expect(lo).toBeGreaterThan(0); expect(lo).toBeLessThanOrEqual(hi * 0.5);
+    expect(__rb.rockLevel(__rbLite)).toBe(0); expect(__rb.rockSkip(__rbLite)).toBeNull(); expect(__rbDraw(__rbLite)).toEqual([]);
+  });
+  it('the old rocks it redraws are the ones the old drawing skips: all on the full tier, every other one on LOW, none on LITE', () => {
+    const all = __plan.scatterRocks(); const M = { paint: {}, glow: {} };
+    expect(all.every((_, i) => __rb.rockSkip(__rbHigh)(i))).toBe(true);
+    expect(all.filter((_, i) => __rb.rockSkip(__rbLow)(i)).length).toBe(Math.ceil(all.length / 2));
+    const kit = __rbKit(); __rbParts.drawRocks(kit, M, __rb.rockSkip(__rbHigh)); expect(kit.puts.length).toBe(0);
+    const kit2 = __rbKit(); __rbParts.drawRocks(kit2, M, null); expect(kit2.puts.length).toBe(all.length * 2);
+  });
+  it('every piece stays on the thing it dresses (so on or against what already has a collider): the boulder, the fir, the cottage, and the door stays open', () => {
+    for (const c of __plan.COTTAGES) {
+      for (const g of [...__rb.cottageFooting(c, 2), ...__rb.cottageWalls(c), ...__rb.cottageChimney(c)]) __rbEach(g, (x, y, z) => { expect(Math.abs(x), c.id).toBeLessThanOrEqual(c.w / 2 + 0.2); expect(Math.abs(z), c.id).toBeLessThanOrEqual(c.d / 2 + 0.2); expect(y).toBeGreaterThan(-0.3); });
+      for (const g of __rb.cottageFooting(c, 2)) __rbEach(g, (x, y, z) => { if (z > c.d / 2 - 0.05) expect(Math.abs(x), `${c.id}: the door's way`).toBeGreaterThan(0.55); });
+      for (const g of __rb.cottageRoof(c)) __rbEach(g, (x, y, z) => { expect(Math.abs(x)).toBeLessThanOrEqual(c.w / 2 + 0.4); expect(Math.abs(z)).toBeLessThanOrEqual(c.d / 2 + 0.5); });
+    }
+    __plan.scatterRocks().forEach((k, i) => { for (const g of __rb.boulder(k, i, k.s >= 0.8)) __rbEach(g, (x, y, z) => { expect(Math.hypot(x - k.x, z - k.z)).toBeLessThanOrEqual(1.25 * k.s); expect(y - __plan.snowY(k.x, k.z)).toBeGreaterThan(-0.7 * k.s); }); });
+    for (const { k, i } of [__rb.squareFir(), ...__rb.nearFirs()]) __rbEach(__rb.trunk(k, i), (x, y, z) => { expect(Math.hypot(x - k.x, z - k.z)).toBeLessThanOrEqual(0.52 * k.s); expect(y - __plan.snowY(k.x, k.z)).toBeLessThanOrEqual(1.2 * k.s + 0.5); });
+  });
+  it('adds no collider, light, mesh, perch or place to a build: it builds the same world with the pass off', async () => {
+    const build = async (off) => { __rb.setRockBarkOff(off); await __d11.loadSnowvilleStages(); const scene = new THREE.Scene(); const area = __d12.build(scene, {}); let lights = 0; let meshes = 0; scene.traverse((o) => { if (o.isLight) lights++; if (o.isMesh) meshes++; }); return { area, lights, meshes }; };
+    const on = await build(false); const off = await build(true);
+    expect(on.area.colliders).toEqual(off.area.colliders); expect(on.lights).toBe(off.lights); expect(on.meshes).toBe(off.meshes);
+    expect(on.area.perches).toEqual(off.area.perches); expect(on.area.pois).toEqual(off.area.pois);
+  });
+  it('a piece with no picture of its own samples a white texel, so nothing else in the world changes; a piece of this pass keeps its picture', () => {
+    const tex = __rb.atlasTexture(); const d = tex.image.data;
+    expect([d[0], d[1], d[2], d[3]]).toEqual([255, 255, 255, 255]);
+    for (const k of Object.keys(__rb.REG)) { const R = __rb.REG[k]; expect(R.x + R.w).toBeLessThanOrEqual(512); expect(R.y + R.h).toBeLessThanOrEqual(256); expect(R.x).toBeGreaterThanOrEqual(10); expect(R.y).toBeGreaterThanOrEqual(10); }
+    const kit = __rbParts.createKit('t'); const mk = () => new THREE.BoxGeometry(1, 1, 1).toNonIndexed();
+    kit.put('paint', {}, mk()); kit.put('paint', {}, mk(), { keepUv: true });
+    const uv = kit.meshes()[0].geometry.attributes.uv.array; const half = uv.length / 2;
+    expect(Array.from(uv.slice(0, half)).every((v) => v === 0)).toBe(true); expect(Array.from(uv.slice(half)).some((v) => v > 0)).toBe(true);
+  });
+  it('is still: no random number, no clock, nothing that moves (so reduced motion holds the same pleasant frame)', () => {
+    expect(__rbRead('src/world/snowvillerock.js')).not.toMatch(/Math\.random|performance\.now|Date\.now|requestAnimationFrame|onBeforeRender/);
+    const a = __rbDraw(__rbHigh).length; vi.spyOn(Date, 'now').mockReturnValue(1e12); expect(__rbDraw(__rbHigh).length).toBe(a);
+  });
+});
+
+describe('snowville beauty pass: wild animals (the nature kit: two hares and a red squirrel)', () => {
+  const { createSnowvilleWild, WILD_SPOTS, wildFree } = __wild;
+  const scene = () => new THREE.Scene();
+  const make = (/** @type {object} */ o = {}) => createSnowvilleWild({ scene: scene(), tier: { rung: 0, name: 'high' }, ...o });
+  const spots = () => WILD_SPOTS.map((s) => ({ x: s.x, z: s.z }));
+  it('the same seed gives the same animals, and the kinds live in a fir wood village', () => {
+    const a = make(), b = make();
+    expect(a.wild.animals.map((m) => [m.x, m.z, m.yaw])).toEqual(b.wild.animals.map((m) => [m.x, m.z, m.yaw]));
+    expect(WILD_SPOTS.map((s) => s.kind).sort()).toEqual(['hare', 'hare', 'squirrel']);
+    a.dispose(); b.dispose();
+  });
+  it('every spot is inside the walk, off the keep-out spots, cottages, firs, rocks and colliders, and near the village middle she walks', () => {
+    const cols = __plan.snowvilleColliders();
+    for (const s of spots()) {
+      expect(wildFree(s.x, s.z)).toBe(true);
+      expect(s.x).toBeGreaterThan(__plan.SNOWVILLE_BOUNDS.minX + 2); expect(s.x).toBeLessThan(__plan.SNOWVILLE_BOUNDS.maxX - 2);
+      expect(s.z).toBeGreaterThan(__plan.SNOWVILLE_BOUNDS.minZ + 2); expect(s.z).toBeLessThan(__plan.SNOWVILLE_BOUNDS.maxZ - 2);
+      for (const c of cols) if (c.r) expect(Math.hypot(s.x - c.x, s.z - c.z)).toBeGreaterThan(c.r + 0.3);
+      expect(Math.abs(s.x)).toBeLessThan(5.5); // the two roads she walks run down the village's middle
+    }
+  });
+  it('three animals, one draw call, under 2,500 triangles; LOW draws at most half; LITE none', () => {
+    const hi = make(), low = make({ tier: { rung: 3, name: 'low' } }), lite = make({ tier: { rung: 6, name: 'low' } }), bare = make({ tier: { bare: true } });
+    expect(hi.wild.info.count).toBe(3); expect(hi.wild.info.drawCalls).toBe(1);
+    expect(hi.wild.info.triangles).toBeLessThanOrEqual(2500);
+    expect(low.wild.info.count).toBeLessThanOrEqual(Math.ceil(hi.wild.info.count / 2)); expect(low.wild.info.triangles).toBeLessThanOrEqual(hi.wild.info.triangles / 2 + 400);
+    expect(lite.wild.info.count).toBe(0); expect(bare.wild.info.count).toBe(0);
+    for (const w of [hi, low, lite, bare]) w.dispose();
+  });
+  it('reduced motion holds one steady frame; moving, they never step onto a blocked place', () => {
+    const still = make({ reducedMotion: true });
+    const before = still.wild.animals.map((m) => [m.x, m.z]);
+    for (let i = 0; i < 200; i++) still.update(0.1, { x: -2, z: 14 });
+    expect(still.wild.animals.map((m) => [m.x, m.z])).toEqual(before);
+    still.dispose();
+    const live = make();
+    for (let i = 0; i < 600; i++) live.update(0.1, i % 100 < 50 ? { x: -2, z: 15 } : null);
+    for (const m of live.wild.animals) expect(wildFree(m.x, m.z)).toBe(true);
+    live.dispose();
+  });
+  it('leaves nothing in the scene when it goes, and is wired through stage c', async () => {
+    const sc = scene(), w = createSnowvilleWild({ scene: sc, tier: { rung: 0, name: 'high' } });
+    expect(sc.getObjectByName('snowville:wild')).toBeTruthy();
+    w.dispose();
+    expect(sc.getObjectByName('snowville:wild')).toBeFalsy();
+    const { ST } = await import('../src/world/snowvillestages.js');
+    await import('../src/world/snowvillestagec.js');
+    expect(typeof ST.c?.wild).toBe('function');
+  });
+});
+
+describe('Snowville: the undergrowth (beauty pass, 2026-12-22): winter meadow tufts and ferns in drifts by the square and the lane foot', async () => {
+  const UG = await import('../src/world/snowvilleundergrowth.js');
+  const { readSource: uSrc } = await import('./helpers/readsrc.js');
+  const trisOf = (o) => { let n = 0; o.traverse((c) => { if (c.isMesh) n += ((c.geometry.index ? c.geometry.index.count : c.geometry.attributes.position.count) / 3) * (c.isInstancedMesh ? c.count : 1); }); return n; };
+  const ugOf = async (tier, reduced = false) => { const scene = new THREE.Scene(); const a = __d12.build(scene); const handle = UG.attachUndergrowth({ scene, ground: a.ground, tier, reducedMotion: reduced }); await handle.ready; return { scene, handle, grp: scene.getObjectByName('snowville:undergrowth') }; };
+  it('adds one named group with two instanced draws (the meadow and the ferns) and at most 2,500 triangles on HIGH, and tears down clean', async () => {
+    const o = await ugOf(null);
+    expect(o.grp).toBeTruthy();
+    let draws = 0; o.grp.traverse((c) => { if (c.isMesh) draws++; });
+    expect(draws).toBe(2);
+    expect(trisOf(o.grp)).toBeLessThanOrEqual(2500);
+    o.handle();
+    expect(o.scene.getObjectByName('snowville:undergrowth')).toBeUndefined();
+  });
+  it('draws about half on LOW (at most half plus one) and less again on LITE', async () => {
+    const hiT = trisOf((await ugOf(null)).grp), loT = trisOf((await ugOf({ name: 'low', rung: 3 })).grp), liteT = trisOf((await ugOf({ bare: true, rung: 7 })).grp);
+    expect(loT).toBeLessThanOrEqual(hiT / 2 + 1);
+    expect(liteT).toBeLessThan(loT);
+  });
+  it('is the same picture every time (seeded, no random or clock), and builds its meshes with local uuids', async () => {
+    const inst = (g) => { const out = []; g.traverse((c) => { if (c.isInstancedMesh) out.push(Array.from(c.instanceMatrix.array)); }); return JSON.stringify(out); };
+    expect(inst((await ugOf(null)).grp)).toBe(inst((await ugOf(null)).grp));
+    expect(uSrc('src/world/snowvilleundergrowthkit.js')).toMatch(/withLocalUuids\(/);
+    expect(uSrc('src/world/snowvilleundergrowthkit.js')).not.toMatch(/Math\.random|Date\.now|performance\.now/);
+  });
+  it('the loader defers the kit: its own file has no builder imports, and the kit is a dynamic import', () => {
+    expect(uSrc('src/world/snowvilleundergrowth.js')).toMatch(/import\('\.\/snowvilleundergrowthkit\.js'\)/);
+    expect(uSrc('src/world/snowvilleundergrowth.js')).not.toMatch(/natureplantmeadow|natureplantflora/);
+  });
+  it('the meadow tufts stay at height 1 (never enlarged) and the grass is dry winter straw, not a lawn green', () => {
+    const k = uSrc('src/world/snowvilleundergrowthkit.js');
+    expect(k).toMatch(/MEADOW = Object\.freeze\(\{[^}]*height: 1\b/);
+    expect(k).toMatch(/WINTER_GRASS = 0xb3a878/);
+    expect(k).not.toMatch(/0x7e8f5c/);
+  });
+  it('no tuft or fern is placed within reach of a cottage door or the notice board', () => {
+    const k = uSrc('src/world/snowvilleundergrowthkit.js');
+    expect(k).toMatch(/const DOORS = P\.COTTAGES\.map/);
+    expect(k).toMatch(/Math\.hypot\(x - dx, z - dz\) < 1\.8 \+ extra/);
+    expect(k).toMatch(/Math\.hypot\(x - P\.BOARD\.x, z - P\.BOARD\.z\) < 1\.8 \+ extra/);
   });
 });

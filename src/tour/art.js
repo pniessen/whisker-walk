@@ -1,5 +1,6 @@
 // The flat drawings: the balloon (the 2-D map's mark and the flight), a stop's postcard and the flight's sea and sky. SVG built node
 // by node (no markup strings, nothing for an HTML sink).
+import { MORE_POSTCARDS } from './postcards.js';
 const NS = 'http://www.w3.org/2000/svg';
 
 /** @param {Document} doc @param {string} tag @param {Record<string, string | number>} [attrs] @param {Node[]} [kids] */
@@ -92,7 +93,7 @@ function greatWallKids(doc) {
 }
 
 /** The picture for each stop that has one of its own; every other stop gets the default hills. */
-const POSTCARDS = Object.freeze(/** @type {Record<string, (doc: Document) => Element[]>} */ ({ terraces: terracesKids, greatwall: greatWallKids }));
+const POSTCARDS = Object.freeze(/** @type {Record<string, (doc: Document) => Element[]>} */ ({ terraces: terracesKids, greatwall: greatWallKids, ...MORE_POSTCARDS }));
 
 /**
  * A stop's postcard: its own flat picture (terraces, greatwall), or the default hills for the practice stop and any other.

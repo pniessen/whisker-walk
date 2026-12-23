@@ -1,9 +1,9 @@
 {
   "row": {"budget":"staged","flag":null,"gate":null,"id":"piratecove","jobs":null,"map":null,"modules":["src/world/piratecove.js"],"nameKey":null,"region":null,"storyPlace":true,"storyRecord":"piratecove","walksKey":"piratecove"},
-  "edition": {"id":"world-piratecove","kind":"feature","desc":"Pirate Cove (slices 1 to 3: the place, its life and its story, Old Marrow's Map. A hidden cove with a wrecked ship, a rope bridge and a treasure map; gulls in paper hats, crabs and tide pools; the story is walk-scoped, nothing saved)","switches":["?piratecove"],"default":"off; ?piratecove=1 starts a solo walk there (a dev switch, not in the menu)","status":{"web":"flag","ios":"flag","android":"flag","board":"flag","family":"flag","swift":"missing"},"note":"swift: not built"},
+  "edition": {"id":"world-piratecove","kind":"feature","desc":"Pirate Cove (on the maps; slices 1 to 3: the place, its life and its story, Old Marrow's Map. A hidden cove with a wrecked ship, a rope bridge and a treasure map; gulls in paper hats, crabs and tide pools; the story is walk-scoped, nothing saved)","switches":["?piratecove"],"default":"on for everyone (on the maps); ?piratecove=0 turns it off; ?piratecove=1 still starts a solo walk there","status":{"web":"on","ios":"on","android":"on","board":"on","family":"on","swift":"missing"},"note":"swift: not built"},
   "gaps": {"catalog":"mapstep","region":"mapstep","map":"mapstep","layout":"mapstep","land":"mapstep","icon":"mapstep","jobplaces":"devswitch","jobloader":"devswitch"},
-  "coop": false,
+  "coop": true,
   "life": true,
   "staged": {"label":"piratecove stages","stageCeiling":65,"totalCeiling":150,"stages":[["piratecoveb","b",["src/world/piratecovestageb.js"],"the drawn pieces: out of the landing"]]},
-  "budget": {"meshes":8,"casters":3,"triangles":14800,"note":"slice 1 (layout): measured 7 meshes, 2 casters, 13,224 triangles (ceiling +12%)"}
+  "budget": {"meshes":8,"casters":3,"triangles":34300,"note":"slice 1 (layout): measured 7 meshes, 2 casters, 13,224 triangles (ceiling +12%) look pass (2026-12-22): cliffs, shore props, ship and gulls measured 30,608 triangles, meshes and casters unchanged; ceiling +12% = 34,300, under the 40,000 world budget"}
 }

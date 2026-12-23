@@ -10,6 +10,7 @@
 //   - each hint is shown at most `max` times, counted on the save
 //     (tutorial.hints), so a child is told once or twice and then left alone;
 //   - none while a guided step is open (setBlocked, for the guided walk);
+//   - a `task: true` hint (one that sends her off to do a thing, and would read like a story step) waits while a place story's step is open (setStory, game/tips.js);
 //   - none at all with "Show tips" off.
 //
 // A hint is offered in one of two ways. A POLLED hint has a `when(f)` over
@@ -46,40 +47,40 @@ const later = (f) => f.walkNo >= 2;
 
 // A hint refused during the 60 s gap is not counted; it comes back later (intended).
 export const HINTS = Object.freeze([
-  { id: 'roofs', max: 1, ring: null, when: (f) => f.place === 'roofs' },
-  { id: 'market', max: 1, ring: null, when: (f) => f.place === 'market' },
-  { id: 'house', max: 1, ring: null, when: (f) => f.place === 'house' },
-  { id: 'lighthouse', max: 1, ring: null, when: (f) => f.place === 'lighthouse' },
-  { id: 'greenhouse', max: 1, ring: null, when: (f) => f.place === 'greenhouse' },
-  { id: 'reef', max: 1, ring: null, when: (f) => f.place === 'reef' },
-  { id: 'look', max: 2, ring: 'look', when: (f) => later(f) && f.t >= 15 && !f.looked, until: (f) => f.looked },
+  { id: 'roofs', max: 1, task: true, ring: null, when: (f) => f.place === 'roofs' },
+  { id: 'market', max: 1, task: true, ring: null, when: (f) => f.place === 'market' },
+  { id: 'house', max: 1, task: true, ring: null, when: (f) => f.place === 'house' },
+  { id: 'lighthouse', max: 1, task: true, ring: null, when: (f) => f.place === 'lighthouse' },
+  { id: 'greenhouse', max: 1, task: true, ring: null, when: (f) => f.place === 'greenhouse' },
+  { id: 'reef', max: 1, task: true, ring: null, when: (f) => f.place === 'reef' },
+  { id: 'look', max: 2, task: true, ring: 'look', when: (f) => later(f) && f.t >= 15 && !f.looked, until: (f) => f.looked },
   { id: 'creep', max: 2, ring: 'move', until: (f) => f.stalking },
   { id: 'jump', max: 2, ring: 'pounce', when: (f) => f.canJump && !f.perched, until: (f) => f.perched },
   { id: 'hop', max: 1, ring: 'pounce', when: (f) => f.perched, until: (f) => !f.perched },
   // A find twinkling nearby: above `photo` so it wins when both are due at the
   // same check. `find-kept` follows it right away (soon); `map` is shown by the
   // home screen, never the walk.
-  { id: 'find', max: 1, ring: null, when: (f) => f.findNear, until: (f) => !f.findNear },
-  { id: 'photo', max: 2, ring: 'camera', when: (f) => later(f) && f.critterNear && !f.camera, until: (f) => f.camera },
+  { id: 'find', max: 1, task: true, ring: null, when: (f) => f.findNear, until: (f) => !f.findNear },
+  { id: 'photo', max: 2, task: true, ring: 'camera', when: (f) => later(f) && f.critterNear && !f.camera, until: (f) => f.camera },
   { id: 'frame', max: 2, ring: null, when: (f) => f.camera, until: (f) => !f.camera },
   // The found yarn ball (controls review, 2026-11-19): the first time one is
   // close and in view, no ring (there is no button to point at). `bat` is for
   // a ball she picked up and put down without batting it yet.
-  { id: 'yarn', max: 1, ring: null, when: (f) => f.yarnNear && f.bats === 0, until: (f) => f.bats > 0 || f.yarnHeld },
-  { id: 'bat', max: 1, ring: null, when: (f) => f.toy && !f.yarnHeld && f.bats === 0, until: (f) => !f.toy || f.bats > 0 },
+  { id: 'yarn', max: 1, task: true, ring: null, when: (f) => f.yarnNear && f.bats === 0, until: (f) => f.bats > 0 || f.yarnHeld },
+  { id: 'bat', max: 1, task: true, ring: null, when: (f) => f.toy && !f.yarnHeld && f.bats === 0, until: (f) => !f.toy || f.bats > 0 },
   { id: 'yarn-carry', max: 1, ring: null, when: (f) => f.yarnHeld, until: (f) => !f.yarnHeld },
-  { id: 'find-kept', max: 1, ring: null, soon: true },
+  { id: 'find-kept', max: 1, task: true, ring: null, soon: true },
   { id: 'map', max: 1, ring: null },
-  { id: 'call', max: 1, ring: 'meow', when: (f) => later(f) && f.strayFar },
-  { id: 'sniff', max: 2, ring: null },
-  { id: 'box', max: 1, ring: null, when: (f) => f.nearBox && !f.inBox, until: (f) => f.inBox },
-  { id: 'help', max: 1, ring: 'prompt', when: (f) => f.helpInView, until: (f) => !f.helpInView },
+  { id: 'call', max: 1, task: true, ring: 'meow', when: (f) => later(f) && f.strayFar },
+  { id: 'sniff', max: 2, task: true, ring: null },
+  { id: 'box', max: 1, task: true, ring: null, when: (f) => f.nearBox && !f.inBox, until: (f) => f.inBox },
+  { id: 'help', max: 1, task: true, ring: 'prompt', when: (f) => f.helpInView, until: (f) => !f.helpInView },
   { id: 'hiss', max: 1, ring: null },
   { id: 'dog', max: 1, ring: null },
   { id: 'swim', max: 1, ring: null, when: (f) => f.inWater, until: (f) => !f.inWater },
   { id: 'carry', max: 1, ring: null, when: (f) => f.carrying, until: (f) => !f.carrying },
-  { id: 'home', max: 2, ring: 'pause', when: (f) => later(f) && f.t >= 90 },
-  { id: 'chat', max: 1, ring: 'chat', when: (f) => f.room && f.t >= 20 },
+  { id: 'home', max: 2, task: true, ring: 'pause', when: (f) => later(f) && f.t >= 90 },
+  { id: 'chat', max: 1, task: true, ring: 'chat', when: (f) => f.room && f.t >= 20 },
   { id: 'rival', max: 1, ring: null },
   { id: 'stranger', max: 1, ring: null, when: (f) => f.challenge, until: (f) => !f.challenge },
   // Never offered here: main.js toasts it when T is pressed, and counts it on
@@ -101,16 +102,17 @@ export function hintMax(id) {
 //   show({ id, ring, slots }), hide()  -> the screen
 // Every one is optional, so a test can hand in only what it looks at.
 export function createHints({ count = () => 0, countUp = () => {}, enabled = () => true, show = () => {}, hide = () => {} } = /** @type {any} */ ({})) {
-  let showing = /** @type {{ hint: { id: string, until?: (facts: unknown) => boolean }, left: number } | null} */ (null); // { hint, left }
+  let showing = /** @type {{ hint: { id: string, task?: boolean, until?: (facts: unknown) => boolean }, left: number } | null} */ (null); // { hint, left }
   let sinceLast = Infinity; // seconds since a hint last went up
   let blocked = false;
+  let story = false; // a place story's step is open: `task` hints wait (not shown, not counted)
 
   const putAway = () => {
     if (!showing) return;
     showing = null;
     hide();
   };
-  const mayShow = (hint, gap = HINT_GAP_S) => !!hint && !showing && !blocked && enabled() && sinceLast >= gap && count(hint.id) < hint.max;
+  const mayShow = (hint, gap = HINT_GAP_S) => !!hint && !showing && !blocked && !(story && hint.task) && enabled() && sinceLast >= gap && count(hint.id) < hint.max;
   const putUp = (hint, slots) => {
     showing = { hint, left: HINT_SHOW_S };
     sinceLast = 0;
@@ -130,6 +132,8 @@ export function createHints({ count = () => 0, countUp = () => {}, enabled = () 
       blocked = !!v;
       if (blocked) putAway();
     },
+    // A place story's step opened (true) or closed: a `task` hint on screen goes, and the others wait for the step to end.
+    setStory(/** @type {boolean} */ v) { story = !!v; if (story && showing?.hint.task) putAway(); },
     // The thing just happened: show its hint if the rules allow. true when it
     // went up. A hint that could not go up is not counted, so the next time
     // the thing happens it is offered again.
@@ -156,7 +160,7 @@ export function createHints({ count = () => 0, countUp = () => {}, enabled = () 
       }
       if (!facts || blocked || !enabled() || sinceLast < HINT_GAP_S) return;
       for (const hint of HINTS) {
-        if (hint.when && count(hint.id) < hint.max && hint.when(facts)) {
+        if (hint.when && !(story && hint.task) && count(hint.id) < hint.max && hint.when(facts)) {
           putUp(hint, null);
           return;
         }

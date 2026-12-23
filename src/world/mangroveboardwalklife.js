@@ -10,6 +10,8 @@ import * as THREE from 'three';
 import { litMaterial } from '../render/materials.js';
 import * as L from './mangroveboardwalklifeplan.js';
 import * as Q from './mangroveboardwalklifepose.js';
+import { heronFigure } from './mangroveboardwalkheron.js';
+import { setWaterClock } from './mangroveboardwalkwaterlook.js';
 
 const mark = (/** @type {THREE.Object3D} */ o) => { o.castShadow = false; o.receiveShadow = false; Object.assign(o.userData, { noMerge: true, noCast: true, noContactShadow: true }); return o; };
 /** @typedef {{ root: THREE.Group, head: THREE.Object3D }} Figure */
@@ -31,20 +33,13 @@ export function createMangroveBoardwalkLife(/** @type {{ scene: import('three').
   };
   const ball = (/** @type {number} */ r) => new THREE.SphereGeometry(r, 8, 6);
 
-  /** A grey heron standing on its post-side mark: body, two thin legs, a long neck and a head with a yellow beak on its own pivot. Faces +z. */
+  /** A grey heron standing on its post-side mark: one joined body with an S-shaped neck and long grey wings, and a head with a yellow dagger bill on its own pivot (mangroveboardwalkheron.js). Faces +z. */
   function heron() {
-    const root = new THREE.Group(), head = new THREE.Group();
-    part(root, ball(0.26), 0x8f9aa3, 0, 0.8, -0.05, [0.5, 0.62, 1.55]).rotation.x = -0.25; // a slim body, tilted tail-down
-    part(root, ball(0.2), 0x7d8891, 0, 0.8, -0.1, [0.62, 0.5, 1.3]); // the folded wings
-    part(root, ball(0.1), 0x7d8891, 0, 0.74, -0.5, [0.5, 0.4, 1.8]); // the tail
-    for (const sx of [-1, 1]) part(root, new THREE.CylinderGeometry(0.018, 0.018, 0.55, 5), 0xc9b46a, sx * 0.07, 0.28, 0.02);
-    part(root, new THREE.CylinderGeometry(0.035, 0.05, 0.5, 6), 0xd9dde0, 0, 1.1, 0.2).rotation.x = 0.35; // the neck
-    head.position.set(0, 1.36, 0.3); root.add(head);
-    part(head, ball(0.07), 0xe9edef, 0, 0, 0, [0.9, 1, 1.2]);
-    part(head, new THREE.ConeGeometry(0.025, 0.22, 5), 0xe0b24a, 0, -0.01, 0.17).rotation.x = Math.PI / 2; // the beak
-    part(head, ball(0.015), 0x1c1410, 0.05, 0.02, 0.05); part(head, ball(0.015), 0x1c1410, -0.05, 0.02, 0.05);
-    part(head, ball(0.02), 0x2a2e33, 0, 0.07, -0.08, [0.5, 0.5, 3]); // a dark crest
-    return /** @type {Figure} */ ({ root, head });
+    const h = heronFigure();
+    geos.push(...h.geos);
+    h.meshes.forEach(mark);
+    mats.set(-1, h.material);
+    return /** @type {Figure} */ ({ root: h.root, head: h.head });
   }
   function crab() {
     const root = new THREE.Group(), head = new THREE.Group();
@@ -82,6 +77,7 @@ export function createMangroveBoardwalkLife(/** @type {{ scene: import('three').
     S += step;
     if (!still) T += step;
     frames++;
+    setWaterClock(scene, T); // the ripples, the drifting leaves and the fish rings, on the same clock (held still under reduced motion)
     // the heron: a standing bird that turns its head to the cat and steps to its second mark when she is about 2 m off
     const hw = still ? 0 : Q.notice(L.HERON_SPOT.x, L.HERON_SPOT.z, cat, Q.NOTICE.heron);
     heronNoticed = hw;

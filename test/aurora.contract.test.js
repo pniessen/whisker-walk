@@ -1086,3 +1086,111 @@ describe('Aurora Ice Bay beauty pass: wind and motion (aurorawind.js)', () => {
     });
   });
 });
+
+// ---- beauty pass: water and weather (aurorawater.js) ------------------------------------------------------------------------------------
+describe('Aurora Ice Bay beauty pass: water and weather (aurorawater.js)', () => {
+  const WM = async () => await import('../src/world/aurorawater.js');
+  const drawn = (/** @type {THREE.Scene} */ s) => { let tris = 0, draws = 0; s.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (!m.isMesh) return; draws++; tris += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; }); return { tris, draws }; };
+  it('is the same every time, in the sea past the north edge, clear of the floes, with the triangles capped', async () => {
+    const M = await WM();
+    const plan = M.waterPlan();
+    expect(JSON.stringify(M.waterPlan())).toBe(JSON.stringify(plan));
+    expect(plan.plates.length).toBeGreaterThanOrEqual(40);
+    expect(M.planTris(plan)).toBeLessThanOrEqual(M.AW.maxTris);
+    for (const p of plan.plates) {
+      expect(p.z + p.r, `${p.x},${p.z} lies in the water, past the ice edge`).toBeLessThan(P.SHORE_Z);
+      expect(p.z - p.r).toBeGreaterThan(M.AW.zone.minZ);
+      expect(p.x).toBeGreaterThan(M.AW.zone.minX);
+      expect(p.x).toBeLessThan(M.AW.zone.maxX);
+      expect(p.z, 'out of the walk: no path, collider or story point is in the sea').toBeLessThan(B.minZ);
+      expect(p.r, 'a plate is a size a child notices').toBeGreaterThan(0.5);
+      for (const f of P.FLOES) expect(Math.hypot(f.x - p.x, f.z - p.z), 'not on a floe').toBeGreaterThan(f.r + p.r);
+    }
+    expect(readSource('src/world/aurorawater.js')).not.toMatch(/Math\.random\(|Date\.now\(|performance\.now\(/);
+  });
+  it('draws at most two meshes and 2,500 triangles, about half on the low rung, nothing on the bare one, and the colliders and waters are untouched', async () => {
+    const M = await WM();
+    const full = new THREE.Scene(), low = new THREE.Scene(), bare = new THREE.Scene();
+    const a = M.createWaterWeather({ scene: full }), b = M.createWaterWeather({ scene: low, tier: { name: 'low' } }), c = M.createWaterWeather({ scene: bare, tier: { bare: true } });
+    const F = drawn(full), L = drawn(low);
+    expect(F.draws).toBeLessThanOrEqual(2);
+    expect(F.tris).toBeLessThanOrEqual(2500);
+    expect(L.tris).toBeLessThanOrEqual(F.tris * 0.6);
+    expect(L.tris).toBeGreaterThan(F.tris * 0.3);
+    expect(bare.children).toHaveLength(0);
+    const area = build(new THREE.Scene());
+    expect(area.waters, 'the world has no wading water: the pass only draws').toEqual([]);
+    expect(P.auroraColliders()).toEqual(area.colliders);
+    a.dispose(); b.dispose(); c.dispose();
+    expect(full.children).toHaveLength(0);
+  });
+  it('moves on the clock and holds one still frame in reduced motion', async () => {
+    const M = await WM();
+    const snap = (/** @type {boolean} */ still, /** @type {number} */ t) => {
+      const s = new THREE.Scene(), w = M.createWaterWeather({ scene: s, reducedMotion: still });
+      w.update(t, { x: 0, z: 0 });
+      const out = s.children.map((o) => { const m = /** @type {THREE.InstancedMesh} */ (o); return m.isInstancedMesh ? Array.from(m.instanceMatrix.array) : Array.from(m.geometry.attributes.position.array); });
+      w.dispose();
+      return JSON.stringify(out);
+    };
+    expect(snap(true, 5)).toBe(snap(true, 50));
+    expect(snap(false, 5)).toBe(snap(false, 5));
+    expect(snap(false, 5)).not.toBe(snap(false, 50));
+  });
+});
+
+// ---- beauty pass: wild animals (aurorawild.js): two blue Arctic foxes and an Arctic hare from the nature kit ---------------------------
+const AW = await import('../src/world/aurorawild.js');
+const wildLife = (tier, reducedMotion = false) => {
+  const scene = new THREE.Scene();
+  const life = build(scene).life({ reducedMotion, tier });
+  return { scene, life, mesh: scene.getObjectByName('aurora:wild:mesh') };
+};
+describe('Aurora Ice Bay beauty pass: wild animals', () => {
+  it('places three animals inside the place, 1 to 4 m off the trails, clear of every collider, the same every time', () => {
+    expect(AW.AURORA_WILD).toHaveLength(3);
+    for (const a of AW.AURORA_WILD) {
+      expect(inside(a.x, a.z, 3)).toBe(true);
+      expect(P.pathGap(a.x, a.z)).toBeGreaterThan(0.8);
+      expect(P.pathGap(a.x, a.z)).toBeLessThan(4);
+      expect(P.auroraColliders().every((c) => Math.hypot(c.x - a.x, c.z - a.z) >= c.r + 0.5), 'not inside a collider').toBe(true);
+      expect(AW.openSnow(a.x, a.z)).toBe(true);
+    }
+    const a = wildLife(null), b = wildLife(null);
+    for (let i = 0; i < 90; i++) { a.life.update(1 / 30, i / 30, { x: 0, y: 0, z: 29 }, null, null); b.life.update(1 / 30, i / 30, { x: 0, y: 0, z: 29 }, null, null); }
+    expect(posOf(a.mesh)).toEqual(posOf(b.mesh));
+    for (const k of posOf(a.mesh)) expect(Number.isFinite(k)).toBe(true);
+  });
+  it('is one non-casting mesh, no light, no new collider, at most 2,500 triangles, and the walk clock moves it', () => {
+    const base = new THREE.Scene();
+    const area = build(base);
+    const lights = () => { let n = 0; base.traverse((o) => { if (o.isLight) n++; }); return n; };
+    const lightsBefore = lights(), collBefore = P.auroraColliders().length;
+    const life = area.life({ reducedMotion: false });
+    const mesh = base.getObjectByName('aurora:wild:mesh');
+    expect(mesh.isMesh).toBe(true);
+    expect(mesh.castShadow).toBe(false);
+    expect(lights()).toBe(lightsBefore);
+    expect(P.auroraColliders()).toHaveLength(collBefore);
+    expect(mesh.geometry.index.count / 3).toBeLessThanOrEqual(2500);
+    const before = posOf(mesh);
+    life.update(1 / 30, 0.5, { x: 0, y: 0, z: 29 }, null, null);
+    life.update(1 / 30, 6, { x: 0, y: 0, z: 29 }, null, null);
+    expect(posOf(mesh)).not.toEqual(before);
+    life.dispose();
+    expect(base.getObjectByName('aurora:wild')).toBeUndefined();
+  });
+  it('gives LOW at most half, LITE and bare none, and reduced motion one steady frame', () => {
+    const n = (m) => m.geometry.index.count / 3;
+    expect(n(wildLife({ name: 'low' }).mesh)).toBeLessThanOrEqual(n(wildLife(null).mesh) / 2 + 1);
+    expect(wildLife({ rung: 3 }).mesh).toBeDefined();
+    expect(wildLife({ bare: true }).mesh).toBeUndefined();
+    expect(wildLife({ rung: 7 }).mesh).toBeUndefined();
+    const s = wildLife(null, true), at = posOf(s.mesh);
+    for (let i = 0; i < 60; i++) s.life.update(1 / 30, i / 30, { x: 0, y: 0, z: 29 }, null, null);
+    expect(posOf(s.mesh)).toEqual(at);
+  });
+  it('draws no random number and reads no clock', () => {
+    expect(readSource('src/world/aurorawild.js')).not.toMatch(/Math\.random|Date\.now|performance\.now|new Date/);
+  });
+});

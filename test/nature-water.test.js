@@ -4,7 +4,8 @@ import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
 import { readSource } from './helpers/readsrc.js';
 import * as P from '../src/world/lakefenplan.js';
-import { makeShoreline, makeStones, makeWaterPlants, shallowSpots, makeRipples, makeFall, makeDrift, makeMist, MIST_MAX, tierOf, inspect } from '../src/world/naturewater.js';
+import { makeShoreline, makeStones, makeWaterPlants, shallowSpots, makeRipples, makeFall, makeDrift, tierOf, inspect } from '../src/world/naturewater.js';
+import { makeMist, MIST_MAX } from '../src/world/naturedriftmist.js';
 import { FOAM_MAX } from '../src/world/naturewatershore.js';
 import { waterClearance } from '../src/world/water.js';
 
@@ -201,6 +202,20 @@ describe('the shared nature kit: water and drift', () => {
     expect(makeShoreline({ waters: P.POOLS, seed: 1, minAcross: 0 }).info.length).toBeGreaterThan(small.info.length);
     expect(all.info.length).toBeGreaterThan(small.info.length);
     for (const k of [small, all]) k.dispose();
+  });
+
+  it('`near` keeps only the shore within its discs and fades it out at their edges; `dampAlpha` makes the damp show more', () => {
+    const disc = { x: P.POOLS[0].x, z: P.POOLS[0].z, r: 7 }; // the first pool (r 6) wholly in range; the rest of the shore is not
+    const whole = makeShoreline({ waters: P.POOLS, seed: 1, minAcross: 0 }), part = makeShoreline({ waters: P.POOLS, seed: 1, minAcross: 0, near: [disc] });
+    expect(part.info.samples).toBeGreaterThan(0);
+    expect(part.info.samples).toBeLessThan(whole.info.samples);
+    const p = part.object.geometry.attributes.position.array;
+    for (let i = 0; i < p.length; i += 3) expect(Math.hypot(p[i] - disc.x, p[i + 2] - disc.z)).toBeLessThan(disc.r + 2.5);
+    const alpha = (/** @type {number | undefined} */ k) => { const s = makeShoreline({ waters: P.POOLS, seed: 1, minAcross: 0, dampAlpha: k }); const c = s.object.geometry.attributes.color.array; let m = 0; for (let i = 3; i < c.length; i += 4) m = Math.max(m, c[i]); s.dispose(); return m; };
+    expect(alpha(2)).toBeGreaterThan(alpha(1));
+    expect(alpha(9)).toBeLessThanOrEqual(0.9201); // (a float32 holds it)
+    expect(makeShoreline({ waters: P.POOLS, seed: 1, minAcross: 0, near: [] }).info.samples).toBe(whole.info.samples);
+    for (const k of [whole, part]) k.dispose();
   });
 
   it('a ripple starts where it is touched, spreads and fades away', () => {

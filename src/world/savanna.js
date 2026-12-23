@@ -87,13 +87,13 @@ export function build(/** @type {import('three').Scene} */ scene, /** @type {{ q
     addDecor(kit, M, FV?.skipDecor);
     FV?.drawFirstView(kit, M, tier);
     for (const m of kit.meshes()) { if (!m.castShadow) m.userData.noCast = true; scene.add(m); } // (the budget test leaves non-casting meshes out of its caster count)
-    ST.b?.draw?.(scene, kopjeRung(opts.water?.quality ?? opts.quality)); // (the soft ground shade, savannalight.js)
+    ST.b?.draw?.(scene, kopjeRung(opts.water?.quality ?? opts.quality), !!water.reducedMotion); // (the stage: sway on the meshes above, the soft ground shade (savannalight.js) and the nature corners)
 
     return {
       name: P.SAVANNA_NAME,
       bounds: { ...P.SAVANNA_BOUNDS },
       spawn: { ...P.SAVANNA_SPAWN },
-      colliders: [...P.savannaColliders(), ...decorColliders()],
+      colliders: [...P.savannaColliders(), ...decorColliders(), ...(ST.b?.cornerColliders?.(tier) ?? [])],
       waters: [HOLE_WATER],
       waterFx: [hole],
       perches: P.savannaPerches(),
@@ -113,7 +113,7 @@ export function build(/** @type {import('three').Scene} */ scene, /** @type {{ q
       evening: true, // the walk's one switch for "no weather": the low warm sun is the place's own light
       strayCap: 0,
       // the herds (stage b: three species in three levels of detail, the drinkers, the butterflies); a walk with no stage loaded (a test of the landing) is quiet
-      life: (/** @type {Record<string, unknown>} */ ctx) => ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, tier: ctx?.tier }) ?? { update() {}, dispose() {} },
+      life: (/** @type {Record<string, unknown>} */ ctx) => ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, tier: ctx?.tier, nature: ctx?.nature }) ?? { update() {}, dispose() {} },
     };
   });
 }

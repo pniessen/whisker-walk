@@ -39,6 +39,8 @@
   const N = 0, E = 270; // view yaw in degrees (0 looks north, -z; 90 west, 180 south, 270 east)
   // [x, z, yaw, y of the cat]
   const SPOTS = {
+    'arrival-gate': [-25.5, 0, E, 0], // the real arrival: in through the Lake and Fen signpost on the west rim (gateways.js), facing east
+    'arrival-spawn': [-24, 6, 250, 0.5], // a walk started here (?tinytown=1 with no gate): the start view (TINYTOWN_SPAWN_YAW, about 250)
     'depot-spawn': [-24, 6, E, 0.5], // the arrival: on the Depot's platform, looking east down the felt spine
     'town-station': [0, -11.5, N, 0], // north up the spur to the Town station, the hill behind her
     'hill-tunnel': [0, 8.5, N, 0], // from the spine, north into the Hill's tunnel

@@ -137,3 +137,86 @@ describe('Tidepool Cove: the layout', () => {
     }
   });
 });
+
+// The look pass (pools, beach, cliffs): drawing only, the plan untouched.
+describe('Tidepool Cove: the look', () => {
+  it('gathers the beach stones in families clear of paths and pools, and draws a loose pebble only beside one', async () => {
+    const { stoneFamilies, keepPebble } = await import('../src/world/tidepoolcovebeach.js');
+    const fams = stoneFamilies();
+    expect(fams.length).toBeGreaterThanOrEqual(8);
+    for (const f of fams) { expect(P.scatterGap(f.x, f.z) - f.r).toBeGreaterThan(1); expect(inside(f.x, f.z)).toBe(true); }
+    for (let i = 0; i < fams.length; i++) for (let j = i + 1; j < fams.length; j++) expect(Math.hypot(fams[i].x - fams[j].x, fams[i].z - fams[j].z)).toBeGreaterThanOrEqual(6);
+    expect(stoneFamilies()).toEqual(fams); // seeded: the same every walk
+    const { pebbles } = P.tidepoolcoveScatter(), kept = pebbles.filter((p) => keepPebble(fams, p.x, p.z));
+    expect(kept.length).toBeGreaterThan(20);
+    expect(kept.length).toBeLessThan(pebbles.length); // the even dotting is thinned
+  });
+  it('carves the headland with a sea arch and keeps the pools, ripples and wrack drawn at every tide', async () => {
+    const { loadTidepoolcoveStages } = await import('../src/world/tidepoolcovestages.js');
+    await loadTidepoolcoveStages();
+    const { build } = await import('../src/world/tidepoolcove.js');
+    for (const level of [0, 0.5, 1]) {
+      const scene = new THREE.Scene();
+      build(scene, { tide: { level } });
+      const tris = (n) => { const m = scene.children.find((c) => c.name === n); return m ? m.geometry.attributes.position.count / 3 : 0; };
+      for (const n of ['tidepoolcove:poolwater', 'tidepoolcove:poolshelf', 'tidepoolcove:weed', 'tidepoolcove:poolbits', 'tidepoolcove:grass']) expect(tris(n), level + ' ' + n).toBeGreaterThan(50);
+      expect(tris('tidepoolcove:headland')).toBeLessThan(8000); // layered slabs, not a heap of blobs
+      const pos = scene.children.find((c) => c.name === 'tidepoolcove:headland').geometry.attributes.position;
+      let lintel = false, under = false; // the arch: stone high over (25, 28), open between its legs
+      for (let i = 0; i < pos.count; i++) {
+        const near = Math.abs(pos.getX(i) - 25) < 1 && Math.abs(pos.getZ(i) - 28) < 0.6;
+        if (near && pos.getY(i) > 6) lintel = true;
+        if (Math.abs(pos.getX(i) - 24.9) < 0.3 && Math.abs(pos.getZ(i) - 28) < 0.3 && pos.getY(i) > 1 && pos.getY(i) < 4) under = true;
+      }
+      expect(lintel).toBe(true);
+      expect(under).toBe(false);
+    }
+  });
+  it('curves the sea edge (never more than 0.3 m short of the tide line) and draws one see-through shore band of foam, wet sand and shallows', async () => {
+    const { seaEdge } = await import('../src/world/tidepoolcovetide.js');
+    const xs = []; for (let x = -20; x <= 20; x += 1) xs.push(seaEdge(x, 0));
+    expect(Math.min(...xs)).toBeGreaterThanOrEqual(-0.3);
+    expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan(1); // a curving shoreline, not a ruler line
+    expect(seaEdge(3, 5)).toBeCloseTo(seaEdge(3, 0) + 5); // it moves with the tide
+    const { loadTidepoolcoveStages } = await import('../src/world/tidepoolcovestages.js');
+    await loadTidepoolcoveStages();
+    const { build } = await import('../src/world/tidepoolcove.js');
+    for (const level of [0, 1]) {
+      const scene = new THREE.Scene();
+      build(scene, { tide: { level } });
+      const shore = scene.children.find((c) => c.name === 'tidepoolcove:shore');
+      expect(shore, 'shore at ' + level).toBeTruthy();
+      expect(shore.material.transparent).toBe(true);
+      expect(shore.geometry.attributes.color.itemSize).toBe(4); // per-vertex alpha: clear shallows over the sand
+    }
+  });
+  it('stands the cliffs on a weed-and-barnacle foot with damp streaks, not a black strip', async () => {
+    const { slab, streak } = await import('../src/world/tidepoolcovecliffs.js');
+    const K = await import('../src/world/hollowkit.js');
+    const plain = K.paint(slab(0, 0, 0, 2, 2, 1, 7), 0x8a8478, 0), wet = streak(K.paint(slab(0, 0, 0, 2, 2, 1, 7), 0x8a8478, 0), 7, 1, 1);
+    let darker = 0; for (let i = 0; i < plain.attributes.color.count; i++) if (wet.attributes.color.getX(i) < plain.attributes.color.getX(i) - 1e-6) darker++;
+    expect(darker).toBeGreaterThan(10);
+    const { build } = await import('../src/world/tidepoolcove.js');
+    const scene = new THREE.Scene();
+    build(scene, { tide: { level: 0 } });
+    const col = scene.children.find((c) => c.name === 'tidepoolcove:headland').geometry.attributes.color;
+    let black = 0; for (let i = 0; i < col.count; i++) if (col.getX(i) + col.getY(i) + col.getZ(i) < 0.02) black++;
+    expect(black / col.count).toBeLessThan(0.02);
+  });
+  it('fills the first step: near rocks with little pools by the spawn, off the path, and a weed line of strands at the high-water mark', async () => {
+    const { build } = await import('../src/world/tidepoolcove.js');
+    const scene = new THREE.Scene();
+    build(scene, { tide: { level: 0 } });
+    const rock = scene.children.find((c) => c.name === 'tidepoolcove:rock').geometry, pos = rock.attributes.position, col = rock.attributes.color;
+    const teal = new THREE.Color(0x5aa6a0), teal2 = new THREE.Color(0x4f9a98);
+    const same = (i, c) => Math.abs(col.getX(i) - c.r) + Math.abs(col.getY(i) - c.g) + Math.abs(col.getZ(i) - c.b) < 1e-3;
+    const pools = new Set();
+    for (let i = 0; i < pos.count; i++) if (same(i, teal) || same(i, teal2)) {
+      const x = pos.getX(i), z = pos.getZ(i);
+      if (Math.hypot(x - S.x, z - S.z) < 10) { pools.add(Math.round(x) + ',' + Math.round(z)); expect(P.onPath(x, z), x + ',' + z).toBe(false); }
+    }
+    expect(pools.size).toBeGreaterThanOrEqual(4);
+    const { strandGeo } = await import('../src/world/tidepoolcovebeach.js');
+    expect(strandGeo(0, 0, 0, 1, 0.1, 0.3).attributes.position.count).toBeGreaterThan(6); // a strand is a bent ribbon
+  });
+});

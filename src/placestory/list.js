@@ -307,10 +307,25 @@ export const PLACE_STORIES = {
     module: 'src/placestory/railwayhalt/index.js',
     load: () => import('./railwayhalt/index.js'),
   },
+  // The First Water (Red Rock Desert, a dev-switch world: ?redrockdesert=1). Three chapters in one walk, walk-scoped: nothing is saved (the reserved id's record is never written). No journal page, no keepsake.
+  redrockdesert: {
+    module: 'src/placestory/redrockdesert/index.js',
+    load: () => import('./redrockdesert/index.js'),
+  },
   // The Ranger's Lantern (Redwood Fog, a dev-switch world: ?redwoodfog=1). Five beats, walk-scoped: nothing is saved (the reserved id's record is never written). No journal page, no keepsake, no postcard (a later slice).
   redwoodfog: {
     module: 'src/placestory/redwoodfog/index.js',
     load: () => import('./redwoodfog/index.js'),
+  },
+  // The Jammed Windmill (Tumbleford, a dev-switch world: ?tumbleford=1). Four beats, walk-scoped: nothing is saved (the reserved id's record is never written). No journal page, no keepsake, no postcard.
+  tumbleford: {
+    module: 'src/placestory/tumbleford/index.js',
+    load: () => import('./tumbleford/index.js'),
+  },
+  // Tufty at the Bridge (the Himalayan Trail, a dev-switch world: ?himalayantrail=1). Five steps, walk-scoped: nothing is saved (the reserved id's record is never written). No journal page, no keepsake.
+  himalayantrail: {
+    module: 'src/placestory/himalayantrail/index.js',
+    load: () => import('./himalayantrail/index.js'),
   },
   woods: {
     ...longDry('woods', () => import('./longdry/woods.js')),

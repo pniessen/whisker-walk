@@ -16,8 +16,11 @@ import * as LV from './bamboomistleaves.js';
 import * as GR from './bamboomistground.js';
 import { createBambooBirds } from './bamboobirds.js';
 import { createBambooUndergrowth } from './bamboounderstory.js'; // the undergrowth beauty pass: a meadow of woodland grass and ferns (the nature kit)
+import { createBambooCorners } from './bamboocorners.js'; // the nature-corners beauty pass (a log, old cut culms, a nest)
 
 const mark = (/** @type {THREE.Object3D} */ o) => { o.castShadow = false; o.receiveShadow = false; Object.assign(o.userData, { noMerge: true, noCast: true, noContactShadow: true }); return o; };
+/** A soft round dot (white, alpha falling to 0 at the rim) for the wisps. */
+const puff = () => { const n = 32, d = new Uint8Array(n * n * 4); for (let i = 0; i < n * n; i++) { const r = Math.hypot((i % n) + 0.5 - n / 2, Math.floor(i / n) + 0.5 - n / 2) / (n / 2); d.set([255, 255, 255, r >= 1 ? 0 : Math.round(255 * (1 - r) ** 2)], i * 4); } const t = new THREE.DataTexture(d, n, n, THREE.RGBAFormat); t.needsUpdate = true; return t; };
 const merged = (/** @type {THREE.BufferGeometry[]} */ parts) => { const g = mergeGeometries(parts) ?? new THREE.BufferGeometry(); for (const p of parts) p.dispose(); return g; };
 const ball = (/** @type {number} */ r, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ hex, o = {}) => K.paint(K.place(new THREE.SphereGeometry(r, 8, 6), x, y, z, o), hex, 0);
 
@@ -108,7 +111,7 @@ export function createBambooLife(/** @type {{ scene: import('three').Scene, redu
   const nW = bare ? 10 : 24, wPos = new Float32Array(nW * 3);
   const wispGeo = new THREE.BufferGeometry();
   wispGeo.setAttribute('position', new THREE.BufferAttribute(wPos, 3));
-  const wispMat = new THREE.PointsMaterial({ size: 2.4, sizeAttenuation: true, color: 0xdfe8e4, transparent: true, opacity: 0.16, depthWrite: false, fog: true });
+  const wispMat = new THREE.PointsMaterial({ map: puff(), size: 2.4, sizeAttenuation: true, color: 0xdfe8e4, transparent: true, opacity: 0.3, depthWrite: false, fog: true }); // a soft round puff: with no map each point drew as a hard grey 2.4 m square (world score 2026-12-22)
   const wisps = mark(new THREE.Points(wispGeo, wispMat));
   wisps.name = 'bamboo:wisps'; wisps.frustumCulled = false;
   group.add(wisps);
@@ -118,6 +121,7 @@ export function createBambooLife(/** @type {{ scene: import('three').Scene, redu
   const ground = GR.createGroundDetail(GR.groundKind(ctx.tier)); // the ground's litter, moss, mud and stones (bamboomistground.js): two still meshes, none on the bare rung
   for (const m of ground.meshes) scene.add(m);
   const wild = createBambooBirds({ reducedMotion: still, tier: ctx.tier }); scene.add(wild.birds.object, wild.insects.object); const under = createBambooUndergrowth({ reducedMotion: still, tier: ctx.tier }); scene.add(...under.object); // the undergrowth (bamboounderstory.js), then the egret, the grebe and the dragonflies (bamboobirds.js): in the scene beside the life's group
+  const corners = createBambooCorners({ reducedMotion: still, tier: ctx.tier }); scene.add(corners.object); // the four nature corners (bamboocorners.js)
   // ---- per frame ----
   const hp = { x: 0, y: 0, z: 0, yaw: 0, neck: 0, head: 0, near: false }, tp = { breathe: 0, ear: 0, tail: 0, near: false }, wp = { x: 0, y: 0, z: 0 };
   // the story's hooks (src/placestory/bamboo/): where it has put the heron and the tabby (null: their own spots), and the tabby's stretch 0..1
@@ -155,7 +159,7 @@ export function createBambooLife(/** @type {{ scene: import('three').Scene, redu
     tail.position.z = 0.3 + tp.tail;
     for (let i = 0; i < nW; i++) { M.wispPose(i, T, wp); wPos[i * 3] = wp.x; wPos[i * 3 + 1] = wp.y; wPos[i * 3 + 2] = wp.z; }
     wispGeo.attributes.position.needsUpdate = true; leaves?.update(T);
-    if (!still) { wild.birds.update(T, cat); wild.insects.update(T, cat); under.update(T, cat); }
+    if (!still) { wild.birds.update(T, cat); wild.insects.update(T, cat); under.update(T, cat); corners.update(T, cat); }
     if (!still) { // the sound spots: the game's own calls, quiet, and only when she is within earshot
       const c = M.croakIndex(T), p = M.peepIndex(T);
       if (c !== lastCroak) { lastCroak = c; if (c >= 0 && M.croakOk(cat)) { ctx.audio?.creak?.(0.8); croaks++; } }
@@ -179,7 +183,7 @@ export function createBambooLife(/** @type {{ scene: import('three').Scene, redu
       disposed = true;
       scene.remove(group);
       for (const g of [...geos, frogGeo, wispGeo]) g.dispose();
-      for (const m of [mat, wispMat]) m.dispose(); leaves?.dispose(); wild.birds.dispose(); wild.insects.dispose(); for (const m of ground.meshes) scene.remove(m); ground.dispose(); for (const o of under.object) scene.remove(o); under.dispose();
+      wispMat.map?.dispose(); for (const m of [mat, wispMat]) m.dispose(); leaves?.dispose(); wild.birds.dispose(); wild.insects.dispose(); scene.remove(corners.object); corners.dispose(); for (const m of ground.meshes) scene.remove(m); ground.dispose(); for (const o of under.object) scene.remove(o); under.dispose();
     },
   };
 }
