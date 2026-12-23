@@ -60,6 +60,8 @@ export function start(host) {
   const lit = /** @type {Set<string>} */ (new Set());
   const order = /** @type {string[]} */ ([]); // the ids in the order they were lit
   const litT = /** @type {Map<string, number>} */ (new Map());
+  const DARK_GLINT_S = 2.5; // seconds between the glints on the dark lanterns
+  let glintT = 0;
   let clock = 0, gone = false, dusk = 0, duskShown = -1, ended = false;
   const was = { bg: host.scene.background, fog: /** @type {import('three').Color | null} */ (host.scene.fog ? host.scene.fog.color.clone() : null) };
   let stand = { x: LANTERNS.landing.brine.x, z: LANTERNS.landing.brine.z, y: gy(LANTERNS.landing.brine) };
@@ -192,6 +194,12 @@ export function start(host) {
       duskUpdate(d);
       brineUpdate(d);
       fliesUpdate();
+      // a dark lantern can be told from afar: a small warm glint on each unlit lantern of this stage, every few seconds
+      glintT += d;
+      if (!reduced && glintT >= DARK_GLINT_S) {
+        glintT = 0;
+        for (const l of goalsNow()) (/** @type {{ fx?: { burst(at: object, color: number, count?: number): void } }} */ (host.session)).fx?.burst(lampAt(l), 0xf3d58a, 6);
+      }
     },
     prompt: (/** @type {Pt} */ p) => { lastAct = act(p); return lastAct?.text ?? null; },
     interact() { lastAct?.run(); lastAct = null; },
