@@ -394,3 +394,11 @@ describe('Tumbleford: the look', () => {
     expect(land).toMatch(/function ribbed\(/);
   });
 });
+
+// ---- play-test 13: the hello comes before any parcel prompt ------------------------------------------------------------------------------------------
+describe('step 1 keeps the button (play-test 13)', () => {
+  it('a job lift never replaces the story offer, and the story offers its hello by Saffron on the first step', () => {
+    expect(readSource('src/game/interactprompts.js')).toMatch(/const lift = s\.prompt\?\.kind === 'story' \? null : s\.job\?\.lift/);
+    expect(readSource('src/placestory/tumbleford/index.js')).toMatch(/beat === BEAT\.MEET && dist\(p, SAFFRON_AT\) <= MEET_R/);
+  });
+});
