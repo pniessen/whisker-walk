@@ -78,7 +78,7 @@ export function install({ audio, player, getSession }, target = /** @type {Recor
   const wrapped = new WeakSet();
   let seenKey = false, noCue = 0;
   /** Scent Meadow's three finds and the family at the rug (read only), or null elsewhere. */
-  const scentNow = (/** @type {Walk | null} */ s) => { const st = /** @type {{ found?: Record<string, boolean>, gathered?: boolean } | undefined} */ (/** @type {any} */ (s)?.areaLife?.trails?.state); return st?.found ? { found: { ...st.found }, gathered: !!st.gathered } : null; };
+  const scentNow = (/** @type {Walk | null} */ s) => { const st = /** @type {{ found?: Record<string, boolean>, gathered?: boolean } | undefined} */ (/** @type {{ areaLife?: { trails?: { state?: unknown } } } | null} */ (s)?.areaLife?.trails?.state); return st?.found ? { found: { ...st.found }, gathered: !!st.gathered } : null; };
   const storyNow = (/** @type {Walk | null} */ s) => {
     const live = /** @type {StoryLive | null} */ (/** @type {{ live?: () => unknown } | null | undefined} */ (s?.story)?.live?.() ?? null);
     if (!live) return null;

@@ -376,4 +376,18 @@ describe('Scent Meadow: the look pass', async () => {
       parts.forEach((g) => { expect(box(g).min.y).toBeGreaterThan(0.1); expect(g).toBeInstanceOf(THREE.BufferGeometry); });
     });
   });
+  it('is watched by the play-test: one item for the three trails and the picnic, read through the seam', async () => {
+    const { worldItems } = await import('../scripts/playtest/worlds.mjs');
+    const it1 = worldItems('scentmeadow').find((x) => x.id === 'scentmeadow-trails');
+    expect(it1?.watch).toEqual({ type: 'scent' });
+    expect(it1?.query).toEqual({ scentmeadow: '1' });
+    const { progressOf } = await import('../scripts/playtest/observe.mjs');
+    expect(progressOf({ type: 'scent' }, { scent: { found: { a: true, b: true, c: false }, gathered: false } })).toMatchObject({ p: 2, done: false });
+    expect(progressOf({ type: 'scent' }, { scent: { found: { a: true, b: true, c: true }, gathered: true } })).toMatchObject({ p: 4, done: true });
+  });
+  it('keeps the errand pool wide enough that the three drawn goals stay valid (photo, treasure, friend: a type cannot be dropped without a fourth)', async () => {
+    const { goalFits, GOAL_POOL } = await import('../src/goals.js');
+    const area = { goalTypes: ['photo', 'treasure', 'friend'] };
+    expect(GOAL_POOL.filter((g) => goalFits(g, area)).length).toBeGreaterThanOrEqual(3);
+  });
 });

@@ -175,7 +175,7 @@ function guideLine(/** @type {import('./items.mjs').Item} */ item, /** @type {an
   }
   if (item.watch.type === 'scent') {
     const goal = nextScentEnd(raw);
-    if (!goal) return 'GUIDE: all three trails are found; the family gathers at the rug. Nothing more to do.';
+    if (!goal) return raw.scent?.gathered ? 'GUIDE: the family has gathered at the rug. Nothing more to do.' : 'GUIDE: all three trails are found. Wait a few seconds: the family comes to the rug.';
     return `GUIDE: three smell trails lead from the gate to a leaf bed, a haystack door and a picnic basket. At each end sit still, or press E when the button shows. The next end: ${whereWords(cat, yaw, goal)}.`;
   }
   if (item.watch.type === 'job') {
