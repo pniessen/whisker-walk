@@ -13,6 +13,9 @@ stubCanvasDocument();
 const { loadCenoteStages } = await import('../src/world/cenotestages.js');
 await loadCenoteStages();
 const { build } = await import('../src/world/cenote.js');
+import { PLAN as LIVELY } from '../src/world/lively/plans/cenote.js';
+import { stackPerch, clusterColliders } from '../src/world/lively/plan.js';
+const WITH_PLAN = () => [...P.cenoteColliders(), ...LIVELY.stacks.map((k) => stackPerch(k).collider), ...clusterColliders(LIVELY)]; // the place's colliders, then the lively plan's stacks and solid pieces
 
 const CAT_R = 0.35; // CAT_RADIUS (src/playermove.js)
 const B = P.CENOTE_BOUNDS;
@@ -522,7 +525,7 @@ describe('Cenote Pueblo: beauty pass "rock and bark" (the weathering layer)', ()
   });
   it('adds no collider, light, word or motion: the colliders are the plan\'s, and the layer is two meshes with no update', () => {
     const scene = new THREE.Scene(), area = build(scene);
-    expect(area.colliders).toEqual(P.cenoteColliders());
+    expect(area.colliders).toEqual(WITH_PLAN());
     const wear = scene.children.filter((c) => c.name.startsWith('cenote:wear'));
     expect(wear.map((c) => c.name).sort()).toEqual(['cenote:wear-decals', 'cenote:wear-relief']);
     expect(scene.children.filter((c) => /** @type {any} */ (c).isLight).length).toBe(0);
@@ -585,7 +588,7 @@ describe('Cenote Pueblo beauty pass: birds and insects (cenotewings.js, the natu
     expect(tris(lo.layer)).toBeLessThanOrEqual(tris(hi.layer) / 2);
     expect(tris(lite.layer)).toBe(0); expect(calls(lite.layer)).toBe(0);
     expect(hi.scene.children.filter((c) => /** @type {any} */ (c).isLight).length).toBe(0);
-    expect(build(new THREE.Scene()).colliders).toEqual(P.cenoteColliders());
+    expect(build(new THREE.Scene()).colliders).toEqual(WITH_PLAN());
   });
   it('holds one still frame under reduced motion (nothing moves) and moves otherwise', async () => {
     const a = await make({ reducedMotion: true }), before = pos(a.layer);
@@ -630,7 +633,7 @@ describe('Cenote Pueblo beauty pass: light and colour (cenotelight.js)', () => {
     expect(low.tris).toBeLessThanOrEqual(high.tris / 2); expect(low.tris).toBeGreaterThan(0);
     expect(lite.tris).toBe(0); expect(lite.geometry).toBeNull();
     const s = new THREE.Scene(), area = build(s);
-    expect(area.colliders).toEqual(P.cenoteColliders());
+    expect(area.colliders).toEqual(WITH_PLAN());
     expect(s.children.filter((c) => c.name === 'cenote:light').length).toBe(1);
     expect(s.children.filter((c) => /** @type {any} */ (c).isLight).length).toBe(0);
     const m = /** @type {THREE.Mesh} */ (s.getObjectByName('cenote:light'));
@@ -680,7 +683,7 @@ describe('Cenote Pueblo beauty pass: landmark and walls (cenotelandmark.js)', ()
   });
   it('adds no collider, light, word or motion: one mesh with no update, and the plan\'s colliders unchanged', () => {
     const scene = new THREE.Scene(), area = build(scene);
-    expect(area.colliders).toEqual(P.cenoteColliders());
+    expect(area.colliders).toEqual(WITH_PLAN());
     const m = scene.children.filter((c) => c.name === 'cenote:landmark');
     expect(m.length).toBe(1);
     expect(/** @type {any} */ (m[0]).update).toBeUndefined();
@@ -739,7 +742,7 @@ describe('Cenote Pueblo beauty pass: the first view (two fern clumps north of th
     expect(lo.tris).toBeLessThanOrEqual(hi.tris / 2);
     expect(lite.tris).toBe(0);
     expect(hi.scene.children.filter((c) => /** @type {any} */ (c).isLight).length).toBe(0);
-    expect(build(new THREE.Scene()).colliders).toEqual(P.cenoteColliders());
+    expect(build(new THREE.Scene()).colliders).toEqual(WITH_PLAN());
   });
   it('holds one still frame under reduced motion, reads no random number and no clock, and is part of the life', async () => {
     const snap = (/** @type {any} */ l) => JSON.stringify([...l.ferns.object.children].map((m) => m.matrixWorld?.elements ?? 0));
@@ -796,7 +799,7 @@ describe('Cenote Pueblo beauty pass: wind and motion (cenotewind.js)', () => {
     expect(lite.tris).toBe(0); expect(lite.draws).toBe(0); expect(lite.swayed).toBe(0);
     expect(hi.swayed).toBeGreaterThanOrEqual(3);
     expect(hi.scene.children.filter((c) => /** @type {any} */ (c).isLight).length).toBe(0);
-    expect(build(new THREE.Scene()).colliders).toEqual(P.cenoteColliders());
+    expect(build(new THREE.Scene()).colliders).toEqual(WITH_PLAN());
   });
   it('sways only what grows or hangs: the crowns above two metres, blooms a little, roots from their tops, tufts at the tip; never the trunks, walls or stones', () => {
     const { scene } = built('high');
@@ -865,7 +868,7 @@ describe('Cenote Pueblo beauty pass: nature corners (cenotecorners.js, the natur
     expect(hi.scene.children.length).toBe(1);
     let lights = 0; hi.layer.object.traverse((o) => { if (/** @type {any} */ (o).isLight) lights++; });
     expect(lights).toBe(0);
-    expect(build(new THREE.Scene()).colliders).toEqual(P.cenoteColliders());
+    expect(build(new THREE.Scene()).colliders).toEqual(WITH_PLAN());
   });
   it('lies on the hill: every piece sits on or just above the ground under it, none floats', async () => {
     const M = await import('../src/world/cenotecorners.js');
@@ -955,7 +958,7 @@ describe('Cenote Pueblo beauty pass: wild animals (cenoteanimals.js, the nature 
     expect(lo.layer.wild.info.triangles).toBeLessThanOrEqual(hi.layer.wild.info.triangles / 2);
     expect(lite.layer.wild.info.triangles).toBe(0); expect(lite.layer.wild.info.drawCalls).toBe(0);
     expect(hi.scene.children.filter((c) => /** @type {any} */ (c).isLight).length).toBe(0);
-    expect(build(new THREE.Scene()).colliders).toEqual(P.cenoteColliders());
+    expect(build(new THREE.Scene()).colliders).toEqual(WITH_PLAN());
   });
   it('holds one still frame under reduced motion (nothing moves) and moves otherwise', async () => {
     const a = await make({ reducedMotion: true }), before = pos(a.layer);

@@ -370,3 +370,12 @@ describe('Mangrove Boardwalk: the look (mangroves, water, bank)', () => {
     expect(meshes.length).toBeLessThanOrEqual(60);
   });
 });
+
+describe('Mangrove Boardwalk play-test 14: dark lanterns glint from afar', () => {
+  it('glints each unlit lantern of the stage every few seconds, never when motion is reduced', () => {
+    const src = readSource('src/placestory/mangroveboardwalk/index.js');
+    expect(src).toMatch(/DARK_GLINT_S = 2\.5/);
+    expect(src).toMatch(/!reduced && glintT >= DARK_GLINT_S/);
+    expect(src).toMatch(/for \(const l of goalsNow\(\)\).*fx\?\.burst\(lampAt\(l\)/);
+  });
+});
