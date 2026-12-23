@@ -28,8 +28,8 @@ export function tourRows(search = globalThis.location?.search ?? '') {
 }
 
 function sectionHtml(/** @type {string} */ id, /** @type {string} */ title, /** @type {string[]} */ rows, /** @type {string} */ count) {
-  return `<section class="wwm-group" aria-labelledby="wwm-region-${id}"><h4 id="wwm-region-${id}">${escapeHtml(title)}</h4>`
-    + `${count ? `<small class="wwm-group-count">${escapeHtml(count)}</small>` : ''}<ul>${rows.join('')}</ul></section>`;
+  return `<section class="wwm-reglist" aria-labelledby="wwm-region-${id}"><h4 id="wwm-region-${id}">${escapeHtml(title)}</h4>`
+    + `${count ? `<small class="wwm-region-count">${escapeHtml(count)}</small>` : ''}<ul>${rows.join('')}</ul></section>`;
 }
 
 export function groupedListHtml(/** @type {import('./model.js').WalkModel} */ model, { first = false, tour = tourRows() } = {}) {

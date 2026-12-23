@@ -46,6 +46,12 @@ describe('the list with the switch off', () => {
 });
 
 describe('the list with ?landscape=1', () => {
+  it('does not borrow the map label class, which is absolutely positioned and blanked the panel', () => {
+    setLandscape(true);
+    const html = groupedListHtml(sample());
+    expect(html).not.toMatch(/class="wwm-region"/);
+    expect(html).toContain('class="wwm-reglist"');
+  });
   it('groups by region in map order, every stop once, strays under "More places"', () => {
     setLandscape(true);
     const html = listHtml(sample());
