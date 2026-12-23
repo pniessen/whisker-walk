@@ -135,7 +135,7 @@ export function start(host) {
         if (k >= 1) { winded = true; progress(); say('success', at(VANE, 3), { line: phrase('polder.story.spin') }); }
       }
       if (winded && !reduced) vane.spin(clock * 3);
-      if (beat === BEAT.NEST && !twigsSaid && host.holding() === 'twigs') { twigsSaid = true; host.say(phrase('polder.story.twigs')); }
+      if (beat === BEAT.NEST && !twigsSaid && host.holding() === 'twigs') { twigsSaid = true; idle = 0; host.say(phrase('polder.story.twigs')); }
       if (sat && !landed && (reduced || (life()?.story?.flown() ?? LANDED_S) >= LANDED_S)) landed = true;
       if (idle >= NUDGE_S && beat !== BEAT.TOLD) nudge();
       const next = beatAfter(beat, { rope: roped, wind: winded, nest: nested, landed });

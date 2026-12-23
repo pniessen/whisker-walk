@@ -354,6 +354,14 @@ describe('Tulip Polder: the story (The Storks Come Home, slice 3)', () => {
     expect(rig.story.beat).toBe(SR.BEAT.TOLD);
     expect(rig.writes).toEqual([]);
   });
+  it('picking up the twigs starts the nudge clock again, so the long carry is hers to walk (play-test 16)', () => {
+    const rig = storyRig();
+    rig.at(SR.ROPE); rig.press(); rig.at(SR.WHEEL); rig.press(); rig.frames(SR.TURN_S + 0.5);
+    rig.frames(SR.NUDGE_S - 10, 0.25); // a long hunt for the twigs
+    rig.pick('twigs'); rig.frames(SR.NUDGE_S - 10, 0.25); // then the long carry
+    expect(rig.story.beat).toBe(SR.BEAT.NEST);
+    expect(rig.held.id).toBe('twigs');
+  });
   it('gives the cue marks a goal at every beat, Wiek as the caller, and none once the storks are home', () => {
     const rig = storyRig();
     expect(rig.story.cue().goal).toEqual(SR.ROPE);
