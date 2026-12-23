@@ -54,6 +54,17 @@
     await loadCenoteStages();
     area = build(scene, {});
     SPOTS = { 'start': [0, 31.4, 0, 0.1], 'lane': [0, 12, 0, 0.1], 'door': [-14, -6, -90, 0.1], 'plaza': [0, -26, 0, 0.12] };
+  } else if (['nightmarket', 'floatingmarket', 'paris', 'greatwall'].includes(world)) {
+    const cap = world[0].toUpperCase() + world.slice(1);
+    const stages = await import(`/src/world/${world}stages.js`);
+    const { build } = await import(`/src/world/${world}.js`);
+    const { PLAN } = await import(`/src/world/lively/plans/${world}.js`);
+    await stages[`load${cap}Stages`]();
+    area = build(scene, {});
+    // four spread-out ground clusters, each seen from 5 m south of it looking north (the cat is placed there; the player pushes her out of anything solid)
+    const cl = PLAN.clusters.filter((/** @type {any} */ c) => c.y === undefined);
+    SPOTS = {};
+    for (let k = 0; k < 4 && cl.length; k++) { const c = cl[Math.floor((k + 0.5) * cl.length / 4)]; SPOTS[`c${k}`] = [c.x, c.z + 5, 0, 0.15]; }
   } else {
     const { loadSoukStages } = await import('/src/world/soukstages.js');
     const { build } = await import('/src/world/souk.js');

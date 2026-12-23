@@ -15,6 +15,10 @@ const WORLDS = {
   cenote: { stages: ['cenotestages', 'loadCenoteStages'], plan: 'cenotepuebloplan', water: 'inWater', ceiling: 8540, was: 19 },
   fjord: { stages: ['fjordstages', 'loadFjordStages'], plan: 'fjordharbourplan', water: 'inWater', ceiling: 6300, was: 12 },
   souk: { stages: ['soukstages', 'loadSoukStages'], plan: 'marrakechsoukplan', water: 'inWater', ceiling: 9850, was: 12 },
+  nightmarket: { stages: ['nightmarketstages', 'loadNightmarketStages'], plan: 'nightmarketplan', water: 'inWater', ceiling: 6304, was: 13 },
+  floatingmarket: { stages: ['floatingmarketstages', 'loadFloatingmarketStages'], plan: 'floatingmarketplan', water: 'inWater', ceiling: 9188, was: 14 },
+  paris: { stages: ['parisstages', 'loadParisStages'], plan: 'parisplan', water: 'inWater', ceiling: 8932, was: 13 },
+  greatwall: { stages: ['greatwallstages', 'loadGreatwallStages'], plan: 'greatwallplan', water: null, ceiling: 4376, was: 12 },
 };
 const id = process.argv[2], dry = process.argv.includes('--dry');
 const w = WORLDS[id];
@@ -44,7 +48,9 @@ try {
   const { anchorSpots, composeCluster } = await load('/src/world/lively/anchor.js');
 
   const water = w.water === 'brook' ? (x, z) => wp.brookGap(x, z) < 0.4 : w.water ? wp.inWater : () => false;
-  const pathGap = wp.pathGap;
+  // The Great Wall has no path function: its walks are the deck, the Gate's stair and the three tower stairs (bands, measured edge to edge).
+  const band = (x, z, cx, bw, z0, z1) => Math.max(Math.abs(x - cx) - bw / 2, z0 - z, z - z1);
+  const pathGap = wp.pathGap ?? ((x, z) => Math.min(Math.abs(z - wp.DECK.z) - wp.DECK.w / 2, band(x, z, wp.GATE.x, wp.GATE.w, wp.GATE.zHead, wp.GATE.zFoot), ...wp.TOWER_XS.map((cx) => band(x, z, cx, wp.TOWER.stairW, wp.TOWER.zFoot, wp.TOWER.platZ1))));
   const gy = (x, z) => area.ground?.y?.(x, z) ?? 0;
   const B = area.bounds;
   const stacks = PLAN.stacks ?? [];
