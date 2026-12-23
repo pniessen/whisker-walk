@@ -75,3 +75,13 @@ The script aims for about two thirds of `was` (never fewer than 8), so a re-bake
 - `stacks`, as before. A stack may name its own `family`. Pick the stack kind for its height, and let the family build it.
 - Clusters only through the bake script, re-run after the stacks or the world's colliders move. Roof and ledge clusters with their own `y` are kept as written.
 - Everything else as `docs/new-world.md` lists: finds, scenics, animals, tips, boxes, moments, strays and playthings.
+- A box (the open thing she climbs into) is the family's `box` piece, and must stay under 0.3 m tall: `test/solidprops.test.js` fails on a taller open prop.
+
+## When the stage is full
+
+The kit adds about 7.5 kB gzipped to whichever chunk imports it. If that pushes a world's stage over its ceiling (`npm run build` prints each stage), do not raise the ceiling. Give the lively layer a stage of its own, as Harvest Hollow and the Souk do:
+
+- `src/world/<w>stagelively.js` fills `ST.lively = Object.freeze({ lively: livelyStage(PLAN) })`.
+- `<w>stages.js` adds `lively?` to `ST`'s type, adds the file to `<W>_STAGE_MODULES`, and adds it to the `Promise.all`.
+- The world calls `ST.lively?.lively?.(scene, area) ?? area`.
+- The world's card (`features/worlds/<w>.json`, `staged.stages`) adds `["<w>lively","lively",["src/world/<w>stagelively.js"],"…"]`.

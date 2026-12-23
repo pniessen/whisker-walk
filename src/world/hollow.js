@@ -79,6 +79,6 @@ export function build(/** @type {import('three').Scene} */ scene) {
       strayCap: 0,
       life: (/** @type {Record<string, unknown>} */ ctx) => ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, tier: ctx?.tier }) ?? { update() {}, dispose() {} },
     };
-    return ST.b?.lively?.(scene, area) ?? area; // the lively plan (lively/plans/hollow.js), drawn and added by the lazy stage
+    return ST.lively?.lively?.(scene, area) ?? area; // the lively plan (lively/plans/hollow.js), drawn and added by its lazy stage (hollowstagelively.js)
   });
 }
