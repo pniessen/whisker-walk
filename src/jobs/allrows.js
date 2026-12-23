@@ -31,6 +31,7 @@ const BY_PLACE = Object.freeze({
   terraces: () => import('./places/terracesjobs.js'),
   redrockdesert: () => import('./places/redrockdesertjobs.js'),
   tumbleford: () => import('./places/tumblefordjobs.js'),
+  scottishhighlands: () => import('./places/scottishhighlandsjobs.js'),
   piratecove: () => import('./places/piratecovejobs.js'),
   castlehill: () => import('./places/castlehilljobs.js'),
   nightmarket: () => import('./places/nightmarketjobs.js'),

@@ -1,0 +1,4 @@
+{
+  "names": ["parisb:tower"],
+  "reason": "The Zinc Quays' iron tower far form (mesh parisb:tower): one flat unlit card on the tower's own spot, seen only from far off; the real tower's lazy stage is fetched as she walks into the garden and hides the card before she reaches the lawn's half way, and under the real tower she walks between its open legs (its stone feet are colliders, paristowerplan.js lawnColliders)"
+}

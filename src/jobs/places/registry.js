@@ -32,6 +32,7 @@ export const PLACE_LOADERS = Object.freeze({
   terraces: () => import('./terraces.js'),
   redrockdesert: () => import('./redrockdesert.js'),
   tumbleford: () => import('./tumbleford.js'),
+  scottishhighlands: () => import('./scottishhighlands.js'),
   piratecove: () => import('./piratecove.js'),
   castlehill: () => import('./castlehill.js'),
   nightmarket: () => import('./nightmarket.js'),

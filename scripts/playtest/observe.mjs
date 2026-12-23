@@ -45,7 +45,9 @@ const LABEL = { save: 'story', award: 'quick', errand: 'errand', quest: 'quest',
 export function storyView(/** @type {Item} */ item, /** @type {any} */ raw, /** @type {string[]} */ keys) {
   const s = raw.story;
   if (s?.key && !keys.includes(s.key)) keys.push(s.key);
-  const done = !!s?.told || raw.save?.placeStories?.[item.place]?.done === 1;
+  // (Kettle, Hollow, Lakefen end by dropping their cue: no cue for 4 looks in a row after 3 steps were met reads as told)
+  const bare = /** @type {any} */ (keys); bare.none = s?.key ? 0 : (bare.none ?? 0) + 1;
+  const done = !!s?.told || raw.save?.placeStories?.[item.place]?.done === 1 || (keys.length >= 3 && bare.none >= 4);
   return { job: item.id, index: keys.length ? keys.length - 1 : -1, steps: keys.slice(), done };
 }
 

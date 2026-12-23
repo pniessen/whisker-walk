@@ -14,8 +14,8 @@ import { rockLevel } from './castlehillrock.js';
 /** @typedef {{ pos: number[], col: number[] }} Buf */
 /** @typedef {{ ox: number, oz: number, ux: number, uz: number, nx: number, nz: number }} Face */
 const K = (/** @type {number} */ h) => new THREE.Color(h);
-const STONES = [0xcbbfa5, 0xbfb298, 0xd2c7ae, 0xc2b59a, 0xb6a98f, 0xd6ccb4].map(K);
-const LIGHT = K(0xded5c0), JOINT = K(0x8a7f6b), DARK = K(0x3a362f), WOOD = K(0x7a5a3a), WOODD = K(0x5a4128), CLOTH = K(0xc2503c);
+const STONES = [0xbcaa88, 0xb09d7e, 0xc2ae8c, 0xb4a283, 0xa89679, 0xc6b392].map(K);
+const LIGHT = K(0xcdbb98), JOINT = K(0x8a7f6b), DARK = K(0x3a362f), WOOD = K(0x7a5a3a), WOODD = K(0x5a4128), CLOTH = K(0xc2503c);
 const TILES = [0xb4573c, 0xa84f37, 0xbf6240, 0xb05a3c, 0xc36c47].map(K), MOSSY = K(0x7d8a4c), PALE = K(0xcfa27c);
 const Y0 = P.HILL.y, TOP = P.WALL.y;
 

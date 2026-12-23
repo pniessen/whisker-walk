@@ -571,7 +571,7 @@ describe('Andean Terraces slice 2: the jobs (design test 7) and their words', ()
     expect(J.RECIPES.map((r) => r.id)).toEqual(['terraces-lead', 'terraces-maize', 'terraces-sun', 'terraces-door']);
     expect(jobset.jobsFor('terraces').map((r) => r.id).sort()).toEqual(['terraces-door', 'terraces-lead', 'terraces-maize', 'terraces-sun']);
     expect(jobflag.isJobPlace('terraces')).toBe(true);
-    expect(jobflag.DEV_JOB_PLACES).toEqual(['terraces', 'redrockdesert', 'tumbleford', 'piratecove', 'castlehill', 'nightmarket']);
+    expect(jobflag.DEV_JOB_PLACES).toEqual(['terraces', 'redrockdesert', 'tumbleford', 'scottishhighlands', 'piratecove', 'castlehill', 'nightmarket']);
     expect(jobflag.JOB_PLACES, 'the save\'s id fingerprint (test/saveids.test.js) reads this list: a world joins it with its save step').not.toContain('terraces');
     for (const r of J.RECIPES) { expect(validateJob(r), r.id).toEqual([]); expect(checkRecipeHooks(r), r.id).toEqual([]); expect(r.place).toBe('terraces'); }
   });
@@ -805,6 +805,15 @@ describe('Andean Terraces slice 3: the story (Quilla and the hiding cloud)', () 
     expect(terracesCue({ beat: SR.BEAT.CLIMB }).goal).toEqual({ x: SP.LEDGE.x, z: SP.LEDGE.z });
     expect(terracesCue({ beat: SR.BEAT.FOLLOW }).goal).toEqual({ x: SP.HOME_GATE.x, z: SP.HOME_GATE.z });
     expect(terracesCue({ beat: SR.BEAT.HOME })).toBeNull();
+  });
+
+  it('gives each step a way-point at the foot of the stairs it needs, and words that say the action, the thing and where (play-test 2026-12-22)', () => {
+    const foot = (/** @type {number} */ i) => ({ x: P.STAIRS[i].x0, z: P.STAIRS[i].z0 });
+    expect(terracesCue({ beat: SR.BEAT.CALL }).via).toEqual([foot(0), foot(1)]);
+    expect(terracesCue({ beat: SR.BEAT.CLIMB }).via).toEqual([foot(2), foot(3)]);
+    expect(terracesCue({ beat: SR.BEAT.FOLLOW }).via[1]).toEqual(foot(3));
+    for (const b of [SR.BEAT.CALL, SR.BEAT.CLIMB, SR.BEAT.FOLLOW]) expect(terracesCue({ beat: b }).cueText).toMatch(/stairs/);
+    expect(terracesCue({ beat: SR.BEAT.CALL }).cueText).toMatch(/stand on it/);
   });
 
   it('says its lines in plain words that are the same in both word sets, with nothing from the series, in the card too', () => {
