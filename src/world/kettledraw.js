@@ -12,7 +12,7 @@ import { drawMound } from './kettlemound.js';
 const L = P.LOOK;
 const WOOD_DARK = 0x8d6a49, WOOD_LINE = 0x7c5b3e, RAIL = 0xb89468;
 const POOL_COLOURS = /** @type {Record<string, number>} */ ({ gold: 0xe6b73c, green: 0x62b56a, blue: 0x4fa3d8, rust: 0xcf6f38 });
-const RAINBOW = [0xd9503f, 0xe88a3a, 0xf0cf4a, 0x6fbf6a, 0x4aa9d6, 0x7a72d4]; // the rainbow pool's rings, outside in
+const RAINBOW = [0xc9542f, 0xe88a3a, 0xf0cf4a, 0x6fbf6a, 0x2f96cf, 0x1d5fa0]; // the rainbow pool's rings, outside in: rust, orange, yellow, green, blue, a deep blue heart
 const RIM = 0xf6efda; // the pools' pale mineral rim
 const SHELF_EDGE = -18.5; // where the shelf spur's boards end and the paw-deep ledge begins (the pool's east edge)
 
@@ -70,10 +70,10 @@ export function drawPools(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
   kit.put('f', M.paint, K.paint(K.place(new THREE.PlaneGeometry(S.w, S.d), S.x, 0.09, S.z, { pitch: -Math.PI / 2 }), 0xb9e0cf, 0), { noCast: true });
   for (const p of P.POOLS.slice(1)) {
     const c = POOL_COLOURS[p.colour] ?? 0x6fb8ad;
-    flatDisc(kit, M, p.x, 0.02, p.z, p.r + 0.8, p.r + 0.8, RIM);
-    flatDisc(kit, M, p.x, 0.035, p.z, p.r + 0.2, p.r + 0.2, c);
-    flatDisc(kit, M, p.x, 0.05, p.z, p.r * 0.62, p.r * 0.62, L.water);
-    flatDisc(kit, M, p.x, 0.065, p.z, p.r * 0.28, p.r * 0.28, 0xb4e2d4);
+    // outside in: the white sinter rim, an orange then a yellow band of warm mats, a green lip, the pool's own colour, then a deep blue heart
+    [[1.5, RIM], [1.05, 0xe0782e], [0.65, 0xf0c63e], [0.3, 0x5fae5a], [0, c]].forEach(([dr, hex], i) => flatDisc(kit, M, p.x, 0.02 + i * 0.012, p.z, p.r + dr, p.r + dr, hex, 32));
+    flatDisc(kit, M, p.x, 0.08, p.z, p.r * 0.66, p.r * 0.66, 0x2f8fc4, 28);
+    flatDisc(kit, M, p.x, 0.092, p.z, p.r * 0.36, p.r * 0.36, 0x1b5f9e, 24);
   }
 }
 
@@ -149,17 +149,4 @@ export function drawScatter(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
   P.dryShrubs().forEach((s, i) => {
     kit.put('b', M.paint, K.paint(K.blob(s.x, 0.3 * s.s, s.z, 0.55 * s.s, 70 + i), i % 2 ? 0x7d8f6a : 0x8a9c76, hash01(s.x, s.z, 8) * 2 - 1));
   });
-}
-
-/** The edge of the ground: a plain low rail wall all round, 0.8 m outside the bounds (the cat's walk stops at the bounds, so it is only what she sees, and nothing she can stand in). */
-export function drawEdge(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
-  const B = P.KETTLE_BOUNDS, e = -0.8, w = B.maxX - B.minX - 2 * e, d = B.maxZ - B.minZ - 2 * e;
-  for (const y of [0.45, 0.85]) {
-    box(kit, M, [0, y, B.minZ + e], [w, 0.07, 0.07], WOOD_DARK, 0, true);
-    box(kit, M, [0, y, B.maxZ - e], [w, 0.07, 0.07], WOOD_DARK, 0, true);
-    box(kit, M, [B.minX + e, y, 0], [0.07, 0.07, d], WOOD_DARK, 0, true);
-    box(kit, M, [B.maxX - e, y, 0], [0.07, 0.07, d], WOOD_DARK, 0, true);
-  }
-  for (let x = B.minX + e; x <= B.maxX - e + 0.01; x += 3) { box(kit, M, [x, 0.5, B.minZ + e], [0.12, 1, 0.12], WOOD_DARK, 0, true); box(kit, M, [x, 0.5, B.maxZ - e], [0.12, 1, 0.12], WOOD_DARK, 0, true); }
-  for (let z = B.minZ + 3 + e; z < B.maxZ - e - 1; z += 3) { box(kit, M, [B.minX + e, 0.5, z], [0.12, 1, 0.12], WOOD_DARK, 0, true); box(kit, M, [B.maxX - e, 0.5, z], [0.12, 1, 0.12], WOOD_DARK, 0, true); }
 }

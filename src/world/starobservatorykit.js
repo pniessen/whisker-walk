@@ -44,7 +44,7 @@ export function createKit(/** @type {string} */ prefix) {
         m.name = `${prefix}:${b.key}`;
         m.castShadow = !b.noCast && !b.glow;
         m.receiveShadow = !b.glow;
-        Object.assign(m.userData, { noContactShadow: true, noMerge: true });
+        Object.assign(m.userData, { noContactShadow: true, noMerge: true, noCast: !m.castShadow }); // noCast: the shadow pass and the caster budget read it
         return m;
       });
     },

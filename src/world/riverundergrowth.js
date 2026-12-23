@@ -7,7 +7,8 @@
 import * as THREE from 'three';
 import { segDist } from '../segdist.js';
 import { waterGap } from './builder.js';
-import { makeMeadow, meadowPlacements, tierName } from './natureplant.js';
+import { makeMeadow, meadowPlacements } from './natureplantmeadow.js';
+import { tierName } from './natureplantbase.js';
 
 /** @typedef {{ paths: readonly (readonly number[])[], keep: readonly (readonly number[])[], waters: readonly Parameters<typeof waterGap>[0][], colliders: readonly { x: number, z: number, r: number }[] }} World */
 /** @typedef {{ x: number, z: number, rx: number, rz: number, turn: number }} Drift */

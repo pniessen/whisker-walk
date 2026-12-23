@@ -2,7 +2,7 @@
 // turning down on the wind, lying a while in the grass and being blown along it (spruce cones shed winged seeds on a dry mountain wind). Made with the nature kit (docs/nature-kit/water.md:
 // makeDrift 'seed'): one draw, no light, no collider, no Points. Made with the place's life (skyreachlife.js, lazy with the world) and moved by its clock; reduced motion holds the kit's still
 // frame; LOW keeps about half, LITE none (the kit's rule). Seeded only.
-import { makeDrift } from './naturewater.js';
+import { makeDrift } from './naturedrift.js';
 import { skyreachTreeSpots } from './skyreachtrees.js';
 
 const SEED = 59;

@@ -141,6 +141,7 @@ export function mapMarkers(frame) {
   }
   // The guide cat (guided first walk) or the cat to greet (greetcue.js), drawn last so it is on top; else the frame carries null.
   if (frame.guide) out.push({ kind: 'guide', x: frame.guide.x, z: frame.guide.z });
+  if (frame.start) out.push({ kind: 'start', x: frame.start.x, z: frame.start.z }); // the errand start Today's errands names (errands/startline.js)
   if (pin) { for (const m of out) m.dim = true; out.push({ kind: 'cuepin', x: pin.x, z: pin.z, still: !!pin.still }); }
   return out;
 }
