@@ -17,6 +17,7 @@ import { paintTrailGround, withTrailGround } from './himalayantrailgroundkit.js'
 import { withTrailGreen, greenColliders } from './himalayantrailgreen.js';
 import { drawDress, dressColliders } from './himalayantraildress.js';
 import { drawShoulders } from './himalayantrailshoulders.js';
+import { bakeLight, withTrailLight } from './himalayantraillight.js';
 
 const G = P.HIMALAYANTRAIL_GROUND;
 const L = P.LOOK;
@@ -207,6 +208,7 @@ function draw(/** @type {THREE.Scene} */ scene, /** @type {THREE.Mesh | undefine
   drawRidges(kit, far);
   const meshes = addKit(scene, kit);
   paintTrailGround(scene, floor ?? null, meshes.find((m) => m.name === 'himalayantrail:trail') ?? null); // the painted ground on the gorge floor and the trail's tops (no new draw)
+  bakeLight(meshes, floor ?? null); // warm on the sunlit heights, cool low in the gorge (himalayantraillight.js)
 }
 
-ST.b = Object.freeze({ draw, colliders: () => [...P.propColliders(), ...greenColliders(), ...dressColliders()], life: (/** @type {Parameters<typeof createHimalayantrailLife>[0] & { tier?: { name?: string, bare?: boolean, rung?: number } | null }} */ ctx) => withTrailGreen(withTrailGround(createHimalayantrailLife(ctx), ctx), ctx) });
+ST.b = Object.freeze({ draw, colliders: () => [...P.propColliders(), ...greenColliders(), ...dressColliders()], life: (/** @type {Parameters<typeof createHimalayantrailLife>[0] & { tier?: { name?: string, bare?: boolean, rung?: number } | null }} */ ctx) => withTrailLight(withTrailGreen(withTrailGround(createHimalayantrailLife(ctx), ctx), ctx), ctx) });
