@@ -104,8 +104,8 @@ function drawCafe(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
 function facade(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @type {number} */ cx, /** @type {number} */ w, /** @type {number} */ zf, /** @type {number} */ y, /** @type {number} */ n, /** @type {number} */ face) {
   for (let i = 0; i < n; i++) {
     const x = cx - w / 2 + ((i + 0.5) * w) / n;
-    box(kit, M, 'shutters', x, y + 0.9, zf + face * 0.02, 1.0, 1.4, 0.06, 0x35404a);
-    for (const s of [-1, 1]) box(kit, M, 'shutters', x + s * 0.68, y + 0.85, zf + face * 0.04, 0.32, 1.5, 0.06, 0x6f8f7a);
+    box(kit, M, 'cafe', x, y + 0.9, zf + face * 0.02, 1.0, 1.4, 0.06, 0x35404a);
+    for (const s of [-1, 1]) box(kit, M, 'cafe', x + s * 0.68, y + 0.85, zf + face * 0.04, 0.32, 1.5, 0.06, 0x6f8f7a);
   }
 }
 
@@ -115,7 +115,7 @@ function drawTown(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
   box(kit, M, 'walls', Bk.x, QY, Bk.z, Bk.w, hb, Bk.d, CREAM);
   prism(kit, M, 'zinc', Bk.x - Bk.w / 2 - 0.3, Bk.x + Bk.w / 2 + 0.3, Bk.z - Bk.d / 2 - 0.3, Bk.z + Bk.d / 2 + 0.3, Bk.z, QY + hb, QY + hb + 1.6, ZINC);
   const fz = Bk.z - Bk.d / 2;
-  box(kit, M, 'shutters', Bk.x, QY, fz - 0.03, 1.1, 2.1, 0.08, 0x8a3b3b); // the door
+  box(kit, M, 'cafe', Bk.x, QY, fz - 0.03, 1.1, 2.1, 0.08, 0x8a3b3b); // the door
   for (let i = 0; i < 6; i++) box(kit, M, 'cafe', Bk.x - 1.5 + i * 0.6, QY + 2.45, fz - 0.7, 0.6, 0.05, 1.4, i % 2 ? WHITE : 0xd9a05a);
   facade(kit, M, Bk.x + 2.3, 2.6, fz, QY + 0.7, 1, -1);
   facade(kit, M, Bk.x - 2.6, 2.4, fz, QY + 0.7, 1, -1);
@@ -131,7 +131,7 @@ function drawTown(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
   for (let i = 0; i < P.ZINC_ROOF.dormers; i++) { // dormers on the front slope
     const dx = x0 + (Mn.w * (i + 0.5)) / P.ZINC_ROOF.dormers, dz = z0 + 4.4, dy = QY + wall + 0.1 + ((ridge - wall - 0.1) * (dz - (z0 + 2.6))) / (((z0 + 2.6 + z1) / 2 - 0.5) - (z0 + 2.6));
     box(kit, M, 'walls', dx, dy - 0.2, dz, 1.4, 1.5, 1.2, CREAM);
-    box(kit, M, 'shutters', dx, dy + 0.1, dz - 0.62, 0.8, 0.8, 0.05, 0x35404a);
+    box(kit, M, 'cafe', dx, dy + 0.1, dz - 0.62, 0.8, 0.8, 0.05, 0x35404a);
     prism(kit, M, 'zinc', dx - 0.85, dx + 0.85, dz - 0.75, dz + 0.75, dz, dy + 1.3, dy + 1.9, ZINC);
   }
   for (let i = 0; i < 12; i++) { // the chimney pots along the ridge
