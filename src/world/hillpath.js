@@ -62,6 +62,6 @@ export function build(/** @type {import('three').Scene} */ scene, { water = /** 
       strayCap: 0, // no strays: the hill's own three animals are the life
       life: (/** @type {Record<string, unknown>} */ ctx) => ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, tier: ctx?.tier, audio: ctx?.audio ?? null }) ?? { update() {}, dispose() {} },
     };
-    return ST.b?.lively?.(scene, area) ?? area;
+    return ST.lively?.lively?.(scene, area) ?? area; // the lively plan, added by its lazy stage (hillpathstagelively.js)
   });
 }

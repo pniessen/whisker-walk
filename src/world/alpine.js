@@ -84,6 +84,6 @@ export function build(/** @type {import('three').Scene} */ scene) {
       skyDusk: { top: 0x7f9fc8, horizon: 0xf0cfa0 }, // the evening is a warm gold, never darkness
       life: (/** @type {Record<string, unknown>} */ ctx) => ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, tier: ctx?.tier }) ?? { update() {}, dispose() {} },
     };
-    return ST.b?.lively?.(scene, area) ?? area; // the lively plan (lively/plans/alpine.js), added by the stage that draws it
+    return ST.lively?.lively?.(scene, area) ?? area; // the lively plan (lively/plans/alpine.js), added by its lazy stage (alpinestagelively.js)
   });
 }
