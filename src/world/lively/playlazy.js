@@ -23,5 +23,8 @@ export function lazyPlaythings(/** @type {Life} */ life, /** @type {Parameters<t
   /** @type {(k: string | symbol) => object} */
   const at = (k) => (k in own ? own : life);
   // reads, writes and `in` go to the lively handles first, else to the world's own life (the other traps are left to the target, to stay under the arches stage ceiling)
-  return /** @type {Life & { ready: Promise<void> }} */ (new Proxy(life, { get: (_, k) => Reflect.get(at(k), k), set: (_, k, v) => !Reflect.set(at(k), k, v) || true, has: (_, k) => k in own || k in life }));
+  /** @type {Record<string, (t: object, k: string | symbol, ...a: unknown[]) => unknown>} */
+  const h = {};
+  for (const f of ['get', 'set', 'defineProperty']) h[f] = (_, k, ...a) => /** @type {Function} */ (Reflect[/** @type {'get'} */ (f)])(at(k), k, ...a);
+  return /** @type {Life & { ready: Promise<void> }} */ (new Proxy(life, /** @type {ProxyHandler<object>} */ (h)));
 }
