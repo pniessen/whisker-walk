@@ -11,6 +11,7 @@ import { litMaterial } from '../render/materials.js';
 import * as K from './hollowkit.js';
 import * as L from './hillpathlifeplan.js';
 import * as M from './hillpathlifemove.js';
+import { createWorldCat, coat } from './lively/cat.js';
 
 const mark = (/** @type {THREE.Object3D} */ o) => { o.castShadow = false; o.receiveShadow = false; Object.assign(o.userData, { noMerge: true, noCast: true, noContactShadow: true }); return o; };
 const merged = (/** @type {THREE.BufferGeometry[]} */ parts) => { const g = mergeGeometries(parts) ?? new THREE.BufferGeometry(); for (const p of parts) p.dispose(); return g; };
@@ -67,7 +68,10 @@ export function createHillpathLife(/** @type {{ scene: import('three').Scene, re
     group.add(root);
     return { root, head, tail, pose: /** @type {M.Pose} */ ({ x: 0, y: 0, z: 0, yaw: 0, head: 0, walking: false, watching: false, step: 0 }), size: l.size };
   };
-  const cast = { teahouseCat: make('teahouseCat'), oldCat: make('oldCat'), fox: make('fox') };
+  const cats = { teahouseCat: createWorldCat({ name: 'hillpath:teahouseCat', coat: coat('tabby', 0xd9893f, 0xf1e3c8, 0xc0722e, { stripes: true }), seed: 1, reducedMotion: still }), oldCat: createWorldCat({ name: 'hillpath:oldCat', coat: coat('tabby', 0x8b8f93, 0xc9ccce, 0x6b6f73, { scale: 1.1 }), seed: 2, reducedMotion: still }) };
+  const catPose = { teahouseCat: /** @type {M.Pose} */ ({ x: 0, y: 0, z: 0, yaw: 0, head: 0, walking: false, watching: false, step: 0 }), oldCat: /** @type {M.Pose} */ ({ x: 0, y: 0, z: 0, yaw: 0, head: 0, walking: false, watching: false, step: 0 }) };
+  for (const c of Object.values(cats)) group.add(c.root);
+  const cast = { teahouseCat: { pose: catPose.teahouseCat }, oldCat: { pose: catPose.oldCat }, fox: make('fox') };
 
   let T = M.STILL_T, drawn = 0, disposed = false;
   const lastCall = L.SOUND_SPOTS.map((_, i) => M.callIndex(i, T));
@@ -80,6 +84,8 @@ export function createHillpathLife(/** @type {{ scene: import('three').Scene, re
     for (const [id, a] of Object.entries(cast)) {
       if (id === 'fox') M.foxPose(T, cat, a.pose); else M.poseAt(M.LOOPS[/** @type {'teahouseCat' | 'oldCat'} */ (id)], T, cat, a.pose);
       const p = a.pose, sit = p.watching;
+      if (id !== 'fox') { cats[/** @type {'teahouseCat' | 'oldCat'} */ (id)].pose(T, p, p.walking ? 'walk' : sit ? 'sit' : 'loaf', 0.6, cat); continue; }
+      if (!('root' in a)) continue;
       a.root.position.set(p.x, p.y + (p.walking ? Math.abs(Math.sin(p.step)) * 0.015 : 0), p.z);
       a.root.rotation.set(sit ? -0.35 : 0, p.yaw, 0);
       a.root.scale.set(a.size, a.size * (sit ? 0.82 : 1), a.size);
@@ -109,6 +115,7 @@ export function createHillpathLife(/** @type {{ scene: import('three').Scene, re
       if (disposed) return;
       disposed = true;
       scene.remove(group);
+      for (const c of Object.values(cats)) c.dispose();
       for (const g of geos) g.dispose();
       mat.dispose();
     },

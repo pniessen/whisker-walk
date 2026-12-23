@@ -14,16 +14,17 @@ const mesh = (/** @type {THREE.BufferGeometry} */ geo, /** @type {THREE.Material
 };
 const CLAY = 0xb5653a, DARK_CLAY = 0x8a4a2a, WOOD = 0x8a5a32, WATER = 0x7fc4d4, FLAME = 0xffb43a;
 
-/** A glint of water lying on the ground: a pale ring and a bright dot, about 0.9 m across. `wake(on)` makes it shine; asleep it is a faint ring. */
+/** A glint of water lying on the ground: a pale ring and a bright dot, about 1.6 m across, and a drop of light over it. `wake(on)` makes it shine; asleep it is a faint ring. */
 export function glint() {
   const g = new THREE.Group();
   g.name = 'canyon-story:glint';
-  const ring = mesh(new THREE.RingGeometry(0.28, 0.42, 20).rotateX(-Math.PI / 2), glow(WATER, 0.75), 0, 0.06, 0, g);
-  const dot = mesh(new THREE.CircleGeometry(0.16, 12).rotateX(-Math.PI / 2), glow(0xeaffff), 0, 0.07, 0, g);
+  const ring = mesh(new THREE.RingGeometry(0.5, 0.78, 24).rotateX(-Math.PI / 2), glow(WATER, 0.85), 0, 0.06, 0, g); // (play-fix 17: twice the size, and a drop of light bobbing over it, seen down the canyon)
+  const dot = mesh(new THREE.CircleGeometry(0.3, 14).rotateX(-Math.PI / 2), glow(0xeaffff), 0, 0.07, 0, g);
+  const drop = mesh(new THREE.SphereGeometry(0.3, 12, 8), glow(0xeaffff, 0.9), 0, 1.1, 0, g);
   return {
     group: g,
     /** @param {number} t seconds on the clock @param {boolean} reduced no pulse */
-    pulse(t, reduced) { const k = reduced ? 1.15 : 1 + 0.18 * Math.sin(t * 3); ring.scale.setScalar(k); dot.scale.setScalar(k); },
+    pulse(t, reduced) { const k = reduced ? 1.15 : 1 + 0.18 * Math.sin(t * 3); ring.scale.setScalar(k); dot.scale.setScalar(k); drop.position.y = reduced ? 1.1 : 1.1 + 0.25 * Math.sin(t * 2); },
     wake() { g.visible = false; },
   };
 }

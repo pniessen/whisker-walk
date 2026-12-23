@@ -7,7 +7,7 @@ import { createKit } from './aurorakit.js';
 import { hash01 } from './hashmath.js';
 import { icicleSpecs } from './auroradrips.js';
 import { createAuroraExtras } from './aurorabirds.js';
-import { createGround } from './auroraground.js';
+import { createGround } from './auroraground.js'; import { livelyStage } from './lively/plan.js'; import { PLAN as LIVELY } from './lively/plans/aurora.js';
 
 /** @typedef {ReturnType<typeof createKit>} Kit */
 const box = (/** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ d, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, yaw = 0) =>
@@ -165,7 +165,7 @@ ST.b = Object.freeze({
     drawRibbon(scene, -100, 16, 30, 3.1);
     drawStars(scene);
   },
-  colliders: () => [],
+  colliders: () => [], lively: livelyStage(LIVELY), // the small things, finds, animals and strays (lively/plans/aurora.js)
   drips: (/** @type {Parameters<typeof createAuroraExtras>[0]} */ ctx) => { // the cave's dripping icicles, the birds and the worked ground (aurora.js's life chains them on)
     const parts = [createAuroraExtras(ctx), createGround(ctx)].filter((p) => p);
     return parts.length ? { update: (/** @type {number} */ dt, /** @type {number} */ clock = 0, /** @type {{ x: number, z: number } | null | undefined} */ cat = null) => parts.forEach((p) => p?.update(dt, clock, cat)), dispose: () => parts.forEach((p) => p?.dispose()) } : null;

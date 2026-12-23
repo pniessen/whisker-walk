@@ -142,10 +142,11 @@ describe('a real walk', () => {
     const report = vi.spyOn(diagnostics, 'note');
     const { g, s } = await walk('park');
     s.errands.update(0.1, 0.1); // the start's marks are made first
-    const add = s.scene.add.bind(s.scene), boom = new Error('an errand mark that cannot be drawn');
+    const layer = s.errands.marks ?? s.scene; // (the errands draw their marks into their own layer: storyfirst.js hides it while a story is told)
+    const add = layer.add.bind(layer), boom = new Error('an errand mark that cannot be drawn');
     let armed = true;
     const MARKS = ['cue:twinkle', 'cue:pillar', 'cue:trail', 'cue:burst']; // the errands' own marks (the Call rings a job or a trouble draws are not theirs)
-    s.scene.add = (o) => { if (armed && MARKS.includes(String(o.name))) throw boom; return add(o); }; // (a cue mark that cannot be drawn)
+    layer.add = (o) => { if (armed && MARKS.includes(String(o.name))) throw boom; return add(o); }; // (a cue mark that cannot be drawn)
     s.cat.position.set(-40, 0, 40); // far from every start: she is not walking to one, so the start's Pillar comes after its wait
     let t = 0.1;
     for (let i = 0; i < 600 && !report.mock.calls.some((c) => c[1] === boom); i++) { t += 0.1; s.errands.update(0.1, t); }

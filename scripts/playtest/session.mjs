@@ -62,7 +62,7 @@ export function createSession({ place, item = undefined, outDir, open, maxAction
   const goalOf = (/** @type {any} */ s) => (story ? s?.story?.goal : s?.aim) ?? null;
   const far = () => { const g = goalOf(last), c = last?.cat; return g && c ? Math.hypot(g.x - c.x, g.z - c.z) : null; };
   const byGame = (/** @type {string} */ kind) => !!last?.story?.nudged?.includes(kind);
-  const judge = createJudge({ target, ...(quick ? { stuckAfter: QUICK_STUCK_AFTER } : {}), ...(story ? { first: 1 } : {}), far, byGame });
+  const judge = createJudge({ target, ...(quick ? { stuckAfter: watch.type === 'scent' ? 90 : QUICK_STUCK_AFTER } : {}), ...(story ? { first: 1 } : {}), far, byGame });
   let over = false;
   let from = 0; // the units the planted save already holds
   let error = null;

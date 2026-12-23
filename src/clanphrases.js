@@ -502,7 +502,7 @@ const LATER = Object.freeze({
   'passport.stampcard': (/** @type {string} */ place) => `A new stamp and postcard: ${place}`,
   'walk.back': (place) => `Back to ${place}`,
   // One kind of small thing to do (the owner, 2026-12-08): Today's errands, the daily tallies and the world errands in one list. The same in every set.
-  'errands.today': "Today's errands",
+  'errands.today': "Today's errands", 'errands.later': 'Errands: later', // (the folded line while a story comes first: src/storyfirst.js)
   'goals.home': 'All done! Head home whenever you like 🏡',
   // Light the Lights (src/game/winterlights.js): the walk summary's lines, the same in every set
   'winter.lit': (n) => `✨ ${n} more ${n === 1 ? 'light is' : 'lights are'} lit here`,

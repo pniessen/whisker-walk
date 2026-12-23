@@ -21,7 +21,33 @@
   /** @type {any} */ let area;
   // [x, z, view yaw in degrees (0 looks north, -z), look-up radians]
   /** @type {Record<string, number[]>} */ let SPOTS;
-  if (world === 'fjord') {
+  const OTHER = { alpine: ['alpine', 'build', 'loadAlpineStages', 'alpinestages', { 'hay-stack': [-31, 26, 0, 0.12], 'cheese-crates': [30, -19, 0, 0.12], 'south-barrels': [-18, 44, 0, 0.1], 'chalets': [-6, 12, 0, 0.12] }],
+    aurora: ['aurora', 'build', 'loadAuroraStages', 'aurorastages', { 'supply-crates': [-12, 32, 0, 0.12], 'east-logs': [24, -6, 0, 0.12], 'survey-crates': [8, -16, 0, 0.12], 'camp': [-4, 22, 0, 0.1] }],
+    hillpath: ['hillpath', 'build', 'loadHillpathStages', 'hillpathstages', { 'tea-crates': [-21, 62, 0, 0.12], 'bales': [0, 60, 0, 0.12], 'mid-barrels': [18, 48, 0, 0.12], 'hay-boxes': [-24, 19, 0, 0.12] }],
+    silverleaf: ['silverleaf', 'build', 'loadSilverleafStages', 'silverleafstages', { 'quay': [-6, 40, 0, 0.12], 'grove': [-8, 22, 0, 0.12], 'olive-boxes': [-18, 20, 0, 0.12], 'east-bales': [16, 18, 0, 0.12] }] };
+  const BATCH6 = /** @type {Record<string, number[][]>} */ ({ // [x, z, look-at x, look-at z]: four spots a world, at the start, a stack, a find
+    canallock: [[-52, 28, -47, 24], [-36, 22, -31, 15.5], [-6, 26, -10, 32], [-50, 30, -44, 24]],
+    chimneyvale: [[-42, 34, -36, 30], [-28, 34, -32, 28], [36, 24, 40, 12], [-30, -24, -34, -36]],
+    lakefen: [[4, 33, -3, 33], [-22, 35, -27.6, 30.8], [8, 30, 14, 36], [-22, 22, -28, 16]],
+    polder: [[50, 44, 43, 41], [41, 26, 46.6, 20.8], [-16, 34, -21.6, 28.8], [0, -12, -6.4, -18.2]],
+  });
+  if (Object.hasOwn(OTHER, world)) {
+    const [f, , loadName, stagesFile, spots] = OTHER[world];
+    const stages = await import(`/src/world/${stagesFile}.js`);
+    const { build } = await import(`/src/world/${f}.js`);
+    if (typeof stages[loadName] === 'function') await stages[loadName]();
+    area = build(scene, {});
+    SPOTS = spots;
+  } else if (Object.hasOwn(BATCH6, world)) {
+    const cap = world[0].toUpperCase() + world.slice(1);
+    const stages = await import(`/src/world/${world}stages.js`);
+    const { build } = await import(`/src/world/${world}.js`);
+    const load = stages[`load${cap}Stages`];
+    if (typeof load === 'function') await load();
+    area = build(scene, { water: { quality: 'high' } });
+    area.ground ??= { y: () => 0, flat: true };
+    SPOTS = Object.fromEntries(BATCH6[world].map(([x, z, tx, tz], i) => [`spot${i + 1}`, [x, z, (Math.atan2(-(tx - x), -(tz - z)) * 180) / Math.PI, 0.12]]));
+  } else if (world === 'fjord') {
     const { loadFjordStages } = await import('/src/world/fjordstages.js');
     const { build } = await import('/src/world/fjord.js');
     await loadFjordStages();
@@ -30,6 +56,18 @@
       'net-store': [-21, -35, 51, 0.15], 'hay-bales': [23, 5, -45, 0.12], 'fish-crates': [25, -15, -49, 0.12],
       'boat-crates': [3, 61, -132, 0.12], 'north-shore': [0, -61, 0, 0.1], 'jetty': [1, 45, 124, 0.1],
     };
+  } else if (world === 'granite' || world === 'terraces' || world === 'wattle' || world === 'windisle') {
+    const W = world[0].toUpperCase() + world.slice(1);
+    await (await import(`/src/world/${world}stages.js`))[`load${W}Stages`]();
+    area = (await import(`/src/world/${world}.js`)).build(scene, {});
+    // four spots a few metres from four baked clusters, looking at them (yaw 180 looks towards -z, so the cluster is 4 m ahead of the cat)
+    const AT = {
+      granite: [[4.47, -2.64], [-16.96, 3.96], [27.65, -19.38], [46.41, 15.3]],
+      terraces: [[12.31, -14.09], [4.57, 6.46], [-13.88, 15.27], [14.34, 26.33]],
+      wattle: [[8.79, 10.79], [-10.9, -27.69], [39.04, -11.88], [18.44, -10.56]],
+      windisle: [[23.62, -9.27], [-19.52, 15.73], [29.13, 8.68], [-3.06, -27.13]],
+    }[world];
+    SPOTS = Object.fromEntries(AT.map(([x, z], i) => [`s${i + 1}`, [x, z + 4, 180, 0.12]]));
   } else if (world === 'hollow') {
     const { loadHollowStages } = await import('/src/world/hollowstages.js');
     const { build } = await import('/src/world/hollow.js');
@@ -73,7 +111,8 @@
     const stages = await import(`/src/world/${world}stages.js`);
     const { build } = await import(`/src/world/${world}.js`);
     const { PLAN } = await import(`/src/world/lively/plans/${world}.js`);
-    await stages[`load${cap}Stages`]();
+    const load = stages[`load${cap}Stages`];
+    if (typeof load === 'function') await load();
     area = build(scene, {});
     // four spots: the cat stands 6 m south of four clusters spread through the plan's list, looking north at them
     const cs = PLAN.clusters ?? [];
@@ -124,14 +163,14 @@
     const [x, z, deg, up] = SPOTS[name];
     fresh({ x, z });
     player.setAvatar(cat, 3.5);
-    player.setGround(area.ground);
-    cat.position.set(x, area.ground.y(x, z), z);
+    if (area.ground) player.setGround(area.ground);
+    cat.position.set(x, (area.ground?.y ?? (() => 0))(x, z), z);
     cat.rotation.y = (deg * Math.PI) / 180;
     player.setViewYaw((deg * Math.PI) / 180);
     player.enable();
     for (let i = 0; i < 60; i++) {
       player.update(1 / 30, area.colliders, area.bounds, area.waters);
-      cat.position.y = area.ground.y(cat.position.x, cat.position.z);
+      cat.position.y = (area.ground?.y ?? (() => 0))(cat.position.x, cat.position.z);
       life?.update(1 / 30, 0, cat.position);
     }
     const d = new THREE.Vector3(); camera.getWorldDirection(d); d.y = 0; d.normalize();
