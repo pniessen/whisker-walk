@@ -35,6 +35,7 @@ import { phrase } from '../clanphrases.js';
 import { glyphify, plainify, padKind } from '../tv/glyphs.js';
 import { getProfile } from '../profile.js';
 import { DEFAULT_PITCH } from '../player.js';
+import { pushOutOfColliders } from '../playermove.js';
 import { PAD_BUTTONS } from '../gamepadinput.js';
 import { tvToastTiming } from '../tv/toasttime.js';
 import { CAT_LOOK_Y } from '../cat/model.js';
@@ -292,6 +293,7 @@ export function start(/** @type {import('../types/coop.js').CoopContext} */ ctx)
       stop(body.position, prev.b, prev.a, limit);
     } else if (!fightAny && boarding(s) && !w.carried) stop(body.position, prev.b, prev.a, limit); // cat one on a skateboard: the leash still holds cat two
     const towed = !fightAny && keepUp(dt, s, wide); // cat two behind cat one's skateboard
+    if (!w.carried && !w.mover.player.perchY) for (let n = 0; n < 7; n++) pushOutOfColliders(body.position, /** @type {{ x: number, z: number, r: number }[]} */ (area.colliders)); // one push a frame (and the leash after it) can leave it a few cm inside the notch of two round walls
     vel.a.set((cat.position.x - prev.a.x) / Math.max(dt, 1e-3), (cat.position.z - prev.a.y) / Math.max(dt, 1e-3));
     vel.b.set((body.position.x - prev.b.x) / Math.max(dt, 1e-3), (body.position.z - prev.b.y) / Math.max(dt, 1e-3));
     prev.a.set(cat.position.x, cat.position.z);
