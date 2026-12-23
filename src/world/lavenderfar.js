@@ -13,9 +13,9 @@ import * as P from './lavenderplan.js';
 
 /** The three ridges, nearest first: ring radius (m), crest range above the ground (m), how far toward the haze each is painted, its colour and its seed. */
 export const RIDGES = Object.freeze([
-  Object.freeze({ r: 175, lo: 15, hi: 25, haze: 0.2, hex: 0x7fa462, seed: 61 }),
-  Object.freeze({ r: 215, lo: 21, hi: 32, haze: 0.4, hex: 0x7ea3a0, seed: 67 }),
-  Object.freeze({ r: 255, lo: 27, hi: 38, haze: 0.6, hex: 0x8e9cc6, seed: 71 }),
+  Object.freeze({ r: 175, lo: 17, hi: 30, haze: 0.12, hex: 0x6f9474, seed: 61 }),
+  Object.freeze({ r: 215, lo: 25, hi: 41, haze: 0.22, hex: 0x6d8fb0, seed: 67 }),
+  Object.freeze({ r: 255, lo: 33, hi: 52, haze: 0.36, hex: 0x8c9fd0, seed: 71 }),
 ]);
 export const SEGS = 72; // 5 degrees a step round the ring
 export const BASE_DROP = 14; // each ridge's foot is sunk this far below the ground
