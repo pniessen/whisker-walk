@@ -1018,7 +1018,7 @@ describe('Appletree Farm: the drawing budget', () => {
     // test/budget.test.js's own ceilings for the Farm (measured 244 / 176 / 53,419)
     expect(s.meshes).toBeLessThanOrEqual(280);
     expect(s.casters).toBeLessThanOrEqual(210);
-    expect(s.triangles).toBeLessThanOrEqual(62000);
+    expect(s.triangles).toBeLessThanOrEqual(63000); // 2026-12-22, shared trees (leafy crowns, real trunks): 62,000 -> 63,000 (measured 62,896, +4.8 percent over main's 59,778; meshes and casters unchanged)
   });
 
   it('builds the same farm every time', () => {

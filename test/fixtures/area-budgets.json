@@ -12,8 +12,8 @@
       "name": "park",
       "meshes": 210,
       "casters": 170,
-      "triangles": 40050,
-      "note": "2026-12-17, PRK-4 picnic (parkpicnic.js, folded into the parkBeauty mesh): 40,000 -> 40,050. With the most holiday decor the Park was 39,989 without the picnic, so no picnic fits under 40,000; the picnic's high tier adds 54 triangles (checked blanket, basket and cloth, thermos, cups, kite), measured 40,043."
+      "triangles": 42000,
+      "note": "2026-12-22, shared trees (leafy crowns and real trunks, plants.js): ROW RAISED ON PURPOSE, 40,050 -> 41,800 (+4.4 percent; the pass is allowed up to +25 percent). The Park has 17 trees and the leafy ones cost about 150 triangles more each (oak 220 -> 360, birch 172 -> 220, round 180 -> 312), measured 41,737 with the most holiday decor; the flat star at each foot (parkbeauty.js) is gone, a little back. Meshes and casters unchanged. 2026-12-17, PRK-4 picnic (parkpicnic.js, folded into the parkBeauty mesh): 40,000 -> 40,050. With the most holiday decor the Park was 39,989 without the picnic, so no picnic fits under 40,000; the picnic's high tier adds 54 triangles (checked blanket, basket and cloth, thermos, cups, kite), measured 40,043."
     },
     {
       "name": "docks",
@@ -54,15 +54,15 @@
       "name": "woods",
       "meshes": 450,
       "casters": 380,
-      "triangles": 71300,
-      "note": "The Woods is held to the Cozy Neighborhood's numbers. Raised from 60k to 70k on 2026-11-04 after the owner's iPhone check passed with every area near 60k. 2026-12-22: 71,300 for the ground-texture and landmark passes (70,578 measured +1%, HQ's Woods allowance)."
+      "triangles": 79400,
+      "note": "2026-12-22, merging main into the shared trees: 71,300 -> 79,400, main's ground-texture and landmark passes plus the shared trees (leafy crowns and real trunks, +8,594), measured 79,372. The Woods is held to the Cozy Neighborhood's numbers. Raised from 60k to 70k on 2026-11-04 after the owner's iPhone check passed with every area near 60k. 2026-12-22: 71,300 for the ground-texture and landmark passes (70,578 measured +1%, HQ's Woods allowance)."
     },
     {
       "name": "river",
       "meshes": 450,
       "casters": 380,
-      "triangles": 70000,
-      "note": ""
+      "triangles": 72700,
+      "note": "2026-12-22, merging main into the shared trees: 72,400 -> 72,700, main's River passes (+291) on top of the trees, measured 72,641. 2026-12-22, shared trees (leafy crowns and real trunks, plants.js): ROW RAISED ON PURPOSE, 70,000 -> 72,400 (12.8 percent over the build on main, 64,166; the pass is allowed up to +25 percent): every tree is a few dozen to 200 triangles richer (oak 220 -> 360, birch 172 -> 220, round 180 -> 312, willow 357 -> 584, pine 120 -> 176). Meshes and casters unchanged. "
     },
     {
       "name": "moor",
@@ -75,22 +75,22 @@
       "name": "pines",
       "meshes": 450,
       "casters": 380,
-      "triangles": 71400,
-      "note": "bundle 27 (2026-12-22): ground texture, big plants and first view together measure 70,633, plus 1% (HQ allows Pines up to 72,500). "
+      "triangles": 74400,
+      "note": "2026-12-22, merging main into the shared trees: 71,400 -> 74,400, the shared trees (leafy crowns and real trunks, +5,594 over main's 68,703), measured 74,297. bundle 27 (2026-12-22): ground texture, big plants and first view together measure 70,633, plus 1% (HQ allows Pines up to 72,500). "
     },
     {
       "name": "gorge",
       "meshes": 450,
       "casters": 380,
-      "triangles": 70800,
-      "note": "gorge-highlands: the Pine Highlands are ground (the fallen pine 991, the needle floor 606, the pines that stand on them): 69,542 -> 70,349 built; 70,000 raised to 70,800, the same ~450 margin as before"
+      "triangles": 72500,
+      "note": "2026-12-22, shared trees (leafy crowns and real trunks, plants.js): ROW RAISED ON PURPOSE, 70,800 -> 72,500 (3.2 percent over the build on main, 70,250; the pass is allowed up to +25 percent): every tree is a few dozen to 200 triangles richer (oak 220 -> 360, birch 172 -> 220, round 180 -> 312, willow 357 -> 584, pine 120 -> 176). Meshes and casters unchanged. gorge-highlands: the Pine Highlands are ground (the fallen pine 991, the needle floor 606, the pines that stand on them): 69,542 -> 70,349 built; 70,000 raised to 70,800, the same ~450 margin as before"
     },
     {
       "name": "farm",
       "meshes": 280,
       "casters": 210,
-      "triangles": 62000,
-      "note": "Appletree Farm (2026-11-18), measured 244 / 176 / 53,419 (243 until the scarecrow's hat became a mesh of its own, noCast, for step 3): the barn and the four small buildings are three vertex-coloured meshes each (walls, roof, window panes), the fences are one mesh, the wheat one (9,750 triangles, noCast), the vegetable rows one; 21 trees and a willow, 15 of the trees with an apple mesh (noCast); eight flower patches are 96 of the meshes. Ceilings at the usual headroom over that, well under the territories'."
+      "triangles": 63500,
+      "note": "2026-12-22, shared trees (leafy crowns and real trunks, plants.js): ROW RAISED ON PURPOSE, 62,000 -> 63,500 (5.8 percent over the build on main, 59,778; the pass is allowed up to +25 percent): every tree is a few dozen to 200 triangles richer (oak 220 -> 360, birch 172 -> 220, round 180 -> 312, willow 357 -> 584, pine 120 -> 176). Meshes and casters unchanged. Appletree Farm (2026-11-18), measured 244 / 176 / 53,419 (243 until the scarecrow's hat became a mesh of its own, noCast, for step 3): the barn and the four small buildings are three vertex-coloured meshes each (walls, roof, window panes), the fences are one mesh, the wheat one (9,750 triangles, noCast), the vegetable rows one; 21 trees and a willow, 15 of the trees with an apple mesh (noCast); eight flower patches are 96 of the meshes. Ceilings at the usual headroom over that, well under the territories'."
     },
     {
       "name": "fair",

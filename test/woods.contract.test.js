@@ -1,6 +1,6 @@
 // The Woods contract: every pass's guarantees in one file (docs/test-diet.md). A NEW PASS ADDS ROWS HERE, not a new test file.
 // The painted ground (beauty pass, 2026-12-22): the nature kit's floor under the wood, and its few stones and pebbles.
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
 import { readSource } from './helpers/readsrc.js';
@@ -327,14 +327,20 @@ describe('Woods wind and motion', () => {
 stubCanvasDocument();
 const woods = await import('../src/world/woods.js');
 const RB = await import('../src/world/woodsrockbark.js');
+const { setTreesOld } = await import('../src/treesflag.js');
 
 const built = (/** @type {unknown} */ quality) => { const scene = new THREE.Scene(); const area = woods.build(scene, quality === undefined ? {} : { water: { quality } }); return { scene, area }; };
 const tris = (/** @type {THREE.Scene} */ scene) => { let n = 0; scene.traverse((o) => { if (o instanceof THREE.Mesh && o.name !== 'woods:leaves' /* the wind pass's falling leaves: not on LITE, not this pass's */) n += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; }); return n; };
 const painted = (/** @type {THREE.Scene} */ scene) => { /** @type {THREE.Mesh[]} */ const out = []; scene.traverse((o) => { if (o instanceof THREE.Mesh && o.userData.barkPainted) out.push(o); }); return out; };
 const meshes = (/** @type {THREE.Scene} */ scene) => { let n = 0; scene.traverse((o) => { if (o instanceof THREE.Mesh && o.name !== 'woods:leaves' /* the wind pass's falling leaves: not on LITE, not this pass's */) n++; }); return n; };
 
+// (the pass paints the old trees' cylinder trunks, so it acts under ?trees=old; the leafy trees' trunks carry their own bark, src/world/treetrunks.js)
 describe('The Woods beauty pass: rock and bark, round two (woodsrockbark.js): bark painted into the oak trunks', () => {
+  setTreesOld(true);
   const full = built(undefined), low = built({ name: 'low' }), lite = built({ name: 'lite' }), bare = built({ bare: true });
+  setTreesOld(null);
+  beforeAll(() => setTreesOld(true));
+  afterAll(() => setTreesOld(null));
 
   it('is seeded: the same build paints the same map, and nothing draws Math.random in the source', () => {
     const a = RB.barkPixels(), b = RB.barkPixels();
