@@ -194,7 +194,7 @@ describe('Gull Crater Isle: the life (slice 2)', () => {
     const cat = { x: 2, z: 20 };
     const snap = (l) => l.group.children.map((c) => c.position.toArray().join() + c.rotation.toArray().join()).join('|');
     const live = a.life({ reducedMotion: false }), held = a.life({ reducedMotion: true });
-    expect(live.group.children.map((c) => c.name)).toEqual(['windisle:pumice', 'windisle:tropicbird:0', 'windisle:tropicbird:1', 'windisle:gull:0', 'windisle:gull:1', 'windisle:gull:2', 'windisle:crab']);
+    expect(live.group.children.map((c) => c.name)).toEqual(['windisle:pumice', 'lively:belonging:cushion', 'windisle:tropicbird:0', 'windisle:tropicbird:1', 'windisle:gull:0', 'windisle:gull:1', 'windisle:gull:2', 'windisle:crab']);
     const f0 = snap(live), h0 = snap(held);
     const away = { x: -40, z: 40 };
     for (let i = 0; i < 60; i++) { live.update(0.1, i * 0.1, away); held.update(0.1, i * 0.1, away); }
@@ -205,7 +205,7 @@ describe('Gull Crater Isle: the life (slice 2)', () => {
     for (const l of [live, held]) expect(() => { l.update(0.016, 0, { x: 0, z: 20 }); l.dispose(); l.dispose(); l.update(0.016, 0, undefined); }).not.toThrow();
     expect(s.children.length).toBe(before);
     const bare = a.life({ tier: { bare: true } });
-    expect(bare.group.children.length).toBe(6);
+    expect(bare.group.children.length).toBe(7);
     bare.dispose();
   });
 
