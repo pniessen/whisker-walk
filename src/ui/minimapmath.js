@@ -127,7 +127,7 @@ export function mapMarkers(frame) {
     const after = race.rings[race.currentRing];
     if (next) out.push({ kind: 'ring', n: race.currentRing, dim: false, x: next.x, z: next.z });
     if (next && after) out.push({ kind: 'ring', n: race.currentRing + 1, dim: true, x: after.x, z: after.z });
-  } else if (race && race.state === 'idle' && race.pad && !frame.guide) { // (the guided walk's follow step: the guide's dot is the only one)
+  } else if (race && race.state === 'idle' && race.pad && !frame.guide && !race.held) { // (the guided walk's follow step: the guide's dot is the only one)
     out.push({ kind: 'pad', x: race.pad.x, z: race.pad.z });
   }
   if (frame.quest && frame.quest.state === 'active') {

@@ -14,6 +14,8 @@ import { createRedrockdesertLife } from './redrockdesertlife.js'; import { withU
 import { drawRedrockWater, createRedrockWater } from './redrockdesertwater.js'; // the rock pool, the wash's cobbles, the damp bank and the rings (lazy, with this stage)
 import { paintRedrockdesertGround, withRedrockdesertGround } from './redrockdesertgroundkit.js'; // the painted floor (the kit's ground) and its stones and tufts
 import { drawMiddle, middleColliders, middlePerches, MIDDLE_THINGS } from './redrockdesertmiddle.js'; // the middle distance: rock groups, low ledges to hop, and the finds
+import { livelyStage } from './lively/plan.js';
+import { PLAN as LIVELY } from './lively/plans/redrockdesert.js';
 import { withRedrockdesertPlants } from './redrockdesertplants.js'; // the junipers, the dead snag, sage, prickly pear, grass, flowers and the pool's reeds (lazy, with the life)
 
 const STRATA = [0x9a4a32, 0xb0563a, 0xc06a44, 0xa8503a, 0xbd6a46]; // the rock's bands, dark foot to pale top
@@ -53,6 +55,7 @@ function drawCairns(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
 }
 
 ST.b = Object.freeze({
+  lively: livelyStage(LIVELY),
   draw(/** @type {THREE.Scene} */ scene) {
     const M = K.hollowMaterials();
     const kit = K.createKit('redrockdesertb');

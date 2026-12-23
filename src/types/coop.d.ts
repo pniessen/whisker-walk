@@ -49,6 +49,8 @@ export interface CoopSession {
   postMarkers?: unknown;
   /** the open job's or story's step: the gold pin (cueladder.js) */
   cuePin?: XZ | null;
+  /** the way round for the second cat (cueroute.js via placestory/cuestory.js): her own pin from where she stands, or null (then the shared pin) */
+  cueRoute?: { pinFor(pos: XZ, pin: XZ): XZ | null } | null;
 }
 
 /** What cat two reads of the walk's area. */

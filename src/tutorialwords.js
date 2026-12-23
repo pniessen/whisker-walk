@@ -35,6 +35,7 @@ export const WORDS = Object.freeze({
   'hint.lighthouse': same('Follow the stairs up to the big lamp!'),
   'hint.greenhouse': same('The gardener lost some seeds. Can you find them?'),
   'hint.reef': same('Someone small waits near the ladder. Say hello!'),
+  'hint.garden': same('Your other cats rest here.'),
   'hint.look': two('Drag here to look around.', 'Move the mouse to look around.'),
   'hint.creep': two('{name} is shy. Push the circle gently to creep.', '{name} is shy. Hold Shift to creep.'),
   'hint.jump': two('Tap the paw to jump up.', 'Press Space to jump up.'),

@@ -7,7 +7,7 @@ import { WORLDS } from './worlds.mjs';
 import { ALL_PLACES } from '../soak/save.mjs';
 
 const HOW = (/** @type {import('./items.mjs').Item} */ i) => ({
-  story: 'each step the story names (its own cue) and its end', job: 'every step of the job (the game\'s own step counter)', save: 'the saved story record', award: 'the award paid when it is done', errand: 'the errand\'s own state and its award', quest: 'the quest\'s state', goals: 'a tally marked done',
+  story: 'each step the story names (its own cue) and its end', job: 'every step of the job (the game\'s own step counter)', save: 'the saved story record', award: 'the award paid when it is done', errand: 'the errand\'s own state and its award', quest: 'the quest\'s state', goals: 'a tally marked done', scent: 'the three finds and the family at the rug',
 })[i.watch.type];
 
 export function inventory() {

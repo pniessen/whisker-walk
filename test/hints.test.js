@@ -30,7 +30,7 @@ describe('the hint table', () => {
   // and T's line for a keyboard (a toast, counted here, never polled).
   it('is the design\'s twenty and the yarn pair, in order, with its limits', () => {
     expect(HINTS.map((h) => [h.id, h.max])).toEqual([
-      ['roofs', 1], ['market', 1], ['house', 1], ['lighthouse', 1], ['greenhouse', 1], ['reef', 1], ['look', 2], ['creep', 2], ['jump', 2], ['hop', 1], ['find', 1], ['photo', 2], ['frame', 2], ['yarn', 1], ['bat', 1],
+      ['roofs', 1], ['market', 1], ['house', 1], ['lighthouse', 1], ['greenhouse', 1], ['reef', 1], ['garden', 1], ['look', 2], ['creep', 2], ['jump', 2], ['hop', 1], ['find', 1], ['photo', 2], ['frame', 2], ['yarn', 1], ['bat', 1],
       ['yarn-carry', 1], ['find-kept', 1], ['map', 1],
       ['call', 1], ['sniff', 2], ['box', 1], ['help', 1], ['hiss', 1], ['dog', 1], ['swim', 1], ['carry', 1],
       ['home', 2], ['chat', 1], ['rival', 1], ['stranger', 1], ['tkey', 3],

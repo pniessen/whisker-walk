@@ -294,6 +294,20 @@ describe('Clockbend: the story (The Quiet Clock, slice 3)', () => {
     expect(SR.flightAt(A, Z, 0.5).lift).toBeGreaterThan(1);
     expect(SR.beatAfter(SR.BEAT.HELLO, { greeted: false, flown: true, keyTaken: true, hung: true })).toBe(SR.BEAT.HELLO); // (never skips a beat)
   });
+  it('says what to press by the lying brass key, from a step away, and E takes it (play-test 15)', async () => {
+    const r = await rig();
+    const { story, SR, SP, phrase } = r;
+    r.at(near(SP.TUPPENCE_AT, 1.5)); r.press(); r.frame();
+    r.at(near(SP.RAVEN_AT, 1.5)); r.press(); r.frames(SR.FLY_S + 1);
+    expect(story.beat).toBe(SR.BEAT.KEY);
+    r.at(near(SP.FINDS.key, 3.5));
+    expect(story.prompt(r.cat.position)).toBeNull();
+    r.at(near(SP.FINDS.key, 2.4));
+    expect(r.press()).toBe(phrase('clockbend.prompt.key'));
+    r.frame();
+    expect(r.held.id).toBe('key');
+    expect(story.beat).toBe(SR.BEAT.HOOK);
+  });
   it('plays from the start to the end with presses: hello, the raven, the shiny things, the key on the hook, the clock moves and chimes, a rainbow; nothing is saved', async () => {
     const r = await rig();
     const { story, SR, SP, phrase } = r;

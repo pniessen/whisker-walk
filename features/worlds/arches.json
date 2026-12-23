@@ -5,5 +5,5 @@
   "coop": true,
   "life": true,
   "staged": {"label":"arches stages ","stageCeiling":65,"totalCeiling":150,"stages":[["archesb","b",["src/world/archesstageb.js"],"the drawn pieces: out of the landing"],["archesc","c",["src/world/archesstagec.js"],"the nature kit's ground animals (lizard, jackrabbit, fox): out of stage b"]]},
-  "budget": {"meshes":23,"casters":10,"triangles":34000,"note":"Arches slice 1 (2026-12-20, the layout behind ?arches=1): measured 20 meshes (the ground, the trail, merged stage buckets), 9 casters and 30,344 triangles (arches in three pieces each so she walks under the crowns, the fins, the rim and cairn rocks, the far cards); ceilings measured +12%: 23 / 10 / 34,000. The design estimated about 28,500 triangles and 8 meshes."}
+  "budget": {"meshes":23,"casters":10,"triangles":47000,"note":"Lively plan (2026-12-23): measured 40,051 triangles, +7,293 for the finds, perches and small detail. Arches slice 1 (2026-12-20, the layout behind ?arches=1): measured 20 meshes (the ground, the trail, merged stage buckets), 9 casters and 30,344 triangles (arches in three pieces each so she walks under the crowns, the fins, the rim and cairn rocks, the far cards); ceilings measured +12%: 23 / 10 / 34,000. The design estimated about 28,500 triangles and 8 meshes."}
 }

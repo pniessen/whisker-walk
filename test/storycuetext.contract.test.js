@@ -10,7 +10,7 @@ const ROOT = new URL('../', import.meta.url);
 const STORIES = readdirSync(new URL('src/placestory/', ROOT), { withFileTypes: true })
   .filter((d) => d.isDirectory() && existsSync(new URL(`src/placestory/${d.name}/cue.js`, ROOT)))
   .map((d) => `src/placestory/${d.name}/cue.js`);
-const AREA_STORIES = ['src/world/snowvillecue.js']; // (areacues.js: a story kept in a world area)
+const AREA_STORIES = ['src/world/snowvillecue.js', 'src/world/scentmeadowcue.js']; // (areacues.js: a story kept in a world area)
 
 // The `{` that opens the object around `at`, and its `}` (strings skipped; cue files keep braces out of their strings).
 function objectAround(text, at) {

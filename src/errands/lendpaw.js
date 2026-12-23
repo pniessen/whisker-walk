@@ -69,7 +69,7 @@ export function createLendErrand(/** @type {LendCtx} */ ctx) {
     if (neighbor) return villagerPos(/** @type {never} */ (neighbor), goal);
     if (who.includes(':') && !who.startsWith('keeper:')) {
       lookIn -= dt;
-      if (!named && lookIn <= 0) { named = scene.getObjectByName(who) ?? null; lookIn = 1; }
+      if (!named && lookIn <= 0) { named = (scene.parent ?? scene).getObjectByName(who) ?? null; lookIn = 1; }
       // (a character's group sits at the world's centre until its first frame places it: use the spot's mark until then)
       if (named?.visible && (named.getWorldPosition(goal).x !== 0 || goal.z !== 0)) return goal;
     }

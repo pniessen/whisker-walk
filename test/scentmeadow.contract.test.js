@@ -95,7 +95,7 @@ describe('Scent Meadow: the drawn stage', () => {
     expect(rnd).not.toHaveBeenCalled();
     rnd.mockRestore();
     expect(w.name).toBe('Scent Meadow');
-    expect(w.colliders.length).toBe(P.scentmeadowcolliders().length);
+    expect(w.colliders.length).toBeGreaterThanOrEqual(P.scentmeadowcolliders().length); // the lively plan adds the perch stacks' colliders on top of the place's own
     expect(w.pois.length).toBe(5);
     const names = new Set(); let meshes = 0, tris = 0;
     scene.traverse((o) => { names.add(o.name); if (o.isMesh) { meshes++; tris += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); } });
@@ -254,7 +254,7 @@ describe('Scent Meadow: the three trails (the life)', async () => {
     expect(Math.hypot(m.tl.seed.position.x - m.cat.x, m.tl.seed.position.z - m.cat.z)).toBeLessThan(1.2); // by her paws, to the side where the camera behind her sees it
     m.wait(8);
     expect(m.tl.state.mouse).toBe('in');
-    expect(m.w.critterSpawns).toEqual([]); // a friend, never a target: no critter, no stalk, no pounce
+    expect(m.w.critterSpawns.some((c) => c.type === 'mouse')).toBe(false); // a friend, never a target: the mouse is no critter, no stalk, no pounce (the lively plan's other small animals are the meadow's paw points)
     m.life.dispose();
   });
   it('ends the basket trail: E at the lid lifts it, shows cream with a paw card, plays her eat pose, then her nap', () => {
@@ -375,5 +375,67 @@ describe('Scent Meadow: the look pass', async () => {
       parts.slice(0, 3).forEach((g) => expect(box(g).min.y).toBeGreaterThanOrEqual(0.45));
       parts.forEach((g) => { expect(box(g).min.y).toBeGreaterThan(0.1); expect(g).toBeInstanceOf(THREE.BufferGeometry); });
     });
+  });
+  it('is watched by the play-test: one item for the three trails and the picnic, read through the seam', async () => {
+    const { worldItems } = await import('../scripts/playtest/worlds.mjs');
+    const it1 = worldItems('scentmeadow').find((x) => x.id === 'scentmeadow-trails');
+    expect(it1?.watch).toEqual({ type: 'scent' });
+    expect(it1?.query).toEqual({ scentmeadow: '1' });
+    const { progressOf } = await import('../scripts/playtest/observe.mjs');
+    expect(progressOf({ type: 'scent' }, { scent: { found: { a: true, b: true, c: false }, gathered: false } })).toMatchObject({ p: 2, done: false });
+    expect(progressOf({ type: 'scent' }, { scent: { found: { a: true, b: true, c: true }, gathered: true } })).toMatchObject({ p: 4, done: true });
+  });
+  it('keeps the errand pool wide enough that the three drawn goals stay valid (photo, treasure, friend: a type cannot be dropped without a fourth)', async () => {
+    const { goalFits, GOAL_POOL } = await import('../src/goals.js');
+    const area = { goalTypes: ['photo', 'treasure', 'friend'] };
+    expect(GOAL_POOL.filter((g) => goalFits(g, area)).length).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe('Scent Meadow: the trails card (story first, 2026-12-23)', () => {
+  const none = () => ({ found: { hedgehog: false, mouse: false, basket: false }, gathered: false, on: -1 });
+  it('counts the trails found and names the next step; the waiting steps say they wait', async () => {
+    const { scentStep, WAITING } = await import('../src/world/scentmeadowcue.js');
+    const T = await import('../src/world/scentmeadowtrailplan.js');
+    const st = none();
+    const a = scentStep(st, { x: -10, z: 28 });
+    expect(a.cueText).toBe('Follow a scent trail: 0 of 3\nPress E at the paw prints, and follow them');
+    const h = scentStep(st, T.END_SPOTS.hedgehog.cat);
+    expect(h.key).toBe('hedgehog0'); expect(h.cueText).toMatch(/Sit still and wait: waiting/);
+    st.found.hedgehog = true;
+    const m = scentStep(st, T.END_SPOTS.mouse.cat);
+    expect(m.key).toBe('mouse1'); expect(m.cueText).toMatch(/^Follow a scent trail: 1 of 3\nSit still and wait: waiting/);
+    st.found.mouse = true;
+    expect(scentStep(st, T.END_SPOTS.basket.at).cueText).toMatch(/2 of 3\nPress E at the basket lid/);
+    st.found.basket = true;
+    const r = scentStep(st, { x: 0, z: 0 });
+    expect(r.key).toBe('rug'); expect(r.cueText).toMatch(/3 of 3\nWaiting: /);
+    for (const k of WAITING) expect(['hedgehog', 'mouse', 'rug']).toContain(k);
+    st.gathered = true;
+    expect(scentStep(st, { x: 0, z: 0 })).toBeNull();
+  });
+  it('pins the nearest trail not yet done, and its end once she is on it', async () => {
+    const { scentStep } = await import('../src/world/scentmeadowcue.js');
+    const T = await import('../src/world/scentmeadowtrailplan.js');
+    const st = none(), off = { x: -10, z: 28 };
+    const g = scentStep(st, off).goal, near = T.TRAILS.map((t) => T.nearestOn(t, off.x, off.z).d);
+    const best = near.indexOf(Math.min(...near));
+    expect(T.nearestOn(T.TRAILS[best], g.x, g.z).d).toBeLessThan(0.01);
+    st.found[T.TRAILS[best].id] = true; // that one done: the pin moves to another
+    const g2 = scentStep(st, off).goal;
+    expect(T.TRAILS.findIndex((t) => T.nearestOn(t, g2.x, g2.z).d < 0.01)).not.toBe(best);
+    st.on = 2; st.found = { hedgehog: false, mouse: false, basket: false };
+    const on = T.pointAt(T.TRAILS[2], 3), e = scentStep(st, on).goal;
+    expect(Math.hypot(e.x - T.TRAILS[2].end.x, e.z - T.TRAILS[2].end.z)).toBeLessThan(0.01);
+  });
+  it('on a trail, names where it leads; near the basket, says the lid from 10 m (the careful newcomer circled south of the rug, 2026-12-23)', async () => {
+    const { scentStep } = await import('../src/world/scentmeadowcue.js');
+    const T = await import('../src/world/scentmeadowtrailplan.js');
+    const st = none(), to = { hedgehog: /hawthorn hedge/, mouse: /haycocks/, basket: /picnic rug/ };
+    T.TRAILS.forEach((t, i) => { st.on = i; expect(scentStep(st, T.pointAt(t, 3)).cueText).toMatch(to[t.id]); });
+    st.on = -1;
+    const b = T.END_SPOTS.basket.at, s = scentStep(st, { x: b.x, z: b.z - 9 });
+    expect(s.cueText).toMatch(/Press E at the basket lid, on the picnic rug/);
+    expect(s.goal).toEqual(b);
   });
 });

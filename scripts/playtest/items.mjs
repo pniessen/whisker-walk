@@ -14,7 +14,7 @@ import { ALL_PLACES } from '../soak/save.mjs';
 
 import { WORLDS, WORLD_ITEMS } from './worlds.mjs';
 
-/** @typedef {{ type: 'job', job: string } | { type: 'save', path: string[], unit: 'step' | 'bits' | 'record', done: number, flag?: number } | { type: 'award', key?: string, kind?: string, claim?: string } | { type: 'errand', kind: string } | { type: 'quest' } | { type: 'goals' } | { type: 'story' }} Watch */
+/** @typedef {{ type: 'job', job: string } | { type: 'save', path: string[], unit: 'step' | 'bits' | 'record', done: number, flag?: number } | { type: 'award', key?: string, kind?: string, claim?: string } | { type: 'errand', kind: string } | { type: 'quest' } | { type: 'goals' } | { type: 'scent' } | { type: 'story' }} Watch */
 /** @typedef {{ id: string, group: string, place: string, name: string, watch: Watch, only?: string, query?: Record<string, string>, seed?: (save: Record<string, any>) => void, released: boolean, note?: string, world?: string }} Item */
 
 // Chapter stories: the step at which each is told (src/jobs/jobflag.js STORY_DONE_STEP; test/playtestitems.test.js holds them equal).

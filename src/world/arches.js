@@ -48,7 +48,7 @@ export function build(/** @type {import('three').Scene} */ scene) {
     scene.add(rock);
     addTrails(scene, P.PATHS.map((g) => ({ w: g.w, segs: g.segs })), { surface: 'sand', color: P.LOOK.path }, 'arches', { edge: P.ARCHES_BOUNDS.maxZ, extend: 4 });
     ST.b?.draw?.(scene);
-    return {
+    const area = {
       name: P.ARCHES_NAME,
       bounds: { ...P.ARCHES_BOUNDS },
       spawn: { ...P.ARCHES_SPAWN },
@@ -73,5 +73,6 @@ export function build(/** @type {import('three').Scene} */ scene) {
       strayCap: 0,
       life: (/** @type {Record<string, unknown>} */ ctx) => ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, audio: ctx?.audio, tier: ctx?.tier }) ?? { update() {}, dispose() {} },
     };
+    return ST.b?.lively?.(scene, area) ?? area;
   });
 }

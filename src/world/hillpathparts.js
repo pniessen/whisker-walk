@@ -26,7 +26,7 @@ export function hillGroundTint(/** @type {number} */ x, /** @type {number} */ z)
 }
 
 // ---- the ground: one mesh, fine round the walk and wide beyond it ----------------------------------------------------------------------------------------------------------------------------
-const CELL = 1.75; // metres per cell in the walked part
+const CELL = 2.4; // metres per cell in the walked part
 /** Grid lines from -reach to reach: every CELL inside `dense`, then a few wide steps out to the haze. */
 function lines(/** @type {number} */ dense, /** @type {number[]} */ outer) {
   const n = Math.ceil(dense / CELL), out = [];

@@ -101,6 +101,41 @@ export function cushion() {
   return { group: g, glowAt(/** @type {number} */ k) { g.visible = k > 0; pool.material.opacity = 0.3 * k; } };
 }
 
+/** The small blue bird that shows where the herbs lie, about 0.3 m: a round sky-blue body, a pale breast, an orange beak and two wings; `flap(k)` -1..1 lifts the wings, `hop(y)` raises it. */
+export function blueBird() {
+  const g = new THREE.Group();
+  g.name = 'floatingmarket-story:bird';
+  const body = new THREE.Group();
+  g.add(body);
+  add(new THREE.SphereGeometry(0.1, 10, 8), lit(SKY, 0.6), 0, 0.12, 0, body).scale.set(1.3, 1, 1);
+  add(new THREE.SphereGeometry(0.06, 8, 6), lit(CREAM), 0.05, 0.1, 0, body);
+  add(new THREE.SphereGeometry(0.065, 8, 6), lit(SKY, 0.6), 0.1, 0.21, 0, body);
+  add(new THREE.ConeGeometry(0.022, 0.07, 4).rotateZ(-Math.PI / 2), lit(MANGO), 0.18, 0.21, 0, body);
+  add(new THREE.ConeGeometry(0.04, 0.12, 4).rotateZ(Math.PI / 2 + 0.3), lit(SKY, 0.6), -0.16, 0.15, 0, body);
+  const wings = [-1, 1].map((s) => {
+    const w = new THREE.Group();
+    w.position.set(0, 0.15, s * 0.08);
+    add(new THREE.BoxGeometry(0.14, 0.015, 0.14), lit(0x2f6fa0, 0.6), -0.02, 0, s * 0.07, w);
+    body.add(w);
+    return { w, s };
+  });
+  g.scale.setScalar(1.6); // (small, but seen from the bridge)
+  return {
+    group: g,
+    flap(/** @type {number} */ k) { for (const { w, s } of wings) w.rotation.x = s * (0.2 + 0.9 * k); },
+    hop(/** @type {number} */ y) { body.position.y = y; },
+  };
+}
+
+/** A bright glint that turns over the thing she is sent to pick up (seen from afar, so a running cat slows for it). */
+export function glint() {
+  const g = new THREE.Group();
+  g.name = 'floatingmarket-story:glint';
+  add(new THREE.OctahedronGeometry(0.16), glow(0xffe27a, 0.9), 0, 0, 0, g);
+  g.visible = false;
+  return g;
+}
+
 /** The sellers' bubble: a pale ball with a small picture inside it (a mango, a bird, herbs, a bowl, flowers, a mat), floating over what they point at. `show(name)`; null hides it. */
 export function bubble() {
   const g = new THREE.Group();

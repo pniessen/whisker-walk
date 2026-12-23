@@ -26,6 +26,7 @@ import { frameBeat } from '../cuebeat.js';
 import { createGlimpseLive } from '../jobs/glimpselive.js';
 import { GLANCE_HOLD } from '../jobs/glimpse.js';
 import { cardsNow } from './cards.js';
+import { createCueRoute, cueRouteOn } from '../cueroute.js';
 
 /** @typedef {{ x: number, z: number, level?: number, id?: string, up?: number }} Pt */
 /** @typedef {{ key: string, goal?: Pt | null, caller?: Pt | null, take?: readonly Pt[] | null, n?: number, line?: (() => void) | null, beat?: boolean, paused?: boolean, cueText?: string | null, via?: Pt | readonly Pt[] | null }} Cue */
@@ -39,6 +40,7 @@ const MOVED = 2; // metres a goal may drift (a character walking) before the lad
 const near = (/** @type {Pt | null | undefined} */ a, /** @type {Pt | null | undefined} */ b, /** @type {number} */ r) => !!a && !!b && Math.hypot(a.x - b.x, a.z - b.z) < r;
 const VIA_REACHED = 3; // metres: a way-point she comes this near is passed
 const PILLAR_KEEP = 0.45; // the Pillar's faintest, until she stands on the spot (a goal under 10 m away is still marked: play-test 2026-12-22)
+const ROUTE_MS = 0.5; // milliseconds a frame the way round may build for (cueroute.js: the grid, then the field)
 const viaCount = (/** @type {Cue['via']} */ v) => (!v ? 0 : 'x' in v ? 1 : v.length);
 const viaAt = (/** @type {Pt | readonly Pt[]} */ v, /** @type {number} */ i) => ('x' in v ? v : v[i]);
 
@@ -48,12 +50,12 @@ const viaAt = (/** @type {Pt | readonly Pt[]} */ v, /** @type {number} */ i) => 
 export function createStoryCues(host) {
   const { session, scene } = host;
   const walk = /** @type {{ camera?: import('three').Camera, audio?: { meow?: (v?: number, p?: number) => void } }} */ (/** @type {unknown} */ (host.walk));
-  const ses = /** @type {{ perched?: unknown, notice?: unknown, glimpseHold?: boolean, rest?: unknown, chasing?: unknown, fair?: { riding?: unknown }, fx?: { burst?(at: object, color: number, count?: number): void } }} */ (/** @type {unknown} */ (session));
+  const ses = /** @type {{ perched?: unknown, job?: { active?: boolean }, notice?: unknown, glimpseHold?: boolean, rest?: unknown, chasing?: unknown, fair?: { riding?: unknown }, fx?: { burst?(at: object, color: number, count?: number): void } }} */ (/** @type {unknown} */ (session));
   const gy = (/** @type {Pt} */ p) => p.level ?? host.ground.y(p.x, p.z);
   const at = (/** @type {Pt} */ p) => ({ x: p.x, z: p.z, level: p.level }); // a copy: a story's point may be a live thing
   const reduced = stillMotion(host.reducedMotion); // (the marks and the camera beat)
   let age = 0, now = 0, broken = false;
-  /** @type {{ key: string, n: number, goal: Pt | null, setAt: Pt | null, caller: Pt | null, line: (() => void) | null, h: ReturnType<typeof openStep>, col: ReturnType<typeof pillar> | null, trail: ReturnType<typeof pawTrail> | null, trailLeft: number, beatIn: number, via: number, way: Pt | null } | null} */
+  /** @type {{ key: string, n: number, goal: Pt | null, setAt: Pt | null, caller: Pt | null, line: (() => void) | null, h: ReturnType<typeof openStep>, col: ReturnType<typeof pillar> | null, trail: ReturnType<typeof pawTrail> | null, trailLeft: number, beatIn: number, via: number, way: Pt | null, shown?: Pt | null } | null} */
   let cur = null;
   const ringAt = { x: 0, y: 0, z: 0 }; // (reused each frame: the rings copy it at once)
   // the one who wants her; with no one, the spot the step wants (the way-point first): every open step is marked in the world
@@ -73,6 +75,25 @@ export function createStoryCues(host) {
   /** @type {Element | null | undefined} */ let card = null; // the story card, looked up again only while there is none or it has left the page
   const frame = { event: false, paused: false }; // what the ladder is told each frame, reused
   /** @type {ReturnType<typeof createGlimpseLive> | null} */ let beat = null;
+  // THE WAY ROUND (cueroute.js): where no hand-written way-point leads, the pin, the edge arrow and the Pillar show the next turn of the walkable way
+  // she can see, not the straight line through a river or a wall. Made on the first frame with a step; each cat gets the way from where she stands.
+  /** @type {ReturnType<typeof createCueRoute> | null | undefined} */ let route;
+  const ses2 = /** @type {{ cueRoute?: { pinFor(pos: Pt, pin: Pt & { still?: boolean }): Pt | null } | null }} */ (/** @type {unknown} */ (session));
+  const pin2 = { x: 0, z: 0, place: host.place, still: /** @type {boolean | undefined} */ (undefined) }; // (the second cat's pin, reused)
+  /** @type {Pt | null} */ let routeGoal = null; // what the way round leads to now (no way-point open), for the second cat's pin
+  const router = () => {
+    if (route !== undefined) return route;
+    const area = /** @type {{ areaData?: import('../cueroute.js').RouteArea, walk?: { areaData?: import('../cueroute.js').RouteArea } }} */ (/** @type {unknown} */ (host));
+    const data = area.areaData ?? area.walk?.areaData ?? null;
+    route = cueRouteOn() && data?.bounds ? createCueRoute({ area: data, ground: /** @type {never} */ (host.ground) }) : null;
+    if (route) {
+      const r = route;
+      ses2.cueRoute = { pinFor(pos, pin) { if (!routeGoal) return null; const a = r.aim(1, pos, routeGoal, now); pin2.x = a.x; pin2.z = a.z; pin2.still = pin.still; return pin2; } };
+    }
+    return route;
+  };
+  // the point to show for the goal `g`: the next turn of the way round, or `g` itself
+  const routed = (/** @type {Pt} */ g, /** @type {Pt} */ cat) => { const r = router(); if (!r) return g; r.work(ROUTE_MS); const a = r.aim(0, cat, g, now); return a === g ? g : { x: a.x, z: a.z }; };
 
   const dropTrail = () => { if (cur?.trail) { cur.trail.dispose(); cur.trail = null; } };
   const ensureCueCardStyle = () => {
@@ -82,7 +103,7 @@ export function createStoryCues(host) {
     if (doc.getElementById(id)) return;
     const st = doc.createElement('style');
     st.id = id;
-    st.textContent = '#hud-story-cue{position:absolute;left:50%;top:calc(max(16px,env(safe-area-inset-top)) + 64px);transform:translateX(-50%);width:max-content;max-width:min(520px,calc(100vw - 48px));text-align:center;pointer-events:none;background:rgba(20,26,38,0.6);border-radius:12px;padding:8px 14px;font-size:18px;font-weight:700;text-shadow:0 1px 1px rgba(0,0,0,0.6);overflow-wrap:anywhere;opacity:0;transition:opacity 0.5s ease}#hud-story-cue.on{opacity:1}@media (max-width:600px){#hud-story-cue{top:calc(max(16px,env(safe-area-inset-top)) + 240px);font-size:16px}}#hud-story-cue.reduced{transition:none}html.tv #hud-story-cue{top:calc(var(--tv-s,1)*76px);font-size:calc(32px*var(--tv-s,1));max-width:calc(900px*var(--tv-s,1));padding:calc(10px*var(--tv-s,1))calc(22px*var(--tv-s,1));border-radius:calc(16px*var(--tv-s,1))}';
+    st.textContent = '#hud-story-cue{position:absolute;left:50%;top:calc(max(16px,env(safe-area-inset-top)) + 64px);transform:translateX(-50%);width:max-content;max-width:min(520px,calc(100vw - 48px));text-align:center;white-space:pre-line;pointer-events:none;background:rgba(20,26,38,0.6);border-radius:12px;padding:8px 14px;font-size:18px;font-weight:700;text-shadow:0 1px 1px rgba(0,0,0,0.6);overflow-wrap:anywhere;opacity:0;transition:opacity 0.5s ease}#hud-story-cue.on{opacity:1}@media (max-width:600px){#hud-story-cue{top:calc(max(16px,env(safe-area-inset-top)) + 240px);font-size:16px}}#hud-story-cue.reduced{transition:none}html.tv #hud-story-cue{top:calc(var(--tv-s,1)*76px);font-size:calc(32px*var(--tv-s,1));max-width:calc(900px*var(--tv-s,1));padding:calc(10px*var(--tv-s,1))calc(22px*var(--tv-s,1));border-radius:calc(16px*var(--tv-s,1))}';
     (doc.head ?? doc.documentElement)?.appendChild(st); // (a page with no head draws the words unstyled: never a throw that ends the marks)
   };
   const closeCueCard = () => {
@@ -170,7 +191,7 @@ export function createStoryCues(host) {
         head: (t) => { ses.notice = { at: { x: t.x, y: gy(t) + 1, z: t.z }, until: now + HEAD_SECONDS, kind: 'perk' }; },
         pillar: (on) => {
           me.col?.dispose(); me.col = null;
-          const g = me.way ?? me.goal ?? me.setAt;
+          const g = me.shown ?? me.way ?? me.goal ?? me.setAt;
           if (on && g) { me.col = pillar({ x: g.x, y: gy(g), z: g.z }, { keep: PILLAR_KEEP, tag: { cls: 0, next: true } }); scene.add(me.col.obj); }
         },
         trail: (t) => {
@@ -245,13 +266,18 @@ export function createStoryCues(host) {
     me.caller = c.caller ?? null; me.line = c.line ?? me.line; me.goal = c.goal ?? null;
     const way = nextWay(c, me.via, cat), passed = way.i !== me.via;
     me.via = way.i; me.way = way.at;
-    const aim = me.way ?? me.goal ?? me.caller ?? c.take?.[0];
+    const goalAt = me.way ?? me.goal ?? me.caller ?? c.take?.[0];
+    routeGoal = !me.way && goalAt ? goalAt : null; // (a hand-written way-point stays in force: no way round while one leads)
+    const aim = routeGoal ? routed(routeGoal, cat) : goalAt;
+    me.shown = aim ?? null;
     if (passed) event = true; // (a way-point reached is progress: the help clock starts again, the pin moves on)
     if (aim && me.setAt && !near(aim, me.setAt, MOVED)) { me.setAt = at(aim); if (event) me.h.setTarget(me.setAt); else me.h.moveTarget(me.setAt); } // (a walking goal keeps the help clock: review 2026-12-09, finding 7)
     if (aim && me.col) { me.col.obj.position.set(aim.x, gy(aim), aim.z); }
     if (!card || card.isConnected === false) card = globalThis.document?.querySelector?.('[data-story-card]');
     const cardUp = !!(card && /** @type {HTMLElement} */ (card).style.display !== 'none');
-    if (c.cueText && !cardUp && c.cueText !== cueShown) { try { showCueCard(c.cueText); } catch { cueShown = c.cueText; } } // (the words are a help: a page that cannot draw them never ends the marks) // (every step, near or far, in a nook or after the game took a step: one quiet line, no second box)
+    const jobOpen = !!ses.job?.active; // (story first: one thing to do at a time; a light job's own card says what to do, the story line comes back when it is done or left)
+    if (cueCard) cueCard.style.visibility = cardUp || jobOpen ? 'hidden' : ''; // (a card is open: the pin's line waits under it, never on top of its words)
+    if (c.cueText && !cardUp && !jobOpen && c.cueText !== cueShown) { try { showCueCard(c.cueText); } catch { cueShown = c.cueText; } } // (the words are a help: a page that cannot draw them never ends the marks) // (every step, near or far, in a nook or after the game took a step: one quiet line, no second box)
     const paused = !!(c.paused || ses.rest|| ses.chasing || ses.glimpseHold || ses.fair?.riding || cardUp);
     frame.event = event; frame.paused = paused;
     me.h.update(dt, cat, frame);
@@ -259,7 +285,7 @@ export function createStoryCues(host) {
     if (me.trail && (me.trailLeft -= dt) <= 0) dropTrail();
     if (me.beatIn > 0 && !event && !c.paused) {
       me.beatIn -= dt;
-      if (me.beatIn <= 0 && aim && !beat && c.beat !== false) startBeat(aim, cat, c.cueText ?? null);
+      if (me.beatIn <= 0 && aim && !beat && c.beat !== false) startBeat(goalAt ?? aim, cat, c.cueText ?? null); // (the camera beat looks at the goal itself)
     }
     syncStars(c.take ?? NONE, cat);
     for (let i = 0; i < stars.length; i++) stars[i].t.update(dt, cat);
@@ -284,6 +310,7 @@ export function createStoryCues(host) {
     dispose() {
       closeStep(); syncStars(NONE, null); stopBeat(); closeCueCard();
       rings.dispose();
+      if (route && ses2.cueRoute) ses2.cueRoute = null;
     },
   };
 }

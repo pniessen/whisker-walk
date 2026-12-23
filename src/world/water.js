@@ -263,12 +263,12 @@ function offOwnWater(/** @type {Water} */ w, /** @type {string} */ kind, /** @ty
 // bisect where "strictly inside" flips, keep the outside runs. Clips by
 // waterGap alone, so any shape waterGap understands clips correctly.
 function clipOutside(/** @type {readonly Water[]} */ list, /** @type {Water} */ w, /** @type {Seg} */ seg) {
-  const [ax, az, bx, bz, kind] = seg;
-  const inside = (/** @type {number} */ t) => {
+  const [ax, az, bx, bz, kind] = seg, lo = (/** @type {Water} */ o, /** @type {'x' | 'z'} */ a) => (o.kind === 'circle' ? o[a] - o.r : a === 'x' ? o.minX : o.minZ), hi = (/** @type {Water} */ o, /** @type {'x' | 'z'} */ a) => (o.kind === 'circle' ? o[a] + o.r : a === 'x' ? o.maxX : o.maxZ);
+  const near = list.filter((o) => o !== w && lo(o, 'x') <= Math.max(ax, bx) + 1e-3 && hi(o, 'x') >= Math.min(ax, bx) - 1e-3 && lo(o, 'z') <= Math.max(az, bz) + 1e-3 && hi(o, 'z') >= Math.min(az, bz) - 1e-3), inside = (/** @type {number} */ t) => { // (only a water whose box the piece meets can hold it: islands only widen the gap)
     const x = ax + (bx - ax) * t;
     const z = az + (bz - az) * t;
     if (offOwnWater(w, kind, x, z)) return true;
-    for (const o of list) if (o !== w && waterGap(o, x, z) < SHORE_INSIDE) return true;
+    for (const o of near) if (waterGap(o, x, z) < SHORE_INSIDE) return true;
     return false;
   };
   const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / SHORE_STEP));
