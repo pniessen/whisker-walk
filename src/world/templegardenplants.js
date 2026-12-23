@@ -56,6 +56,7 @@ export function addTemplegardenFarWoods(/** @type {import('three').Scene} */ sce
   const far = templegardenFarTrees();
   const pines = makeTreeCrown({ kind: 'conifer', placements: far.filter((t) => t.kind === 'conifer'), colours: [0x3d5a3c, 0x46643f, 0x34503a], trunk: 0x4f4236, seed: 79, tier: 'lite', reducedMotion: true, keep: 'all' });
   const maples = makeTreeCrown({ kind: 'broadleaf', placements: far.filter((t) => t.kind === 'broadleaf'), colours: [0xb4532f, 0xc7793a, 0x9a4a2c], trunk: 0x56442f, seed: 81, tier: 'lite', reducedMotion: true, keep: 'all' });
+  for (const w of [pines, maples]) w.object.traverse((o) => { o.castShadow = false; }); // outside the wall: no blocky shadows thrown onto it
   pines.object.name = 'templegarden:far-pines'; maples.object.name = 'templegarden:far-maples';
   scene.add(pines.object, maples.object);
   return [pines, maples];

@@ -96,10 +96,10 @@ function drawLanterns(/** @type {K.Kit} */ kit, /** @type {THREE.Material} */ ma
 
 /** The moss garden: twelve soft mounds, five boulders, three little stone basins. */
 function drawMoss(/** @type {K.Kit} */ kit, /** @type {THREE.Material} */ mat) {
-  for (const m of P.mossMounds()) kit.put('mound', mat, K.paint(K.place(new THREE.SphereGeometry(m.r * 1.5, 9, 4, 0, Math.PI * 2, 0, Math.PI / 2), m.x, 0, m.z, { sy: 0.15 }), L.moss, hash01(m.x, m.z, 91) * 2 - 1));
+  for (const m of P.mossMounds()) kit.put('mound', mat, K.paint(K.place(new THREE.SphereGeometry(m.r * 1.5, 9, 4, 0, Math.PI * 2, 0, Math.PI / 2), m.x, -0.08, m.z, { sy: 0.2 }), 0x3b6630, hash01(m.x, m.z, 91) - 0.5)); // deep, domed moss cushions sunk into the moss floor, paw-high (walked over)
   P.BOULDERS.forEach((o, i) => stone(kit, mat, 'boulder', o.x, o.r * 0.42, o.z, o.r * 1.05, 120 + i, { squash: 0.75 }, i % 2 - 0.5, 0.8));
   for (const s of P.BASINS) {
-    kit.put('boulder', mat, K.paint(K.place(new THREE.CylinderGeometry(s.r * 1.1, s.r * 1.3, 0.34, 8), s.x, 0.17, s.z), L.stone, 0.3));
+    kit.put('boulder', mat, K.paint(K.place(new THREE.CylinderGeometry(s.r * 1.1, s.r * 1.3, 0.34, 8), s.x, 0.17, s.z), 0x8f897c, 0)); // weathered, not chalk-white
     kit.put('basin', mat, K.paint(K.place(new THREE.CircleGeometry(s.r * 0.85, 8), s.x, 0.345, s.z, { pitch: -Math.PI / 2 }), L.water, 0));
   }
 }
