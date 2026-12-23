@@ -129,7 +129,7 @@ export function createWalkMap(deps) {
         controls = m.createMapControls({ el: /** @type {HTMLElement} */ (root.querySelector('.wwm-ctl')), getCam: () => (listOpen ? null : scene?.cam ?? null), act: (it) => input.act(it), sound: tableWanted() ? deps.sound ?? null : null }); // (a click on the Board's table only: the web map stays as it was)
         controls.sync();
       },
-      (err) => { askedControls = false; console.warn('Whisker Walk: the map buttons could not load', err); },
+      (err) => { askedControls = false; note('ui', err); },
     );
   }
   function drawBar() { barSig = `${!!scene?.overview}`; barEl.innerHTML = barHtml({ listOpen, whole: !!scene?.overview, hasScene: !!scene, listFirst }); controls?.sync(); }
@@ -138,7 +138,7 @@ export function createWalkMap(deps) {
   function wantGrouped() {
     if (askedGrouped || !landscapeOn()) return;
     askedGrouped = true;
-    import('./regionlist.js').then((m) => { useGroupedList(m.groupedListHtml); if (listOpen) paintLayers(); }, (err) => console.warn('Whisker Walk: the grouped list could not load', err));
+    import('./regionlist.js').then((m) => { useGroupedList(m.groupedListHtml); if (listOpen) paintLayers(); }, (err) => note('ui', err));
   }
   function paintLayers() {
     wantGrouped();
@@ -253,7 +253,7 @@ export function createWalkMap(deps) {
   root.addEventListener('click', (ev) => {
     const t = /** @type {Element | null} */ (ev.target)?.closest?.('button');
     if (!t) return;
-    if (t.hasAttribute('data-wwm-stop')) { visit(/** @type {string} */ (t.getAttribute('data-wwm-stop'))); return; }
+    if (t.hasAttribute('data-wwm-stop')) { const id = /** @type {string} */ (t.getAttribute('data-wwm-stop')); if (id !== cardId || !cards?.padGo(root)) visit(id); return; }
     if (t.hasAttribute('data-wwm-close')) { closeCard(); return; }
     if (t.hasAttribute('data-wwm-lands') || t.hasAttribute('data-wwm-land') || t.hasAttribute('data-wwm-lands-close') || t.hasAttribute('data-wwm-land-close')) { landsClick(t); return; }
     if (t.hasAttribute('data-wwm-list')) { setList(!listOpen); return; }
@@ -374,7 +374,7 @@ export function createDoor({ root, getState, getIsTouch, reduced, live, style, l
       // The board-game style is another, fetched only when it is chosen (a failed fetch: today's look, and logged).
       loading = true;
       Promise.all([
-        import('./places.js').then((m) => m.drawLandmark, (err) => { console.warn('Whisker Walk: the map miniatures could not load', err); return null; }),
+        import('./places.js').then((m) => m.drawLandmark, (err) => { note('ui', err); return null; }),
         want ? import('./boardstyle.js').then((m) => m.boardScene(sound), (err) => { note('ui', err); return undefined; }) : undefined,
         landscapeOn() && !want ? import('./landscape/index.js').then((m) => m.install(), (err) => note('ui', err)) : undefined, // (?landscape=1, today's look only; a failed fetch: today's map)
       ]).then(([landmarks, createScene]) => make(landmarks, createScene));

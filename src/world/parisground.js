@@ -4,7 +4,8 @@
 // flakes onto gravel), scree at the wall feet, trodden earth at the path edges. Then ONE merged mesh of a few tufts, half-sunk stones and pebbles in the life (thicker at the path edges, the wall feet and the
 // tree feet; warm limestone tones, not grey), about 2,300 triangles. The paint is made at build (no tier is known yet: HIGH); the life sets the tier (LOW: half the dressing; LITE: colours only, none).
 import * as P from './parisplan.js';
-import { makePaintedGround, makeGroundDressing, dressingPlacements } from './natureground.js';
+import { makePaintedGround } from './naturegroundmat.js';
+import { makeGroundDressing, dressingPlacements } from './naturegrounddress.js';
 
 /** @typedef {import('./naturegroundpaint.js').Zone} Zone */
 const BOX = Object.freeze({ minX: -60, maxX: 60, minZ: -60, maxZ: 60 }); // the lawn is builder.ground(120)

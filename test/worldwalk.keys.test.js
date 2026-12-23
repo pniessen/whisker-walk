@@ -1,7 +1,7 @@
 // The walkable world map by keyboard (src/worldwalk/): every road can be taken with the arrow keys, two keys pressed
 // together count as a diagonal, and a second key that comes a little late turns her back onto the road it means.
 // Driven through the map's own input (input.js) and the real walker, on the real road graph.
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { CATALOG } from '../src/progression.js';
 import { walkMapModel } from '../src/worldwalk/model.js';
 import { stepEdge, atNode, onEdge } from '../src/worldwalk/graph.js';
@@ -25,7 +25,7 @@ const DIR = { U: [0, -1], D: [0, 1], L: [-1, 0], R: [1, 0], UL: [-1, -1], UR: [1
 const FRAME = 1 / 60;
 
 /** The map's own input over a real walker, with a made-up page; the camera is the default one (screen up is north). */
-function hands({ model = walkMapModel(save(), CATALOG), at = 'neighborhood', turned = false } = {}) {
+function hands({ model = walkMapModel(save(), CATALOG), at = 'neighborhood', turned = false, card = false } = {}) {
   /** @type {Record<string, (e: unknown) => void>} */
   const on = {};
   const node = { addEventListener() {}, removeEventListener() {} };
@@ -35,7 +35,7 @@ function hands({ model = walkMapModel(save(), CATALOG), at = 'neighborhood', tur
   const scene = { steer: (dx, dz) => (turned ? [-dz, dx] : [dx, dz]), cam: { pan: { x: 0, z: 0 } } };
   const input = createMapInput(/** @type {any} */ ({
     root: node, view: node, doc, getScene: () => scene, getModel: () => model, walker, attached: () => true,
-    listOpen: () => false, cardOpen: () => false, closeCard() {}, forget() {}, go() {}, visit() {}, intents() {}, redraw() {},
+    listOpen: () => false, cardOpen: () => card, closeCard() {}, forget() {}, go() {}, visit() {}, intents() {}, redraw() {},
   }));
   const key = (type) => (k) => on[type]({ key: k, preventDefault() {} });
   const wait = (secs) => { for (let t = 0; t < secs - 1e-9; t += FRAME) input.frame(FRAME); };
@@ -153,5 +153,29 @@ describe('a single arrow that matches no road well', () => {
     expect(['U', 'D', 'L', 'R'].map(to)).toEqual(['gorge', 'docks', 'woods', 'park']);
     expect(['UL', 'UR', 'DL', 'DR'].map(to)).toEqual(['roofs', 'gorge', 'house', 'market']);
     expect(onEdge(m.graph, 0, 0)).toEqual(atNode(m.graph, m.graph.edges[0].a));
+  });
+});
+
+describe('the pad\'s stick with a card up', () => {
+  const push = (/** @type {number} */ x, /** @type {boolean} */ card) => {
+    vi.stubGlobal('navigator', { getGamepads: () => [{ connected: true, mapping: 'standard', axes: [x, 0, 0, 0], buttons: [] }] });
+    try { const h = hands({ card }); h.wait(0.3); return h.walker.pos.node; } finally { vi.unstubAllGlobals(); }
+  };
+  it('a small push (a thumb letting go) does not walk her off; a firm one does', () => {
+    expect(push(0.4, true)).toBe('neighborhood');
+    expect(push(1, true)).toBe(null);
+    expect(push(0.4, false)).toBe(null); // (with no card up a gentle push walks her, as ever)
+  });
+});
+
+describe('the map stays in its frame', () => {
+  it('goes straight back if anything scrolls the frame (a focused name past its edge once dragged the whole map away)', () => {
+    /** @type {Record<string, (e?: unknown) => void>} */
+    const on = {};
+    const view = { scrollTop: 480, scrollLeft: 40, addEventListener: (/** @type {string} */ type, /** @type {(e?: unknown) => void} */ fn) => { on[type] = fn; }, removeEventListener() {} };
+    const node = { addEventListener() {}, removeEventListener() {} };
+    createMapInput(/** @type {any} */ ({ root: node, view, doc: node, getScene: () => null, attached: () => true }));
+    on.scroll();
+    expect([view.scrollTop, view.scrollLeft]).toEqual([0, 0]);
   });
 });

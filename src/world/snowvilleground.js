@@ -7,7 +7,8 @@
 import * as P from './snowvilleplan.js';
 import { LANE } from './snowvilleparts.js';
 import { ST } from './snowvillestages.js';
-import { makePaintedGround, makeGroundDressing, dressingPlacements } from './natureground.js';
+import { makePaintedGround } from './naturegroundmat.js';
+import { makeGroundDressing, dressingPlacements } from './naturegrounddress.js';
 
 /** @typedef {import('./naturegroundpaint.js').Zone} Zone */
 /** @typedef {import('three').Scene} Scene */

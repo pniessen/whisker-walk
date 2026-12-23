@@ -4,7 +4,8 @@
 // and the paths' own calm strip. Then one merged mesh in the life: a few half-sunk sandstone stones and pebbles, and dry tufts, thicker at the path edges, the wall feet and the water. The old flat
 // bank and talus cells (gorge.js meadowMesh) are no longer drawn: they would read as cut paper on a grained floor, and the map paints their job. Seeded; no light, no collider; nothing moves.
 // Only the Gorge's own chunk imports it (gorge.js), so the start-up does not grow. It never imports gorge.js (the world hands over its own plans), so there is no cycle.
-import { makePaintedGround, makeGroundDressing, dressingPlacements } from './natureground.js';
+import { makePaintedGround } from './naturegroundmat.js';
+import { makeGroundDressing, dressingPlacements } from './naturegrounddress.js';
 
 /** @typedef {import('./naturegroundpaint.js').Zone} Zone */
 /** @typedef {{ paths: readonly (readonly number[])[], width: number, walls: readonly (readonly number[])[], stream: { minX: number, maxX: number, minZ: number, maxZ: number }, segDist: (x: number, z: number, x1: number, z1: number, x2: number, z2: number) => number }} GorgeFloorPlan */

@@ -6,7 +6,8 @@
 // No people, nothing sacred, no writing.
 // =============================================================================
 
-import { makeFern } from './natureplantflora.js'; import { tierName } from './natureplantbase.js';
+import { makeFern } from './natureplantflora.js';
+import { tierName } from './natureplantbase.js';
 import { hash01 } from './hashmath.js';
 import * as P from './cenoteplan.js';
 import * as Q from './cenotepuebloplan.js';

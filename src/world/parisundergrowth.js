@@ -5,7 +5,8 @@
 // yellow), no light, no collider, nothing on a path, a collider or a wall's face. The blades are a fresh green over straw seed heads. The kit's LOW draws about half, so this does not halve again; LITE draws none of this.
 // Reduced motion holds the kit's still frame. Seeded only (the kit's own stream, hash01), no clock of its own.
 import * as P from './parisplan.js';
-import { makeMeadow, meadowPlacements, tierName } from './natureplant.js';
+import { makeMeadow, meadowPlacements } from './natureplantmeadow.js';
+import { tierName } from './natureplantbase.js';
 
 /** @typedef {import('./natureplantbase.js').PlantResult} Plant */
 

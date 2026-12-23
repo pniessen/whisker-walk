@@ -296,7 +296,7 @@ export function start(/** @type {import('../types/coop.js').CoopContext} */ ctx)
     state.apart = Math.hypot(cat.position.x - body.position.x, cat.position.z - body.position.z);
     if (splitNow !== null && splitNow !== undefined) { // the inputs of the dynamic split rule (src/coop/splitrule.js), read by splitview.js after this frame
       const lv = !s.ground.flat && !s.ground.sameLevel(cat.position.x, cat.position.z, body.position.x, body.position.z);
-      coop.splitInfo = { gap: state.apart, maxSep: maxSeparation(lens, top), top: w.level >= top - 0.05, sameLevel: !lv };
+      coop.splitInfo = { gap: state.apart, maxSep: maxSeparation(lens, top), sameLevel: !lv };
     }
     verbs(s, dt);
     // Pushing on at the stretch of the band: this cat's own hint says how to hop to the friend.

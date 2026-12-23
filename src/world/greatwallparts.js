@@ -1,6 +1,7 @@
 // THE GREAT WALL: THE DRAWN PIECES (slice 1). Painted one colour each (vertex colours) and merged by bucket (hollowkit.js), the wall's repeating module as one InstancedMesh,
 // the far ridges flat and in haze. No canvas, no Math.random: every number is greatwallplan.js's; the little jitter is hash01 of a piece's own place.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { litMaterial } from '../render/materials.js';
 import { hash01 } from './hashmath.js';
 import { paint, place, blob } from './hollowkit.js';
@@ -187,37 +188,32 @@ export function pines(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
   }
 }
 
-/** The far skyline: three ridges, each paler, a thin wall along the middle one and six tower cut-outs on it. All flat, all in haze (the fog does the rest). */
+/** The far skyline: three ridges, each paler, a thin wall along the middle one and six tower cut-outs on it, painted and merged into ONE mesh (it was ten). All flat, all in haze.
+ * The life stage's range (greatwallrange.js) hides it while it lives: this is what a bare (LITE) walk sees. */
 export function farSkyline() {
-  const out = /** @type {THREE.Mesh[]} */ ([]);
-  const mat = (/** @type {number} */ hex) => new THREE.MeshBasicMaterial({ color: hex, side: THREE.DoubleSide });
+  const geos = /** @type {THREE.BufferGeometry[]} */ ([]);
+  const add = (/** @type {THREE.Shape} */ shape, /** @type {number} */ hex, /** @type {number} */ z) => geos.push(paint(new THREE.ShapeGeometry(shape), hex).translate(0, 0, z));
   P.FAR_RIDGES.forEach((r, k) => {
     const shape = new THREE.Shape();
     shape.moveTo(-190, -30);
     for (let x = -190; x <= 190; x += 6) shape.lineTo(x, P.ridgeCrest(k, x));
     shape.lineTo(190, -30);
-    const m = new THREE.Mesh(new THREE.ShapeGeometry(shape), mat(L.ridgeFar[k]));
-    m.position.z = r.z;
-    m.name = `greatwall:ridge${k}`;
-    out.push(m);
+    add(shape, L.ridgeFar[k], r.z);
   });
-  const k = 1, hex = 0x9fb3ba, wallShape = new THREE.Shape(), xs = P.FAR_TOWERS;
+  const k = 1, wallShape = new THREE.Shape(), xs = P.FAR_TOWERS;
   wallShape.moveTo(xs[0], P.ridgeCrest(k, xs[0]) + 1.4);
   for (let x = xs[0]; x <= xs[xs.length - 1]; x += 4) wallShape.lineTo(x, P.ridgeCrest(k, x) + 1.4);
   for (let x = xs[xs.length - 1]; x >= xs[0]; x -= 4) wallShape.lineTo(x, P.ridgeCrest(k, x) + 0.4);
-  const wallM = new THREE.Mesh(new THREE.ShapeGeometry(wallShape), mat(hex));
-  wallM.position.z = P.FAR_RIDGES[k].z + 0.2;
-  wallM.name = 'greatwall:farwall';
-  out.push(wallM);
+  add(wallShape, 0x9fb3ba, P.FAR_RIDGES[k].z + 0.2);
   for (const x of xs) {
     const s = new THREE.Shape(), y = P.ridgeCrest(k, x);
     // a squat tower with a flared, flat-topped roof (not a spire: a spire reads as an arrow at that distance)
     s.moveTo(x - 2, y - 1); s.lineTo(x - 2, y + 4.6); s.lineTo(x - 3.2, y + 4.6); s.lineTo(x - 1.9, y + 6.4); s.lineTo(x + 1.9, y + 6.4); s.lineTo(x + 3.2, y + 4.6); s.lineTo(x + 2, y + 4.6); s.lineTo(x + 2, y - 1);
-    const t = new THREE.Mesh(new THREE.ShapeGeometry(s), mat(0x8fa4ad));
-    t.position.z = P.FAR_RIDGES[k].z + 0.4;
-    t.name = 'greatwall:fartower';
-    out.push(t);
+    add(s, 0x8fa4ad, P.FAR_RIDGES[k].z + 0.4);
   }
-  for (const m of out) { m.matrixAutoUpdate = false; m.updateMatrix(); m.castShadow = false; m.receiveShadow = false; Object.assign(m.userData, { noContactShadow: true, noMerge: true }); }
-  return out;
+  const m = new THREE.Mesh(mergeGeometries(geos), new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+  for (const g of geos) g.dispose();
+  m.name = 'greatwall:skyline';
+  m.matrixAutoUpdate = false; m.updateMatrix(); m.castShadow = false; m.receiveShadow = false; Object.assign(m.userData, { noContactShadow: true, noMerge: true });
+  return [m];
 }

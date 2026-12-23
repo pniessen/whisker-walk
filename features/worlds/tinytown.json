@@ -1,6 +1,6 @@
 {
   "row": {"budget":"staged","flag":null,"gate":null,"id":"tinytown","jobs":null,"map":null,"modules":["src/world/tinytown.js"],"nameKey":null,"region":null,"storyPlace":true,"storyRecord":"tinytown","walksKey":"tinytown"},
-  "edition": {"id":"world-tinytown","kind":"feature","desc":"Tinytown (the toy train table: the walkable place, its toy life, and Clack's Grand Opening story)","switches":["?tinytown"],"default":"off until the owner has seen the pictures; ?tinytown=1 starts a solo walk there (a dev switch, not in the menu)","status":{"web":"flag","ios":"flag","android":"flag","board":"flag","family":"flag","swift":"missing"},"note":"swift: not built"},
+  "edition": {"id":"world-tinytown","kind":"feature","desc":"Tinytown (the toy train table: the walkable place, its toy life, and Clack's Grand Opening story)","switches":["?tinytown"],"default":"on for everyone (on the maps); ?tinytown=0 turns it off; ?tinytown=1 still starts a solo walk there","status":{"web":"on","ios":"on","android":"on","board":"on","family":"on","swift":"missing"},"note":"swift: not built"},
   "gaps": {"catalog":"mapstep","region":"mapstep","map":"mapstep","layout":"mapstep","land":"mapstep","icon":"mapstep","jobplaces":"devswitch","jobloader":"devswitch"},
   "coop": false,
   "life": true,

@@ -3,7 +3,8 @@
 // drifts across the polder, a damp green edge along every ditch and the canal, litter-brown round the tree feet, and the clay-and-sand farm tracks calm and clear. Then a few half-sunk flints and
 // pebbles (one draw) in the life, where the tier is known (LOW: half and a thinner grain; LITE: the colours only, nothing strewn). The wheel ruts, the tussocks and the mole hills are
 // polderground.js (round 1). Seeded only; nothing moves, so reduced motion is the same picture; no light, no collider, no see-through layer.
-import { makePaintedGround, makeGroundDressing, dressingPlacements } from './natureground.js';
+import { makePaintedGround } from './naturegroundmat.js';
+import { makeGroundDressing, dressingPlacements } from './naturegrounddress.js';
 import * as P from './polderplan.js';
 import { isClear } from './polderground.js';
 

@@ -9,9 +9,9 @@ import { RING_FAINT, flag, free, mat, watch } from './cuemarks.js';
 /** @typedef {import('./cuemarks.js').Mark} Mark */
 /** @type {{ col?: CylinderGeometry, disc?: RingGeometry, ring?: RingGeometry, thin?: RingGeometry }} */ const S = {};
 
-// Pillar: "go here". A soft gold column, brightest at the foot, that fades as the cat gets close. Callers keep at most one in view.
+// Pillar: "go here". A soft gold column, brightest at the foot, that fades as the cat gets close (to `keep`, until she stands on it). Callers keep at most one in view.
 const BANDS = 5, FOOT_LIFT = 0.05; // the foot disc sits just above the ground the group stands on
-export function pillar(/** @type {{ x: number, y?: number, z: number }} */ at, /** @type {{ height?: number, radius?: number, tag?: import('./cuemarks.js').HintTag }} */ { height = 24, radius = 0.8, tag } = {}) {
+export function pillar(/** @type {{ x: number, y?: number, z: number }} */ at, /** @type {{ height?: number, radius?: number, keep?: number, tag?: import('./cuemarks.js').HintTag }} */ { height = 24, radius = 0.8, keep = 0, tag } = {}) {
   S.col ??= new CylinderGeometry(1, 1.2, 1, 14, 1, true);
   S.disc ??= new RingGeometry(0, 1, 28).rotateX(-Math.PI / 2);
   const g = flag(new Group());
@@ -25,7 +25,7 @@ export function pillar(/** @type {{ x: number, y?: number, z: number }} */ at, /
   /** @type {Mark} */ const mark = { obj: g, mats, rings: false, job: false, cat: null, d: 0, tag: tag ?? { cls: 2, next: true } };
   watch(mark);
   const upd = (/** @type {{ x: number, z: number } | undefined} */ cat) => {
-    const d = cat ? Math.hypot(cat.x - g.position.x, cat.z - g.position.z) : 99, f = Math.min(1, Math.max(0, (d - 3) / 14));
+    const d = cat ? Math.hypot(cat.x - g.position.x, cat.z - g.position.z) : 99, f = Math.min(1, Math.max(d > 1.5 ? keep : 0, (d - 3) / 14)); // `keep`: a floor, so a goal she is stuck beside still shows
     for (let i = 0; i < BANDS; i++) mats[i].opacity = 0.7 * (1 - i / BANDS) ** 1.2 * f;
     mats[BANDS].opacity = 0.6 * f;
     const w = cat ? Math.max(1, d / 20) : 1; g.scale.set(w, 1, w); // wider from far off: seen across the whole place
