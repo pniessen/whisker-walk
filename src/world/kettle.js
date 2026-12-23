@@ -15,24 +15,36 @@ import { ST } from './kettlestages.js'; // the stage's slot (filled by its chunk
 export { KETTLE_NAME, KETTLE_BOUNDS, KETTLE_SPAWN } from './kettleplan.js';
 
 const L = P.LOOK;
-const BASE = [0.97, 0.91, 0.8], GOLD = [0.95, 0.8, 0.55], RUST = [0.86, 0.58, 0.4];
+// The basin's real colours (multipliers on the pale crust): white sinter round the pools, orange and rust mats in patches, green grass rising to the rims.
+const SINTER = [1.1, 1.12, 1.18], ORANGE = [1.0, 0.7, 0.42], RUST = [0.8, 0.5, 0.34], GRASS = [0.56, 0.74, 0.44], FOREST = [0.4, 0.5, 0.34];
+const SKY_TOP = 0x6fa8d8, SKY_HORIZON = 0xdde8ea; // a clear blue morning over a pale steam-white horizon
 const _g = [1, 1, 1];
-/** The crust's tint at (x, z): soft patches of gold and rust over the pale ground, paler round the pools. */
+const mix = (/** @type {number[]} */ c, /** @type {number} */ w) => { for (let i = 0; i < 3; i++) _g[i] += (c[i] - _g[i]) * Math.min(1, Math.max(0, w)); };
+/** The crust's tint at (x, z): green toward the edges, orange and rust mats in soft patches, white sinter and an orange ring round each pool. */
 function kettleGroundTint(/** @type {number} */ x, /** @type {number} */ z) {
-  const gold = Math.max(0, Math.sin(x * 0.11 + Math.sin(z * 0.09) * 2) * Math.cos(z * 0.13 - x * 0.05));
+  _g[0] = 0.84; _g[1] = 0.76; _g[2] = 0.62; // a warm tan crust, so the white sinter round the pools stands out against it
+  const B = P.KETTLE_BOUNDS, edge = Math.max(Math.abs(x) / B.maxX, Math.abs(z) / B.maxZ);
+  const orange = Math.max(0, Math.sin(x * 0.11 + Math.sin(z * 0.09) * 2) * Math.cos(z * 0.13 - x * 0.05));
   const rust = Math.max(0, Math.sin(x * 0.07 - z * 0.1 + 1.7) * Math.sin(x * 0.04 + z * 0.06)) ** 2;
-  const wg = Math.min(1, gold * 1.6), wr = Math.min(1, rust * 2.2);
-  for (let i = 0; i < 3; i++) _g[i] = BASE[i] + (GOLD[i] - BASE[i]) * wg * 0.9 + (RUST[i] - BASE[i]) * wr * 0.7;
+  mix(ORANGE, orange * 2.2 - 0.1);
+  mix(RUST, rust * 3 - 0.15);
+  mix(GRASS, (edge - 0.56) * 3.2 + Math.sin(x * 0.21 + z * 0.17) * 0.3 + Math.sin(x * 0.09 - z * 0.13) * 0.25);
+  mix(FOREST, (edge - 1.04) * 4); // the needle floor under the pines
+  for (const p of P.POOLS) {
+    const r = p.w ? Math.max(p.w, p.d ?? 0) / 2 : p.r, d = Math.hypot(x - p.x, z - p.z) - r;
+    mix(ORANGE, 1 - Math.abs(d - 4) / 2.5);
+    mix(SINTER, 1 - Math.max(0, d - 1) / 3);
+  }
   return _g;
 }
 
 export function build(/** @type {import('three').Scene} */ scene) {
   return withLocalUuids('kettle-build', () => {
-    b.applySky(scene, L.top, L.horizon);
+    b.applySky(scene, SKY_TOP, SKY_HORIZON);
     const fog = /** @type {import('three').Fog} */ (scene.fog);
-    fog.near = 45;
-    fog.far = 115; // the soft steam haze: the far edge fades into the sky
-    const crust = b.ground(150, L.crust);
+    fog.near = 60;
+    fog.far = 210; // a light haze: the pines and the hills behind keep their colour, the farthest ring goes blue
+    const crust = b.ground(150, L.crust, { surface: 'sand' }); // a fine grain under the colour, so the crust reads as ground and not paper
     crust.updateMatrix();
     tintGround(crust, kettleGroundTint);
     scene.add(crust);
