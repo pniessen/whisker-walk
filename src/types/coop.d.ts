@@ -71,7 +71,7 @@ export type XYZ = { x: number; y: number; z: number };
 export type Mover = ReturnType<typeof createMover>;
 export type SecondPick = ReturnType<typeof pickSecond>;
 export type SplitResult = ReturnType<ReturnType<typeof createSplitRule>['step']>;
-export type SplitInfo = { gap: number; maxSep: number; top: boolean; sameLevel: boolean };
+export type SplitInfo = { gap: number; maxSep: number; sameLevel: boolean };
 
 /** A browser Gamepad snapshot, or a copy of one with buttons masked out (booleans). */
 export interface PadSnapshot {
