@@ -1,7 +1,7 @@
 // THE RANGER'S LANTERN (Redwood Fog's story, design 2026-12-10 section 6; a lazy chunk on the place story host, docs/story-host.md; behind ?redwoodfog=1 with the world). Nobody speaks and no ranger is shown: the little jay hops,
 // points and sings (a bubble: a trail, a slug, a lantern, a door). Five beats, any pace, always ending well (beats.js has them):
 //   1 The Jay      it waits by the creek landing and flutters up the trail a stretch at a time, waiting when she falls behind (never faster than a walk)
-//   2 The Slugs    a glow shows the next of five banana slugs in the fern meadow; coming near each is a find, nothing is dug
+//   2 The Slugs    a glow shows the next of three banana slugs in the fern meadow; coming near each is a find, nothing is dug
 //   3 The Lantern  it lies in a hollow of the roots (a glow, a Twinkle): the walk's own pick-up
 //   4 The Hook     she carries it along the trail and over the footbridge to the empty hook by the cabin door: no spill, no timer
 //   5 The Door     the lantern glows, the fog turns golden for a minute, the jay sings; at the tree with the little green door, the door opens by itself (a tiny lit room, not a place)
@@ -42,11 +42,11 @@ export function start(host) {
   const jay = host.add(makeJay());
   const bub = bubble();
   host.add(bub.group);
-  const slugGlow = host.add(halo(0.6, 0xf3e27a));
+  const slugGlow = host.add(halo(1.1, 0xf3e27a)); // (play-fix 17: big and bright, seen over the ferns)
   const lanternGlow = host.add(halo(0.6));
   lanternGlow.position.set(LANTERN_AT.x, gy(LANTERN_AT) + 0.4, LANTERN_AT.z);
   lanternGlow.visible = false;
-  const hookGlow = host.add(halo(0.5));
+  const hookGlow = host.add(halo(1.2)); // (play-fix 17: seen down the trail from the roots)
   hookGlow.position.set(HOOK_AT.x, gy(HOOK_AT) + 1.4, HOOK_AT.z);
   hookGlow.visible = false;
   const doorGlow = host.add(halo(0.7));
@@ -185,7 +185,7 @@ export function start(host) {
         say('look', at(s, 0.3));
         if (slugs < SLUGS.length) host.say(phrase('redwoodfog.story.slug'));
       }
-      if (beat === BEAT.SLUGS && slugs < SLUGS.length) nearer(p, SLUGS[slugs]);
+      // (the slugs are a few metres apart: only a find is a step forward, so a newcomer circling in the ferns has the nudge after NUDGE_S, play-fix 17)
       if (beat === BEAT.LANTERN) { nearer(p, LANTERN_AT); if (host.holding() === 'lantern') { taken = true; progress(); } }
       if (beat === BEAT.CARRY && host.holding() === 'lantern') nearer(p, HOOK_STAND);
       if (beat === BEAT.DOOR) { nearer(p, DOOR_AT); if (dist(p, DOOR_AT) <= REACH.door) opened = true; }
@@ -207,7 +207,7 @@ export function start(host) {
     prompt(/** @type {Pt} */ p) { lastAct = act(p); return lastAct?.text ?? null; },
     interact() { lastAct?.run(); lastAct = null; },
     meow() {}, // (calling: the help is the cue marks'; the jay only hops and points)
-    cue: () => redwoodfogCue({ beat, holding: host.holding(), jay: jayAt, wp, slugs, lastHeld }),
+    cue: () => redwoodfogCue({ beat, holding: host.holding(), jay: jayAt, wp, slugs, lastHeld, next: jayDone ? null : JAY_ROUTE[wp] }),
     dispose() {
       gone = true;
       if (fog && fogWas) fog.color.copy(fogWas);

@@ -370,11 +370,17 @@ describe("Redwood Fog: the story, The Ranger's Lantern (slice 3)", async () => {
       expect(gap(rig2.story.state.jay, farB)).toBeLessThanOrEqual(SB.JAY_BACK + 0.01);
     } finally { coop.secondPos = before; }
   });
-  it('names the cabin and which side of the footbridge it is on, and says what to press', () => {
-    expect(REDWOODFOG_LINES['redwoodfog.story.carry']).toMatch(/far side of the creek.*footbridge.*cabin/);
+  it('names the cabin and the true side of the creek it is on (the lantern\'s own side: no footbridge), and says what to press', () => {
+    // which side of the creek a spot is on: the sign of the cross product with the creek's nearest leg (play-fix 17: the words sent her over the footbridge, away from the hook)
+    const side = (q) => { let best = Infinity, s = 0; for (let i = 1; i < P.CREEK.pts.length; i++) { const [ax, az] = P.CREEK.pts[i - 1], [bx, bz] = P.CREEK.pts[i], dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((q.x - ax) * dx + (q.z - az) * dz) / (dx * dx + dz * dz))), d = Math.hypot(ax + t * dx - q.x, az + t * dz - q.z); if (d < best) { best = d; s = Math.sign(dx * (q.z - az) - dz * (q.x - ax)); } } return s; };
+    expect(side(SB.LANTERN_AT)).toBe(side(SB.HOOK_STAND));
+    expect(side(SB.JAY_ROUTE[0])).not.toBe(side(SB.LANTERN_AT)); // (the jay's trail is the one that crosses, at the ford)
+    expect(REDWOODFOG_LINES['redwoodfog.story.carry']).toMatch(/this side of the creek.*cabin/);
+    expect(REDWOODFOG_LINES['redwoodfog.story.carry']).not.toMatch(/footbridge|far side/);
     const rig = storyRig();
     toCarry(rig);
-    expect(rig.story.cue().cueText).toMatch(/cabin.*far side of the creek.*footbridge/);
+    expect(rig.story.cue().cueText).toMatch(/^Carry the lantern .*this side of the creek.*hook by the cabin/);
+    expect(rig.story.cue().cueText).not.toMatch(/footbridge|far side/);
     expect(REDWOODFOG_LINES['redwoodfog.prompt.hang']).toMatch(/^E — /);
   });
   it('plays the five beats in order, any pace, with every press answered and nothing saved', () => {
