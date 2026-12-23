@@ -21,7 +21,7 @@ const _g = [1, 1, 1];
 export function scottishhighlandsGroundTint(/** @type {number} */ x, /** @type {number} */ z) {
   const m = 0.93 + 0.07 * Math.sin(x * 0.27 + Math.sin(z * 0.21) * 2) * Math.cos(z * 0.24 - x * 0.1) + 0.04 * Math.sin(x * 0.8 + z * 0.6);
   const slope = smoothstep(14, 31, Math.abs(x - 2)) * 0.85; // up both sides of the glen
-  const rim = 1 - smoothstep(0, 1.6, Math.min(...P.WATERS.map((w) => Math.hypot(Math.max(w.minX - x, 0, x - w.maxX), Math.max(w.minZ - z, 0, z - w.maxZ)))));
+  const rim = 1 - smoothstep(0, 1.6, Math.max(0, P.waterGap(x, z)));
   _g[0] = m * (1 + slope * 0.02 + rim * 0.04); _g[1] = m * (1 - slope * 0.16 + rim * 0.02); _g[2] = m * (1 + slope * 0.12 + rim * 0.0);
   return _g;
 }
