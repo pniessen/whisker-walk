@@ -101,9 +101,9 @@ function drawPond(/** @type {Kit} */ kit) {
   kit.add('wood', place(new THREE.BoxGeometry(1.2, 0.12, 0.5), x, 0.5, z), WOOD_DARK);
   kit.add('wood', place(new THREE.BoxGeometry(1.2, 0.4, 0.08), x, 0.75, z - 0.25), WOOD_DARK);
   for (const sx of [-1, 1]) kit.add('stone', place(new THREE.BoxGeometry(0.1, 0.5, 0.4), x + sx * 0.5, 0.25, z), L.stone);
-  const { x: px, z: pz, w, h } = P.POND; // a low stone rim, rounded: it paves the water's square corners, so the pond reads round
-  const ring = (/** @type {number} */ a, /** @type {number} */ b) => Array.from({ length: 48 }, (_, i) => { const t = (i / 48) * Math.PI * 2, c = Math.cos(t), s = Math.sin(t); return new THREE.Vector2(a * Math.sign(c) * Math.abs(c) ** (2 / 3), b * Math.sign(s) * Math.abs(s) ** (2 / 3)); });
-  const rim = new THREE.Shape(ring(w / 2 + 0.75, h / 2 + 0.75));
+  const { x: px, z: pz, w, h } = P.POND; // a low stone rim, rounded: it paves the water's square corners, so the pond reads round; its outer edge (power 1/6) runs round the water's corners, so no blue shows past it
+  const ring = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ p = 2 / 3) => Array.from({ length: 48 }, (_, i) => { const t = (i / 48) * Math.PI * 2, c = Math.cos(t), s = Math.sin(t); return new THREE.Vector2(a * Math.sign(c) * Math.abs(c) ** p, b * Math.sign(s) * Math.abs(s) ** p); });
+  const rim = new THREE.Shape(ring(w / 2 + 0.75, h / 2 + 0.75, 1 / 6));
   rim.holes.push(new THREE.Path(ring(w / 2 + 0.02, h / 2 + 0.02).reverse()));
   kit.add('stonetop', place(new THREE.ExtrudeGeometry(rim, { depth: 0.16, bevelEnabled: false }), px, 0, pz, { pitch: -Math.PI / 2 }), STONE_TOP, { noCast: true });
 }
