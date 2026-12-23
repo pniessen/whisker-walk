@@ -34,6 +34,7 @@ export const PLACE_LOADERS = Object.freeze({
   tumbleford: () => import('./tumbleford.js'),
   piratecove: () => import('./piratecove.js'),
   castlehill: () => import('./castlehill.js'),
+  nightmarket: () => import('./nightmarket.js'),
   // The job-set batches add one line each for their places inside their own block (A Neighborhood+Park, B Seaside+Old House, C River+Moor, D Pines+Gorge, E Fair+Rooftops).
   // batch-A
   // batch-A end

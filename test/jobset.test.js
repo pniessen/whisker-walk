@@ -20,7 +20,7 @@ import { ERRAND_KINDS as TREE_KINDS } from '../src/world/treehousejob.js';
 import { ERRAND_KINDS as JUNGLE_KINDS } from '../src/world/junglejob.js';
 
 // (the shared helper loads most places; these two it leaves out)
-await loadPlace('neighborhood'); await loadPlace('fair'); await loadPlace('venice'); await loadPlace('savanna'); await loadPlace('granite'); await loadPlace('terraces'); await loadPlace('redrockdesert'); await loadPlace('tumbleford'); await loadPlace('piratecove'); await loadPlace('castlehill');
+await loadPlace('neighborhood'); await loadPlace('fair'); await loadPlace('venice'); await loadPlace('savanna'); await loadPlace('granite'); await loadPlace('terraces'); await loadPlace('redrockdesert'); await loadPlace('tumbleford'); await loadPlace('piratecove'); await loadPlace('castlehill'); await loadPlace('nightmarket');
 const count = (p) => jobsFor(p).length;
 
 describe('the job set: one row per job today', () => {
