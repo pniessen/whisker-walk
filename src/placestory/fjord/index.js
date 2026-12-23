@@ -7,7 +7,7 @@
 import { storyAnswers } from '../../answers/index.js';
 import { phrase } from '../../clanphrases.js';
 import './words.js';
-import { BEAT, NUDGE_S, HEAR, ECHO_S, TANGLE, GREET_REACH, FISH_SPOTS, RACK_AT, RACK_STAND, RACK_REACH, HOOK_Y, FLOAT_SPOTS, FLOAT_REACH, RAIL, LEDGE_AT, LEDGE_R, LEDGE_UP, ECHO_AT, beatAfter } from './beats.js';
+import { BEAT, NUDGE_S, HEAR, ECHO_S, TANGLE, GREET_REACH, FISH_SPOTS, RACK_AT, RACK_STAND, RACK_REACH, HOOK_Y, FLOAT_SPOTS, FLOAT_REACH, FISH_REACH, RAIL, LEDGE_AT, LEDGE_R, LEDGE_UP, ECHO_AT, beatAfter } from './beats.js';
 import { fish, hungFish, glassFloat, rail, bubble, splashRings } from './props.js';
 import { fjordCue } from './cue.js';
 
@@ -122,6 +122,10 @@ export function start(host) {
     if (beat === BEAT.FISH && holdingFish()) {
       const i = RACK_AT.findIndex((r, k) => !rackFull[k] && dist(p, r) <= RACK_REACH + 0.3);
       if (i >= 0) { chosen = i; return { text: phrase('fjord.prompt.fish'), run: hangChosen }; }
+    }
+    if (beat === BEAT.FISH && !host.holding()) {
+      const i = FISH_SPOTS.findIndex((f, k) => fishOut[k] && dist(p, f) <= FISH_REACH);
+      if (i >= 0) return { text: phrase('fjord.prompt.take'), run: () => { host.hold(`fish${i}`); } };
     }
     if (beat === BEAT.FLOATS) {
       const i = FLOAT_SPOTS.findIndex((f, k) => !found[k] && dist(p, f) <= FLOAT_REACH);
