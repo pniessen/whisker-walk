@@ -180,7 +180,7 @@ export function lavenderValleyColliders() {
 export const LOOK = freeze({
   top: 0xcfe0e8, horizon: 0xe8e2d0, // a pale sky and a warm painted horizon
   lavender: 0x8a7bb5, leaf: 0x7d8f6a, // the lavender's purple, the olives' silver-green
-  stone: 0xb9b2a4, sand: 0xd8c9a8, // the dry-stone walls, the cart track's sand
+  stone: 0xd8c6a2, sand: 0xd8c9a8, // the dry-stone walls, the cart track's sand
   water: 0x000000, // none: the stream is dry, there is no water here
 });
 export const LAVENDERVALLEY_POIS = freeze([
