@@ -11,7 +11,13 @@ import { litMaterial } from '../render/materials.js';
 import * as L from './geyserbasinlifeplan.js';
 import * as Q from './kettlelifepose.js';
 import { createPlume } from './kettleplume.js';
+import { makeMist } from './naturedriftmist.js'; // the nature kit's single module (never a barrel in a lazy stage)
+import { makeMeadow } from './natureplantmeadow.js'; // the kit's single module, as above
+import { POOLS, MUD_POTS, KETTLE_BOUNDS } from './kettleplan.js';
+import { rimGrassOk } from './kettleland.js';
 
+/** Where the low steam lies: over each pool (the rainbow pool's is the widest) and the mud pots. */
+const MIST_PATCHES = [...POOLS.map((p) => ({ x: p.x, z: p.z, r: p.w ? 5.5 : p.r + 1 })), { x: MUD_POTS.x, z: MUD_POTS.z, r: 3 }];
 const mark = (/** @type {THREE.Object3D} */ o) => { o.castShadow = false; o.receiveShadow = false; Object.assign(o.userData, { noMerge: true, noCast: true, noContactShadow: true }); return o; };
 /** @typedef {{ root: THREE.Group, head: THREE.Object3D, extra?: THREE.Object3D, arms?: THREE.Object3D[] }} Figure */
 
@@ -89,6 +95,12 @@ export function createKettleLife(/** @type {{ scene: import('three').Scene, redu
   }
 
   const plume = createPlume(group, { still, tier: ctx.tier });
+  const mist = makeMist({ patches: MIST_PATCHES, y: 0.1, height: 0.9, color: 0xf4f2ea, alpha: 0.3, seed: 7, tier: ctx.tier, reducedMotion: still }); // steam drifting low over the pools and the mud pots (at most six patches, one draw, none at LITE)
+  mist.object.name = 'kettle:poolsteam';
+  group.add(mist.object);
+  const meadow = makeMeadow({ area: KETTLE_BOUNDS, ok: rimGrassOk, count: 850, edge: 1.0, flowers: 0.12, colours: [0xf2d23c, 0xf4f1e6], grass: 0x7a9c4e, height: 1.15, seed: 31, tier: ctx.tier, reducedMotion: still }); // the grass at the rims, soft (the cat walks through it)
+  meadow.object.name = 'kettle:meadow';
+  group.add(meadow.object);
   const bare = !!ctx.tier && (ctx.tier.bare === true || (ctx.tier.rung ?? 0) >= 7);
   const nSmall = bare ? 1 : L.SMALL_BIRDS.length;
   const cats = L.BASIN_CATS.map((_, i) => ({ fig: basinCat(), name: 'kettle:cat' + i, i }));
@@ -112,6 +124,8 @@ export function createKettleLife(/** @type {{ scene: import('three').Scene, redu
     const step = Math.min(dt, 0.1);
     S += step;
     plume.update(dt);
+    mist.update(T, cat);
+    meadow.update(T, cat);
     if (!still) T += step;
     frames++;
     for (const c of cats) {
@@ -183,6 +197,8 @@ export function createKettleLife(/** @type {{ scene: import('three').Scene, redu
       if (disposed) return;
       disposed = true;
       plume.dispose();
+      mist.dispose();
+      meadow.dispose();
       scene.remove(group);
       for (const g of geos.splice(0)) g.dispose();
       for (const m of mats.values()) m.dispose();

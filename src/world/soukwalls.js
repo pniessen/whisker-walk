@@ -13,6 +13,7 @@ import { groundRung } from './soukground.js';
 const WALL = [0xb9783f, 0xb06c3a, 0xc08a50]; // the same three plasters as the stage's walls (soukstageb.js)
 const STONE = [0xd9c49a, 0xcdb68c, 0xe0cba2, 0xc9b087]; // cut limestone, honey and cream
 export const END_H = 0.3; // the gate's end wall: at 1.1 m it filled the lower half of the arrival and phone views from 2 m behind (world score 2026-12-22); now a kerb the follow camera sees over
+export const END_Z = 29.6; // the kerb stands here, 1.2 m behind the arrival camera (z 28.4): in front of it, 2 m off, it still filled the bottom third of the view (world score 2026-12-23); she cannot reach it (the walk ends at z 26 and a row of colliders stands at 26.4)
 const MORTAR = 0x94775a, DARK = 0x3b2a1e, BLUE = 0x2f6f9f, WOOD = 0x7a5430, TERRA = 0xc4683a, CREAM = 0xefd9b0;
 
 const _c = new THREE.Color();
@@ -146,7 +147,7 @@ function gate(s, detail) {
 
 /** The kerb at the gate's end (END_H): a coping that juts out, and courses of cut blocks on the outside, where the follow camera sees it from behind. @param {Sink} s @param {number} detail */
 function endWall(s, detail) {
-  const z = 26.6, map = (/** @type {number} */ u, /** @type {number} */ v, /** @type {number} */ n) => [u, v, z + n];
+  const z = END_Z + 0.4, map = (/** @type {number} */ u, /** @type {number} */ v, /** @type {number} */ n) => [u, v, z + n];
   solid(s, map, [-3.75, 3.75], [END_H, END_H + 0.08], [-0.9, 0.12], STONE[2], { skip: '', k: 1.06 }); // the coping, jutting over the face
   if (!detail) return;
   const back = [0, 0.5, z - 3], mc = rgb(MORTAR, 1);

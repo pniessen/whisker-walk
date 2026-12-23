@@ -9,9 +9,9 @@ import * as P from './lavenderplan.js';
 import { createFacets, stoneCourses } from './lavenderfacets.js';
 
 export const WALLS_MESH = 'lavender-walls:stone';
-/** The wall stones' tones: cream limestone, pale grey, warm ochre, dusty lavender grey, shaded grey, honey. */
-const TONES = [0xcfc7b4, 0xb9b2a4, 0xc9b995, 0xaaa3a6, 0x9c9588, 0xd2c3a0];
-const JOINT = 0x6a645a;
+/** The wall stones' tones, warm pale limestone (the look pass, 2026-12-22): cream, honey, ochre, sandy, a shaded tan, pale gold. */
+const TONES = [0xe6d6b2, 0xd9c49c, 0xdcbf8c, 0xcdb896, 0xc4ab86, 0xebd9ae];
+const JOINT = 0x7a6650;
 
 /** The tier's share: LITE (bare) none, LOW half, else all. */
 export function tierLevel(/** @type {{ bare?: boolean, rung?: number, name?: string, shadows?: boolean } | null | undefined} */ tier) {

@@ -166,10 +166,10 @@ function rig() {
 const pillars = (scene) => named(scene, 'cue:pillar');
 
 describe('errands in the cue language', () => {
-  it('the five start marks are gone; no marker of any kind until the Pillar', () => {
+  it('a waiting start keeps its own mark (the words name it); no cue of any kind until the Pillar', () => {
     setCuesForced(true);
     const r = rig();
-    expect(r.scene.getObjectByName('errand:mark:sniff')).toBeFalsy();
+    expect(r.scene.getObjectByName('errand:mark:sniff')?.visible).toBe(true);
     r.run(1);
     expect(pillars(r.scene).length).toBe(0);
     expect(r.session.cuePin ?? null).toBeNull();
@@ -231,7 +231,7 @@ describe('errands in the cue language', () => {
     r.run(2);
     expect(named(r.scene, 'cue:burst').length).toBe(0);
   });
-  it('the race flag and pad, the lend marker and the hop chalk are not shown', () => {
+  it('the race flag, pad and hop chalk wait in sight; the gold lend marker is not shown', () => {
     setCuesForced(true);
     const scene = new THREE.Scene();
     const log = createDiscoveryLog(createProgression(memStorage()));
@@ -240,15 +240,15 @@ describe('errands in the cue language', () => {
     const course = [0, 1, 2, 3, 4].map((i) => ({ x: 5 + i * 3, z: 0 }));
     const race = createRaceErrand({ scene, spot: { x: 0, z: 0 }, course, ground: FLAT_GROUND });
     race.update(0.1, cat.position);
-    expect(race.group.getObjectByName('racePennant').visible).toBe(false);
-    expect(race.group.children.find((o) => o.userData.racePad).visible).toBe(false);
+    expect(race.group.getObjectByName('racePennant').visible).toBe(true);
+    expect(race.group.children.find((o) => o.userData.racePad).visible).toBe(true);
     expect(race.cue().to).toEqual({ x: 0, z: 0 });
     const lend = createLendErrand({ scene, spot: { x: 3, z: 3, look: 'parcel', deeds: ['deliver'], who: 'cat', to: { x: 20, z: 3 } }, seed: 1, ground: FLAT_GROUND, cat, log });
     lend.update(0.1);
     expect(scene.getObjectByName('errand:marker')).toBeFalsy();
     expect(lend.cue().take).toBeTruthy(); // the parcel twinkles
     const hop = createHopErrand({ scene, spot: { x: 9, z: 9, look: 'chalk', course }, ground: FLAT_GROUND, cat, log });
-    expect(scene.getObjectByName('errand:mark:hop')).toBeFalsy();
+    expect(scene.getObjectByName('errand:mark:hop')?.visible).toBe(true);
     expect(hop.cue().to).toMatchObject({ x: 9, z: 9 });
     race.dispose(); lend.dispose(); hop.dispose();
   });

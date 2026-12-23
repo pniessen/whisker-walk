@@ -31,7 +31,7 @@ const { build: buildDen } = await import('../src/world/den.js');
 // checks the boundary itself first and then each consumer that depends on it:
 //
 //   * the contact-decal scan (one footprint per top-level child, counts pinned
-//     at 65/46/67/26/20 by this file);
+//     at 65/29/67/26/20 by this file);
 //   * walk.js's caster trim (per-top-level-child height/span classification);
 //   * the dusk userData.window material swap;
 //   * the wind registry (rotates registered Groups);
@@ -50,7 +50,7 @@ const { build: buildDen } = await import('../src/world/den.js');
 const AREAS = [
   // name, builder, decal count (pinned, must not move), den?
   ['neighborhood', buildNeighborhood, 65, false], // 61 + the garden hop's four boxes (src/world/trialsteps.js)
-  ['park', buildPark, 46, false], // 42 + the seat wall's four boxes
+  ['park', buildPark, 29, false], // 42 + the seat wall's four boxes = 46; park big plants: the 17 old trees are replaced by kit crowns whose own trunks draw their foot, so 46 -> 29 (as silhouette.test.js pins)
   ['docks', buildDocks, 67, false],
   // Seaside 26 -> 27: polish-places Task 4's boardwalk end (step board and
   // two posts) is a new low prop on the sand and takes its own decal.

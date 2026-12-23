@@ -23,7 +23,7 @@ const LAVENDER_LIGHT = Object.freeze({
   envScale: G.envScale, fogNear: G.fogNear, fogFar: G.fogFar,
   lawnTint: Object.freeze({ desat: 0, dark: 1, cool: Object.freeze([1, 1, 1]) }),
 });
-const HORIZON = Object.freeze({ kind: 'hills', inner: 78, outer: 140, height: 13, wavelength: 64, color: 0xa4b384, salt: 53, nearColor: G.dryGrass });
+const HORIZON = Object.freeze({ kind: 'hills', inner: 78, outer: 140, height: 7, wavelength: 64, color: 0x98ac86, salt: 53, nearColor: G.dryGrass });
 const _g = [1, 1, 1];
 /** The ground's tint at (x, z): a soft mottle of dry and green grass (the part outside the terraces, seen from the walk's edge). */
 function lavenderGroundTint(/** @type {number} */ x, /** @type {number} */ z) {
