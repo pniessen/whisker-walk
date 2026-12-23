@@ -565,7 +565,7 @@ function ladderC(/** @type {PlaySession} */ s, /** @type {THREE.Vector3} */ catP
   // The teleport gates (?gates=1, src/teleport.js, lazy): either edition, just after the map's gates and on the same terms;
   // a gate she can go through is a 'gate' prompt (its own card), a refusal a sign. Couch play is shut out of a gate
   // until both places' couch rows are ready; a room's host may take one (a guest reads the sign).
-  const tg = k.second ? null : tele.kit?.prompt(s, catP, progression.state, !!s.net, prefetchArea,
+  const tg = tele.kit?.prompt(s, catP, progression.state, !!s.net, prefetchArea,
     !s.prompt && !s.perched && !player.swimming && !s.fight && !s.clanFight?.uiShowing, !s.net || !!s.net.isHost?.());
   if (tg) { s.prompt = /** @type {PlaySession['prompt']} */ (/** @type {unknown} */ (tg.prompt)); setPrompt(tg.text); }
   // Border crossings: a waymark post. After the rest (so

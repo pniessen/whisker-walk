@@ -1,8 +1,8 @@
 # Play-test inventory: every story, job and errand
 
-Written by `node scripts/playtest/inventory.mjs` from `scripts/playtest/items.mjs`, which reads the game's own tables where it has them. 241 items: 237 released, 4 behind a flag. Released ones run first.
+Written by `node scripts/playtest/inventory.mjs` from `scripts/playtest/items.mjs`, which reads the game's own tables where it has them. 252 items: 248 released, 4 behind a flag. Released ones run first.
 
-By kind: story 51, errand of the day 38, finds 12, neighbour quest 4, daily tallies 1, errand 125, job 10.
+By kind: story 58, errand of the day 38, finds 12, neighbour quest 4, daily tallies 1, errand 125, job 14.
 
 ## reef
 
@@ -271,6 +271,28 @@ By kind: story 51, errand of the day 38, finds 12, neighbour quest 4, daily tall
 | `savanna-errand-hop` | errand | errand: hop | yes | the errand's own state and its award |
 | `savanna-errand-stalk` | errand | errand: stalk | yes | the errand's own state and its award |
 
+## hollow
+
+| Item | Kind | What it is | Released | The judge watches |
+|---|---|---|---|---|
+| `hollow-story` | story | the story, from arrival | yes | each step the story names (its own cue) and its end |
+
+## lakefen
+
+| Item | Kind | What it is | Released | The judge watches |
+|---|---|---|---|---|
+| `lakefen-story` | story | the story, from arrival | yes | each step the story names (its own cue) and its end |
+
+## terraces
+
+| Item | Kind | What it is | Released | The judge watches |
+|---|---|---|---|---|
+| `terraces-story` | story | the story, from arrival | yes | each step the story names (its own cue) and its end |
+| `terraces-lead` | job | job: lead | yes | every step of the job (the game's own step counter) |
+| `terraces-maize` | job | job: maize | yes | every step of the job (the game's own step counter) |
+| `terraces-sun` | job | job: sun | yes | every step of the job (the game's own step counter) |
+| `terraces-door` | job | job: door | yes | every step of the job (the game's own step counter) |
+
 ## docks
 
 | Item | Kind | What it is | Released | The judge watches |
@@ -405,6 +427,30 @@ By kind: story 51, errand of the day 38, finds 12, neighbour quest 4, daily tall
 | Item | Kind | What it is | Released | The judge watches |
 |---|---|---|---|---|
 | `cenote-story` | story | the story, from arrival | yes | each step the story names (its own cue) and its end |
+
+## kettle
+
+| Item | Kind | What it is | Released | The judge watches |
+|---|---|---|---|---|
+| `kettle-story` | story | the story, from arrival | yes | each step the story names (its own cue) and its end |
+
+## windisle
+
+| Item | Kind | What it is | Released | The judge watches |
+|---|---|---|---|---|
+| `windisle-story` | story | the story, from arrival | yes | each step the story names (its own cue) and its end |
+
+## alpine
+
+| Item | Kind | What it is | Released | The judge watches |
+|---|---|---|---|---|
+| `alpine-story` | story | the story, from arrival | yes | each step the story names (its own cue) and its end |
+
+## arches
+
+| Item | Kind | What it is | Released | The judge watches |
+|---|---|---|---|---|
+| `arches-story` | story | the story, from arrival | yes | each step the story names (its own cue) and its end |
 
 ## lavender
 

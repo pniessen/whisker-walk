@@ -2,7 +2,7 @@
 // Lifted out of start() (src/coop/index.js); `kit` is what the chunk's parts share, `kit.w` what they change.
 import { coop } from '../coopseam.js';
 import { createMarkers } from './markers.js';
-import { createFinds } from './finds.js';
+import { load } from './lazyload.js';
 import { handleFairEvent } from '../game/fairplay.js';
 import { bus } from '../events.js';
 import { pickSecond, profileOf, createMover, SECOND_ID } from './second.js';
@@ -103,15 +103,20 @@ export function createCatTwo(/** @type {CoopKit} */ kit, /** @type {{ release: (
         w.tag = t;
       }
     }
-    if (ctx.progression && ctx.log) {
-      w.finds = createFinds(/** @type {Parameters<typeof createFinds>[0]} */ ({
-        ctx, tally, pick: () => w.pick,
-        drawn: () => w.cur?.remotes?.list.find((e) => e.playerId === SECOND_ID)?.group,
-        said: (/** @type {number} */ slot, /** @type {string} */ label, /** @type {number} */ points) => { hud?.chipShow([slot], [nameOne(), nameTwo()], 2500); if (points > 0) pop(slot, points); },
-      }));
-      // cat one's finds are the walk's own awards: counted here, so the summary says who found what
-      w.offBus = bus.on('discovery', (/** @type {{ type?: string, key?: string }} */ e) => { if (w.finds && !w.finds.busy && isFind(e)) tally[0]++; });
+    let here = true; // false once attach has returned: a late arrival checks she is still here
+    if (ctx.progression && ctx.log) { // cat two's finds: a lazy chunk (finds.js), at hand a moment after she joins
+      load('finds', () => import('./finds.js'), (m) => {
+        if (w.finds || (!here && (w.cur !== s || !state.joined))) return; // she left, or the place changed, while it came
+        w.finds = m.createFinds(/** @type {Parameters<typeof m.createFinds>[0]} */ ({
+          ctx, tally, pick: () => w.pick,
+          drawn: () => w.cur?.remotes?.list.find((e) => e.playerId === SECOND_ID)?.group,
+          said: (/** @type {number} */ slot, /** @type {string} */ label, /** @type {number} */ points) => { hud?.chipShow([slot], [nameOne(), nameTwo()], 2500); if (points > 0) pop(slot, points); },
+        }));
+        // cat one's finds are the walk's own awards: counted here, so the summary says who found what
+        w.offBus = bus.on('discovery', (/** @type {{ type?: string, key?: string }} */ e) => { if (w.finds && !w.finds.busy && isFind(e)) tally[0]++; });
+      });
     }
+    here = false;
     rides.attach(s, ctx.log && ctx.progression ? { // what a ride gives is the household's: the walk's own fair events, keyed by its log
       ride: (id) => handleFairEvent({ type: 'ride', ride: id }, fairCtx(s)),
       lap: () => handleFairEvent({ type: 'boat-lap' }, fairCtx(s)),

@@ -47,7 +47,7 @@ const LEAD = Object.freeze({
       handoff: { sight: 'The mother llama stands in the pen on the fourth terrace, calling, her head high, and the young llama beside her looks down the stairs toward the pool', at: at2(LEAD_START), sound: 'call', actor: { who: 'herd', act: 'call' } },
       beacon: { sight: 'twinkles on the llamas in the pen, and the mother calling', at: at2(LEAD_START), sound: 'call', actor: { who: 'herd', act: 'call' } },
       notice: { x: PEN_LISTEN.x, y: 3.9, z: PEN_LISTEN.z }, state: 'she is at the llama pen, where the mother called', stamp: '🦙',
-      kidSays: 'Climb to the llama pen. The mother llama is calling.',
+      kidSays: 'Climb the stairs to the llama pen on the fourth terrace. The mother llama is calling.',
     },
     { // 2. walk down the stairs and over the bridge to the pool; the young llama follows her, and the family follows it
       kind: 'lead', where: { x: HERD_HOME.x, z: HERD_HOME.z, r: HERD_HOME_R },
@@ -82,7 +82,7 @@ const MAIZE = Object.freeze({
       handoff: { sight: 'A bundle of maize lies by the store hut on the second terrace, with a column of light standing on it', at: at2(MAIZE_AT), shaft: at2(MAIZE_AT) },
       beacon: { sight: 'a column of light and a twinkle on the bundle of maize by the store', at: at2(MAIZE_AT), shaft: at2(MAIZE_AT) },
       notice: { x: STORE_LISTEN.x, y: 1.6, z: STORE_LISTEN.z }, state: 'she is at the store, by the maize', stamp: '🌽',
-      kidSays: 'Walk to the store hut. There is a bundle of maize.',
+      kidSays: 'Walk to the store hut on the second terrace. There is a bundle of maize.',
     },
     { // 2. pick the bundle up
       kind: 'carry', item: 'terraces-maize', itemKind: 'seedbag', itemAt: at2(MAIZE_AT), grab: true, where: { x: MAIZE_AT.x, z: MAIZE_AT.z, r: MAIZE_R },
@@ -150,7 +150,7 @@ const DOOR = Object.freeze({
       handoff: { sight: 'A little stone door with a carved sun stands in the wall of the fourth terrace, and a bright sun mark lies on the ground at each side of it', at: at2(DOOR_AT) },
       beacon: { sight: 'a twinkle on the little stone door in the wall of the fourth terrace', at: at2(DOOR_AT) },
       notice: { x: DOOR_LISTEN.x, y: 3.9, z: DOOR_LISTEN.z }, state: 'she is at the little stone door', stamp: '🚪',
-      kidSays: 'Walk to the little stone door in the fourth terrace\'s wall.',
+      kidSays: 'Walk to the little stone door in the back wall of the fourth terrace, west of the llama pen.',
     },
     { // 2. the door slides down into the ground once two cats stand on the sun marks (alone, or when the friend goes, it opens by itself)
       kind: 'listen', where: { x: DOOR_LISTEN.x, z: DOOR_LISTEN.z, r: DOOR_LISTEN_R + 2 }, hold: 1.2,

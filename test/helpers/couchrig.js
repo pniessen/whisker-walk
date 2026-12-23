@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { stubCanvasDocument } from './canvas.js';
 import { memoryStorage } from './storage.js';
+import './couchwarm.js';
 
 stubCanvasDocument({ pointerLock: true, measureText: 10 });
 export const { coop } = await import('../../src/coopseam.js');

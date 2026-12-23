@@ -6,9 +6,10 @@ import { hash01 } from './hashmath.js';
 import { paint, place, blob } from './hollowkit.js';
 import * as P from './castlehillplan.js';
 import { drawOldTrees } from './castlehilltrees.js';
+import { parapets, walkFlags, tread, stumpStones } from './castlehillstone.js';
 
 const L = P.LOOK;
-const C = Object.freeze({ stoneLight: 0xdcd2bc, stoneDark: 0xa89c86, wood: 0x8a6a46, woodDark: 0x6b4f33, bark: 0x6b4a2e, apple: 0xc8352a, tile: 0xb4573c, gold: 0xd9a93a, daisy: 0xf6f2e4, buttercup: 0xf2d44a, wallflower: 0xe58a2f, violet: 0x8f6fb5, water: 0x9cc9d8, cloth: 0xc2503c, hill: [0x93b394, 0xa3bf9f, 0xb2cbae] });
+const C = Object.freeze({ stoneLight: 0xc8b694, stoneDark: 0xa89c86, wood: 0x8a6a46, woodDark: 0x6b4f33, bark: 0x6b4a2e, apple: 0xc8352a, tile: 0xb4573c, gold: 0xd9a93a, daisy: 0xf6f2e4, buttercup: 0xf2d44a, wallflower: 0xe58a2f, violet: 0x8f6fb5, water: 0x9cc9d8, cloth: 0xc2503c, hill: [0x93b394, 0xa3bf9f, 0xb2cbae] });
 const BASE = 5.5; // the masonry stands on this: under the hill's top (y 6), so no wall hangs in the air
 const box = (/** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ d) => new THREE.BoxGeometry(w, h, d);
 /** @typedef {ReturnType<typeof import('./hollowkit.js').createKit>} Kit */
@@ -89,39 +90,22 @@ export function causeway(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
   }
 }
 
-/** The castle's raised walk, piece by piece: masonry, a lighter top, a parapet each side (open sides left out), the stairs' treads, and a few merlons. */
+/** The castle's raised walk, piece by piece: masonry, the walk's flagstones, the stairs' treads; then every parapet and merlon from the plan's solids (castlehillstone.js). */
 export function walls(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
-  for (const p of P.castlePieces()) {
+  P.castlePieces().forEach((p, i) => {
     const len = Math.hypot(p.x1 - p.x0, p.z1 - p.z0), tone = hash01(p.x0, p.z0, 5);
     if (p.kind === 'stair') {
       const n = Math.max(1, Math.round(len / 0.5));
-      for (let i = 0; i < n; i++) { // true steps: the same slope as the ground, in treads of 0.5 m
-        const t0 = i / n, t1 = (i + 1) / n, y = p.y0 + (p.y1 - p.y0) * ((t0 + t1) / 2);
-        const q = { ...p, x0: p.x0 + (p.x1 - p.x0) * t0, z0: p.z0 + (p.z1 - p.z0) * t0, x1: p.x0 + (p.x1 - p.x0) * t1, z1: p.z0 + (p.z1 - p.z0) * t1, y0: y, y1: y };
-        kit.put(i % 2 ? 'stonelight' : 'stone', M.paint, paint(wedge(q), i % 2 ? C.stoneLight : L.stone, tone));
+      for (let k = 0; k < n; k++) { // true steps: the same slope as the ground, in treads of 0.5 m
+        const t0 = k / n, t1 = (k + 1) / n, y = p.y0 + (p.y1 - p.y0) * ((t0 + t1) / 2);
+        tread(kit, M, wedge({ ...p, x0: p.x0 + (p.x1 - p.x0) * t0, z0: p.z0 + (p.z1 - p.z0) * t0, x1: p.x0 + (p.x1 - p.x0) * t1, z1: p.z0 + (p.z1 - p.z0) * t1, y0: y, y1: y }), i * 50 + k);
       }
     } else {
       kit.put('stone', M.paint, paint(wedge(p), L.stone, tone * 0.6));
-      kit.put('stonelight', M.paint, paint(onSlope(p, 0, 0.04, p.width + 0.2, 0.16), C.stoneLight, 0.3)); // the walk's top slab, a hair wider
+      walkFlags(kit, M, p, 100 + i);
     }
-    if (p.kind === 'floor') { floorParapets(kit, M, p); continue; }
-    for (const s of [-1, 1]) { // the parapets: the wall's own on the walk, a rail on the stairs
-      const h = p.kind === 'stair' ? 0.6 : P.WALL.parapetH;
-      kit.put('stonelight', M.paint, paint(onSlope(p, s * (p.width / 2 - 0.15), h / 2, 0.3, h), C.stoneLight, 0.4));
-      if (p.kind === 'wall') for (let m = 0.6; m < len - 0.3; m += 1.3) if (hash01(p.x0 + m, p.z0 * s, 8) > 0.28) kit.put('stonelight', M.paint, paint(onSlope(p, s * (p.width / 2 - 0.15), h + 0.14, 0.34, 0.28, (m - 0.22) / len, (m + 0.22) / len), C.stoneLight, 0.6)); // the merlons, a few worn away
-    }
-  }
-}
-function floorParapets(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @type {P.CHPiece} */ p) {
-  const vertical = p.x0 === p.x1, y = p.y0, h = 0.7;
-  const xa = vertical ? p.x0 - p.width / 2 : Math.min(p.x0, p.x1), xb = vertical ? p.x0 + p.width / 2 : Math.max(p.x0, p.x1);
-  const za = vertical ? Math.min(p.z0, p.z1) : p.z0 - p.width / 2, zb = vertical ? Math.max(p.z0, p.z1) : p.z0 + p.width / 2;
-  const open = p.open ?? '';
-  const put = (/** @type {number} */ w, /** @type {number} */ d, /** @type {number} */ x, /** @type {number} */ z) => kit.put('stonelight', M.paint, paint(place(box(w, h, d), x, y + h / 2 + 0.1, z), C.stoneLight, 0.4));
-  if (!open.includes('n')) put(xb - xa, 0.34, (xa + xb) / 2, za + 0.17);
-  if (!open.includes('s')) put(xb - xa, 0.34, (xa + xb) / 2, zb - 0.17);
-  if (!open.includes('w')) put(0.34, zb - za, xa + 0.17, (za + zb) / 2);
-  if (!open.includes('e')) put(0.34, zb - za, xb - 0.17, (za + zb) / 2);
+  });
+  parapets(kit, M);
 }
 
 /** The gatehouse: two piers, the arch over the passage and a lintel over that (the wall walk does not cross it: the passage is on the courtyard's level). */
@@ -203,17 +187,17 @@ export function crown(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
   for (const s of [-1, 1]) kit.put('dark', M.paint, paint(place(box(0.7, 1.1, 0.06), T.x + s * 1.3, T.floorY - 2.2, T.z + T.size / 2 + 0.01), 0x4a463e, 0)); // two slit windows on the courtyard face
   for (const n of [P.NOOK_GATE, P.NOOK_LOOKOUT]) { // a pole and a pennant on each of the other two nooks
     const sx = n.x < 0 ? -1 : 1;
-    kit.put('wood', M.paint, paint(place(box(0.08, 2.6, 0.08), n.x + sx * 1.15, n.floorY + 1.3, n.z + 1.15), C.woodDark, 0));
-    kit.put('cloth', M.paint, paint(place(box(0.7, 0.4, 0.03), n.x + sx * 1.15 - sx * 0.38, n.floorY + 2.3, n.z + 1.15), C.cloth, 0));
+    kit.put('wood', M.paint, paint(place(box(0.08, 2.6, 0.08), n.x + sx * 1.33, n.floorY + 1.3, n.z + 1.33), C.woodDark, 0));
+    kit.put('cloth', M.paint, paint(place(box(0.7, 0.4, 0.03), n.x + sx * 1.33 - sx * 0.38, n.floorY + 2.3, n.z + 1.33), C.cloth, 0));
   }
   const S = P.BROKEN_CORNER; // the broken corner: a round of fallen stone, nests of twigs, wallflowers
   kit.put('stone', M.paint, paint(place(new THREE.CylinderGeometry(P.STUMP_R + 0.3, P.STUMP_R + 0.6, S.stumpY - BASE, 9), S.x, (S.stumpY + BASE) / 2 - 0.1, S.z), L.stone, 0.5));
-  for (let i = 0; i < 6; i++) {
-    const a = i * 1.05, r = 1.1 + hash01(i, 5, 11) * 0.7;
-    kit.put('stonelight', M.paint, paint(place(box(0.7, 0.5 + hash01(i, 6, 11) * 0.5, 0.6), S.x + Math.cos(a) * r, S.stumpY + 0.2, S.z + Math.sin(a) * r, { yaw: a, roll: (hash01(i, 7, 11) - 0.5) * 0.4 }), C.stoneLight, 0.5));
+  stumpStones(kit, M);
+  for (const st of [P.STUMP_STONES[1], P.STUMP_STONES[3]]) kit.put('bark', M.paint, paint(blob(st.x, S.stumpY + 0.25 + st.h, st.z, 0.3, 140, { squash: 0.6 }), 0x7a5a3a, 0)); // the jackdaws' nests, on two fallen stones (out of her way)
+  for (let i = 0; i < 4; i++) { // the blocks the gap lost, tumbled down the outside of the wall (the walk keeps only the low bands either side: castlehillstone.js)
+    const x = -4 + i * 1.7 + hash01(i, 2, 15), z = P.WALL.ring.minZ - 1.6 - hash01(i, 1, 15) * 0.8;
+    kit.put('rubble', M.paint, paint(place(box(0.8, 0.45, 0.6), x, P.hillY(x, z) + 0.15, z, { yaw: i * 0.9, roll: 0.2 }), i % 2 ? L.stone : C.stoneDark, 0.5));
   }
-  for (const [dx, dz] of [[-0.4, 0.3], [0.5, -0.5]]) kit.put('bark', M.paint, paint(blob(S.x + dx, S.stumpY + 0.55, S.z + dz, 0.38, 140, { squash: 0.6 }), 0x7a5a3a, 0)); // the jackdaws' nests
-  for (let i = 0; i < 4; i++) kit.put('rubble', M.paint, paint(place(box(0.8, 0.45, 0.6), -4 + i * 1.7 + hash01(i, 2, 15), P.CRUMBLED_GAP.ledgeY + 0.2, P.WALL.ring.minZ + 1 - 0.4 + hash01(i, 1, 15) * 0.8, { yaw: i * 0.9 }), i % 2 ? L.stone : C.stoneDark, 0.5)); // tumbled blocks on the ledge
 }
 
 /** Ivy on the outside of the walls and flowers at their feet and in the ditch: small lumps and dots, merged. */

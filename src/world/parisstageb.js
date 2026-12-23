@@ -6,9 +6,9 @@ import { ST } from './parisstages.js';
 import * as P from './parisplan.js';
 import * as K from './hollowkit.js';
 import { parisMaterials, box, lamp, planeTree, addKit } from './pariskit.js';
-import { drawFar } from './parisfar.js';
+import { drawFar } from './parisfar.js'; import { drawLawn, drawLawnGround } from './parislawn.js'; // the tower's lawn to the west
 import { createParisLife } from './parislife.js'; import { addAir } from './parisair.js'; import * as RB from './parisrockbark.js'; import { addParisLight } from './parislight.js'; import { addWater } from './pariswater.js'; // the rock-and-bark beauty pass; the light-and-colour pass
-import { addParisDetail } from './parisdetail.js'; import { addWild } from './parislifewild.js';
+import { addParisDetail } from './parisdetail.js'; import { addWild } from './parislifewild.js'; import { addTower } from './paristowerlife.js';
 import { drawCrowns, limeWall, tickCrowns } from './parisplants.js'; import { drawUndergrowth, tickUndergrowth } from './parisundergrowth.js';
 import { paintParisGround, withGround } from './parisground.js';
 import { addFirstView } from './parisfirst.js';
@@ -104,8 +104,8 @@ function drawCafe(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
 function facade(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @type {number} */ cx, /** @type {number} */ w, /** @type {number} */ zf, /** @type {number} */ y, /** @type {number} */ n, /** @type {number} */ face) {
   for (let i = 0; i < n; i++) {
     const x = cx - w / 2 + ((i + 0.5) * w) / n;
-    box(kit, M, 'shutters', x, y + 0.9, zf + face * 0.02, 1.0, 1.4, 0.06, 0x35404a);
-    for (const s of [-1, 1]) box(kit, M, 'shutters', x + s * 0.68, y + 0.85, zf + face * 0.04, 0.32, 1.5, 0.06, 0x6f8f7a);
+    box(kit, M, 'cafe', x, y + 0.9, zf + face * 0.02, 1.0, 1.4, 0.06, 0x35404a);
+    for (const s of [-1, 1]) box(kit, M, 'cafe', x + s * 0.68, y + 0.85, zf + face * 0.04, 0.32, 1.5, 0.06, 0x6f8f7a);
   }
 }
 
@@ -115,7 +115,7 @@ function drawTown(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
   box(kit, M, 'walls', Bk.x, QY, Bk.z, Bk.w, hb, Bk.d, CREAM);
   prism(kit, M, 'zinc', Bk.x - Bk.w / 2 - 0.3, Bk.x + Bk.w / 2 + 0.3, Bk.z - Bk.d / 2 - 0.3, Bk.z + Bk.d / 2 + 0.3, Bk.z, QY + hb, QY + hb + 1.6, ZINC);
   const fz = Bk.z - Bk.d / 2;
-  box(kit, M, 'shutters', Bk.x, QY, fz - 0.03, 1.1, 2.1, 0.08, 0x8a3b3b); // the door
+  box(kit, M, 'cafe', Bk.x, QY, fz - 0.03, 1.1, 2.1, 0.08, 0x8a3b3b); // the door
   for (let i = 0; i < 6; i++) box(kit, M, 'cafe', Bk.x - 1.5 + i * 0.6, QY + 2.45, fz - 0.7, 0.6, 0.05, 1.4, i % 2 ? WHITE : 0xd9a05a);
   facade(kit, M, Bk.x + 2.3, 2.6, fz, QY + 0.7, 1, -1);
   facade(kit, M, Bk.x - 2.6, 2.4, fz, QY + 0.7, 1, -1);
@@ -131,7 +131,7 @@ function drawTown(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
   for (let i = 0; i < P.ZINC_ROOF.dormers; i++) { // dormers on the front slope
     const dx = x0 + (Mn.w * (i + 0.5)) / P.ZINC_ROOF.dormers, dz = z0 + 4.4, dy = QY + wall + 0.1 + ((ridge - wall - 0.1) * (dz - (z0 + 2.6))) / (((z0 + 2.6 + z1) / 2 - 0.5) - (z0 + 2.6));
     box(kit, M, 'walls', dx, dy - 0.2, dz, 1.4, 1.5, 1.2, CREAM);
-    box(kit, M, 'shutters', dx, dy + 0.1, dz - 0.62, 0.8, 0.8, 0.05, 0x35404a);
+    box(kit, M, 'cafe', dx, dy + 0.1, dz - 0.62, 0.8, 0.8, 0.05, 0x35404a);
     prism(kit, M, 'zinc', dx - 0.85, dx + 0.85, dz - 0.75, dz + 0.75, dz, dy + 1.3, dy + 1.9, ZINC);
   }
   for (let i = 0; i < 12; i++) { // the chimney pots along the ridge
@@ -155,14 +155,14 @@ function drawEdges(/** @type {Kit} */ kit, /** @type {Mats} */ M, /** @type {Set
   box(kit, M, 'walls', B.maxX + 1.4, 0, 0, 2.4, 3.6, 2 * B.maxZ + 8, 0xb7a98c);
   box(kit, M, 'walls', 0, 0, B.maxZ + 1.4, 2 * B.maxX + 8, 3.7 + 2.0, 2.4, 0xb7a98c);
   for (const t of limeWall()) if (!done.has(`${t.x},${t.z}`)) planeTree(kit, M, t.x, yAt(t.z), t.z, t.s, 0x8aa65a);
-  box(kit, M, 'walls', B.minX - 1.0, 0, 0, 0.8, 1.2, 2 * B.maxZ + 8, 0xb7a98c);
+  box(kit, M, 'walls', B.minX - 1.0, 0, (P.NORTH_WALL.z + B.maxZ + 4) / 2, 0.8, 1.2, B.maxZ + 4 - P.NORTH_WALL.z, 0xb7a98c); // the quays' west wall only: north of the river the lawn runs on
 }
 
 /** @type {WeakMap<THREE.Scene, NonNullable<ReturnType<typeof paintParisGround>>>} */ const painted = new WeakMap(); // each build's painted lawn (parisground.js), tiered and dressed by that scene's life
 
 ST.b = Object.freeze({
   draw(/** @type {THREE.Scene} */ scene, /** @type {unknown} */ quality, /** @type {boolean} */ reducedMotion) {
-    const paint = paintParisGround(scene);
+    drawLawnGround(scene); const paint = paintParisGround(scene); // the lawn's ground first, so it keeps the plain grass
     if (paint) painted.set(scene, paint);
     const M = parisMaterials();
     const kit = K.createKit('parisb');
@@ -177,9 +177,9 @@ ST.b = Object.freeze({
     drawTown(kit, M);
     drawBarge(kit, M);
     drawEdges(kit, M, done);
-    drawFar(kit, M);
+    drawFar(kit, M); drawLawn(kit, M, scene);
     addKit(scene, kit); RB.draw(scene); drawUndergrowth(scene, quality, reducedMotion);
   },
   colliders: () => [], // every solid thing is parisplan.js's quaysColliders(), which paris.js hands the walk
-  life: (/** @type {Parameters<typeof createParisLife>[0]} */ ctx) => { RB.thin(ctx.scene, ctx.tier); return addWild(addWater(addParisLight(withGround(addAir(addFirstView(/** @type {ReturnType<typeof createParisLife>} */ (/** @type {unknown} */ (addWind(/** @type {Parameters<typeof addWind>[0]} */ (addParisDetail(createParisLife({ ...ctx, onFrame: (t, cat) => { tickCrowns(t, cat); tickUndergrowth(t, cat); } }), ctx)), ctx))), ctx), ctx), ctx, painted.get(ctx.scene) ?? null), ctx), ctx), ctx); }, // the wild animals (parislifewild.js), the landmark-and-walls detail, the breeze, the far view's cloud shadows, and the painted ground's tier and stones (parisground.js); the trees' clock is handed in (the story reads parislife.js, so it is not imported there)
+  life: (/** @type {Parameters<typeof createParisLife>[0]} */ ctx) => { RB.thin(ctx.scene, ctx.tier); return addTower(addWild(addWater(addParisLight(withGround(addAir(addFirstView(/** @type {ReturnType<typeof createParisLife>} */ (/** @type {unknown} */ (addWind(/** @type {Parameters<typeof addWind>[0]} */ (addParisDetail(createParisLife({ ...ctx, onFrame: (t, cat) => { tickCrowns(t, cat); tickUndergrowth(t, cat); } }), ctx)), ctx))), ctx), ctx), ctx, painted.get(ctx.scene) ?? null), ctx), ctx), ctx), ctx); }, // the wild animals (parislifewild.js), the iron tower (paristowerlife.js), the landmark-and-walls detail, the breeze, the far view's cloud shadows, and the painted ground's tier and stones (parisground.js); the trees' clock is handed in (the story reads parislife.js, so it is not imported there)
 });
