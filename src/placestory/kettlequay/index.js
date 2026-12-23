@@ -130,7 +130,7 @@ export function start(host) {
     prompt: (/** @type {Pt} */ p) => { lastAct = act(p); return lastAct?.text ?? null; },
     interact() { lastAct?.run(); lastAct = null; },
     meow() { if (beat === BEAT.KITTEN && !sat) host.say(phrase('kettlequay.story.nearer')); }, // (a second ask: the help is also the cue marks')
-    cue: () => kettlequayCue({ beat, plate: nearestPlate(host.cat.position), kitten: k }),
+    cue: () => kettlequayCue({ beat, plate: nearestPlate(host.cat.position), cat: host.cat.position, kitten: k }),
     dispose() {
       gone = true;
       if (running.now === live) running.now = null;

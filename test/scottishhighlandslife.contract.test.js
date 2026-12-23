@@ -69,6 +69,18 @@ describe("Scottish Highlands: the life (slice 2)", () => {
     expect(life.state().heron.away).toBe(0);
     life.dispose();
   });
+  it("the heron flies clear of the reeds with its legs trailing, and stands on them on the ground (look pass 2)", () => {
+    const mid = Q.heronAt(0.5, { x: 0, y: 0, z: 0 });
+    expect(mid.y).toBeGreaterThan(2.2);
+    expect(Q.heronTuckAt(0) + Q.heronTuckAt(1)).toBeLessThan(1e-9);
+    expect(Q.heronTuckAt(0.2)).toBe(1);
+    const { scene, life } = make();
+    run(life, { x: P.HERON_SPOT.x + 1, z: P.HERON_SPOT.z }, 1.2);
+    const bird = scene.getObjectByName("scottishhighlands:heron");
+    const legs = bird.children.filter((c) => c.rotation.x > 1.2);
+    expect(legs.length).toBe(1);
+    life.dispose();
+  });
   it("says what to press at each, and every press answers", () => {
     const bleat = vi.fn(), tick = vi.fn();
     const { life } = make(false, { bleat, tick });
@@ -111,6 +123,42 @@ describe("Scottish Highlands: the life (slice 2)", () => {
     expect([scene.fog.near, scene.fog.far]).toEqual([40, 130]);
   });
   it("names nothing the care section forbids", () => {
-    for (const f of ["scottishhighlandslife", "scottishhighlandslifepose"]) expect(readSource(`src/world/${f}.js`)).not.toMatch(/tartan|flag|whisky|bagpipe|kelpie|kilt/i);
+    for (const f of ["scottishhighlandslife", "scottishhighlandslifepose", "scottishhighlandsflora"]) expect(readSource(`src/world/${f}.js`)).not.toMatch(/tartan|flag|whisky|bagpipe|kelpie|kilt/i);
+  });
+});
+
+// Look pass 2 (round 2 of the look): the soft plants, the tree groves and the field wall.
+describe("Scottish Highlands: look pass 2", async () => {
+  const F = await import("../src/world/scottishhighlandsflora.js");
+  const dry = (p) => P.pathGap(p.x, p.z) > 0 && P.waterGap(p.x, p.z) > 0;
+  it("the heather lies in broad drifts and path-edge clumps, off every trail and out of the water", () => {
+    const h = F.heatherPlacements();
+    expect(h.length).toBeGreaterThan(500);
+    expect(h.every(dry)).toBe(true);
+    expect(h.filter((p) => P.pathGap(p.x, p.z) < 1.2).length).toBeGreaterThan(40);
+  });
+  it("bracken and pale grass grow on dry ground off the trails; the reeds stand in the shallows; the shingle lies on the shore", () => {
+    for (const list of [F.brackenPlacements(), F.paleGrassPlacements()]) { expect(list.length).toBeGreaterThan(30); expect(list.every(dry)).toBe(true); }
+    const reeds = F.reedPlacements();
+    expect(reeds.length).toBeGreaterThan(30);
+    expect(reeds.every((p) => P.waterGap(p.x, p.z) < 0 && P.waterGap(p.x, p.z) > -1.4)).toBe(true);
+    const sh = F.shinglePlacements();
+    expect(sh.length).toBeGreaterThan(80);
+    expect(sh.every((p) => P.waterGap(p.x, p.z) >= 0.05 && P.waterGap(p.x, p.z) <= 1.6)).toBe(true);
+  });
+  it("Scots pines and rowans stand in groups, off the trails and the water, and each trunk is a collider", () => {
+    const pines = P.pines(), rowans = P.rowans();
+    expect(pines.length).toBeGreaterThanOrEqual(10);
+    expect(rowans.length).toBeGreaterThanOrEqual(6);
+    for (const list of [pines, rowans]) expect(list.filter((t) => !list.some((o) => o !== t && Math.hypot(o.x - t.x, o.z - t.z) < 9)).length).toBeLessThanOrEqual(1); // one lone rowan by the bothy at most
+    expect([...pines, ...rowans].every(dry)).toBe(true);
+    for (const t of [...pines, ...rowans]) expect(cols.some((c) => Math.hypot(c.x - t.x, c.z - t.z) < 0.01)).toBe(true);
+  });
+  it("the field wall has two open gaps and a stile the trail runs through, and its posts are solid", () => {
+    const posts = P.fieldWallPosts();
+    for (const g of P.FIELD_WALL.gaps) expect(posts.some((p) => Math.abs(p.x - g) < 1)).toBe(false);
+    expect(posts.every((p) => !P.onPath(p.x, p.z))).toBe(true);
+    expect(P.onPath((P.FIELD_WALL.toX + P.FIELD_WALL.stileX) / 2, P.FIELD_WALL.z)).toBe(true);
+    for (const p of posts) expect(cols.some((c) => Math.hypot(c.x - p.x, c.z - p.z) < 0.01)).toBe(true);
   });
 });

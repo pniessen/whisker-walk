@@ -61,15 +61,15 @@ export function drawHeron(/** @type {THREE.Material} */ mat) {
   const root = new THREE.Group();
   root.add(blobMesh([
     ball(0.28, 0, 0.82, -0.05, HERON_GREY, { sx: 0.7, sy: 0.75, sz: 1.4 }),
-    box(0.035, 0.66, 0.035, -0.08, 0.33, 0, 0x8a7a4a), box(0.035, 0.66, 0.035, 0.08, 0.33, 0, 0x8a7a4a),
     box(0.12, 0.06, 0.34, 0, 0.82, -0.52, 0x55626e, { pitch: -0.35 }),
   ], mat));
   const neck = pivot(root, 0, 0.92, 0.24, blobMesh([
     box(0.09, 0.5, 0.09, 0, 0.22, 0.05, 0xdfe2e4, { pitch: 0.22 }), ball(0.11, 0, 0.5, 0.13, 0xf2f2ee),
     box(0.1, 0.03, 0.18, 0, 0.56, 0.08, 0x2c3238), paint(place(new THREE.ConeGeometry(0.05, 0.36, 5), 0, 0.49, 0.39, { pitch: Math.PI / 2 }), 0xe0a83a, 0),
   ], mat));
+  const legs = pivot(root, 0, 0.68, -0.04, blobMesh([box(0.035, 0.68, 0.035, -0.08, -0.34, 0, 0x8a7a4a), box(0.035, 0.68, 0.035, 0.08, -0.34, 0, 0x8a7a4a)], mat));
   const wings = [-1, 1].map((side) => pivot(root, side * 0.14, 0.9, -0.05, blobMesh([box(0.85, 0.035, 0.34, side * 0.42, 0, 0, HERON_GREY), box(0.28, 0.03, 0.24, side * 0.95, 0, -0.03, 0x55626e)], mat)));
-  return { root, neck, wings };
+  return { root, neck, wings, legs };
 }
 
 /** A far deer's neck, head and low antlers, hinged at the shoulder (the bodies are part of the stage's ridge). */
@@ -217,10 +217,11 @@ export function createScottishhighlandsLife(/** @type {LifeCtx} */ ctx) {
     const flying = away > 0 && away < 1;
     const toAway = Math.atan2(Q.HERON_AWAY.x - P.HERON_SPOT.x, Q.HERON_AWAY.z - P.HERON_SPOT.z);
     bird.root.rotation.y = flying ? toAway + (awayFor > 0 ? 0 : Math.PI) : 0.6;
-    bird.wings.forEach((w, i) => { w.visible = flying; w.rotation.z = (i ? 1 : -1) * Math.sin(T * 8) * 0.5; });
+    bird.wings.forEach((w, i) => { w.visible = flying; w.rotation.z = (i ? 1 : -1) * Math.sin(T * 4.5) * 0.6; });
+    const tuck = Q.heronTuckAt(away); bird.legs.rotation.x = 1.45 * tuck;
     const looking = near(cat, bird.root.position) < Q.NOTICE.heron;
     bird.neck.rotation.set(greeted === 'heron' ? -0.3 : 0, looking && cat && !flying ? turnTo(bird.root, cat) : 0, 0);
-    bird.neck.scale.y = greeted === 'heron' ? 1.3 : 1;
+    bird.neck.scale.y = greeted === 'heron' ? 1.3 : 1 - 0.4 * tuck;
     spottable[2].pos.set(hp.x, hp.y + 0.9, hp.z);
   }
 
