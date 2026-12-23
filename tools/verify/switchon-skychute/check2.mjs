@@ -1,7 +1,7 @@
 // Item 2: ?coop=1 with a second pad. Cat two does the whole journey alone, then both together, then one flies while the other walks
 // (the cameras are sampled through the drift: no jump bigger than the cat's own move). Cat two is read, never moved.
 import { open, sleep, B, where, enter, measure, SPEED, steerTo } from './drive.mjs';
-import { check as chk } from './lib.mjs';
+import { check as chk, catchCam } from './lib.mjs';
 import { journey, backToA, PAD_C } from './journey.mjs';
 const R = [];
 const check = (n, ok, info) => chk(R, n, ok, info);
@@ -16,7 +16,7 @@ const two = { i: 1, pos: where2, press: (w) => p.tap(w === 'interact' ? B.square
 /** The cameras, sampled while fn runs: the largest step of each between samples, against its cat's own. */
 async function calm(fn, tag) {
   let go = true; const big = { c1: 0, c2: 0, cat1: 0, cat2: 0, n: 0 };
-  const sample = () => p.ev(`import('/src/coopseam.js').then((m) => { const a = window.__ww.session.camera ?? null; const b = m.coop.second?.() ?? null; const c1 = window.__ww.session.cat.position; const c2 = m.coop.secondPos?.();
+  const sample = () => p.ev(`import('/src/coopseam.js').then((m) => { const a = window.__cam1 ?? null; const b = m.coop.second?.() ?? null; const c1 = window.__ww.session.cat.position; const c2 = m.coop.secondPos?.();
     const v = (o) => (o ? [o.x, o.y, o.z] : null); return { a: v(a?.position), b: v(b?.position), c1: v(c1), c2: v(c2), split: document.documentElement.classList.contains('coop-split') }; })`);
   const d = (u, v) => (u && v ? Math.hypot(u[0] - v[0], u[1] - v[1], u[2] - v[2]) : 0);
   const watcher = (async () => { let last = await sample(); const splits = new Set([last.split]); while (go) { await sleep(150); const now = await sample(); splits.add(now.split); big.n++;
@@ -25,7 +25,7 @@ async function calm(fn, tag) {
 }
 try {
   await enter(p);
-  console.log('fps', await measure(p), 'slow', SPEED.slow);
+  console.log('fps', await measure(p), 'slow', SPEED.slow, 'camera', await catchCam(p));
   for (let n = 0; n < 8 && !(await where2().catch(() => null)); n++) { await p.tap(B.cross, 1); await sleep(1500); }
   await sleep(3000);
   const w0 = await where2();
@@ -33,10 +33,10 @@ try {
   await p.shot('c2-0-joined');
   // 1. cat two alone (cat one stands at the start)
   await calm(() => journey(p, { ...two, tag: 'c2-two', swoopTest: true }), 'c2-two');
-  await backToA(p, { ...two, tag: 'c2-two' });
+  await backToA(p, { ...two, tag: 'c2-two', hop: true });
   // 2. both together, side by side
   await Promise.all([journey(p, { ...one, tag: 'c2-both-one' }), (async () => { await sleep(2500); return journey(p, { ...two, tag: 'c2-both-two' }); })()]);
-  await Promise.all([backToA(p, { ...one, tag: 'c2-both-one' }), backToA(p, { ...two, tag: 'c2-both-two' })]);
+  await Promise.all([backToA(p, { ...one, tag: 'c2-both-one' }), backToA(p, { ...two, tag: 'c2-both-two', hop: true })]);
   // 3. cat one flies while cat two walks to and fro on island A
   let walking = true;
   const stroll = (async () => { let k = 0; while (walking) { const t = k++ % 2 ? { x: PAD_C.x - 4, z: PAD_C.z + 5 } : { x: PAD_C.x - 1, z: PAD_C.z + 9 }; await steerTo(p, t.x, t.z, { i: 1, getPos: where2, tol: 0.8, ms: 9000 }); } })();

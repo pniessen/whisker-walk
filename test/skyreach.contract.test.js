@@ -627,7 +627,7 @@ const { createSkyreachToys } = await import('../src/world/skyreachtoys.js');
 const { CHUTE, RINGS } = await import('../src/world/skychute.js');
 
 describe('the parachute (?skychute=1; skychutescene.js, skyreachtoyparts.js)', () => {
-  it('off by default: Skyreach builds as before, no third cloud rim and no floor', () => {
+  it('switched off (?skychute=0): Skyreach builds as before, no third cloud rim and no floor', () => {
     setSkychute(false);
     const area = build(new THREE.Scene());
     expect(/** @type {any} */ (area).floors).toBeUndefined();

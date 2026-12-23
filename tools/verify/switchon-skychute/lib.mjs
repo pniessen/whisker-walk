@@ -81,3 +81,6 @@ export async function open({ url, size = { w: 1280, h: 800 }, save = {}, setting
 
 export const state = (page) => page.ev(`JSON.parse(localStorage.getItem(${JSON.stringify(SAVE_KEY)}) || 'null')`);
 export const check = (results, name, ok, info = '') => { results.push({ name, ok: !!ok, info }); console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${info ? ` — ${typeof info === 'string' ? info : JSON.stringify(info)}` : ''}`); };
+/** The main camera is not on the dev handle (window.__ww): catch it as three renders it, through the same module instance Vite serves the game. Sets window.__cam1. */
+export const catchCam = (page) => page.ev(`(async () => { const u = performance.getEntriesByType('resource').map((e) => e.name).find((n) => /\\/deps\\/three\\.js/.test(n)); if (!u) return 'no three'; const T = await import(u);
+  const pr = T.PerspectiveCamera.prototype; const o = pr.updateMatrixWorld; pr.updateMatrixWorld = function (f) { if (this.fov === 70 && this.far === 300) window.__cam1 = this; return o.call(this, f); }; await new Promise((r) => setTimeout(r, 2000)); return !!window.__cam1; })()`);

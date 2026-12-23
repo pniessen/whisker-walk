@@ -332,6 +332,9 @@ describe('the switch (skychutewrap.js, skyreach.js)', () => {
     expect(l.interact()).toBe('their E');
     expect(l.promptAt(PL.PAD_C)).toMatch(/updraft/);
     expect(l.interact()).toBeNull();
+    // Skyreach's story comes first (on for everyone since 2026-12-23): at each of its spots the place's own prompt shows, never the parachute's or a toy's.
+    const SP = await import('../src/world/skyreachplan.js');
+    for (const s of [...SP.PADS, ...SP.HOP_OFFS, ...SP.FLOWER_SPOTS, SP.BELL_SPOT, SP.WISP_SPOT, SP.CUSHION_SPOT, SP.SKYREACH_SPAWN]) expect(l.promptAt({ x: s.x, z: s.z }), JSON.stringify(s)).toBe('theirs');
     expect(/** @type {any} */ (l).skate.second({ session: () => w.session, life: null })).not.toBeNull();
     l.dispose();
     w.stage.dispose();

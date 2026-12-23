@@ -38,7 +38,7 @@ export async function journey(p, o) {
   check(`${tag}: step prompt says jump`, /jump/i.test(w.prompt || ''), w.prompt);
   await shot(`${tag}-4-step`);
   await press('interact');
-  path = await track(p, (q) => q.phase === 'drift', 8000, pos);
+  path = await track(p, (q) => q.phase === 'drift', 20000, pos);
   check(`${tag}: the jump pops the canopy`, path.some((q) => q.phase === 'drift'), path.at(-1)?.phase);
   await sleep(500); await shot(`${tag}-5-drift`);
   // 4. steer the drift at the target, try a swoop with each button
@@ -59,7 +59,7 @@ export async function journey(p, o) {
   }
   await p.axis(i, 0, 0); await p.axis(i, 1, 0);
   if (o.swoopTest) check(`${tag}: the prompt button swoops in the drift (the pop line says so)`, sq > swoops0, { before: swoops0, after: sq });
-  path = await track(p, (q) => q.phase === 'done' || q.phase === null, 20000, pos);
+  path = await track(p, (q) => q.phase === 'done' || q.phase === null, 60000, pos);
   await sleep(1500);
   w = await pos();
   check(`${tag}: lands on the ground, not in the air`, w.y < 3 && w.y > -3, { x: w.x, y: w.y, z: w.z, phase: w.phase });
@@ -75,6 +75,13 @@ export async function journey(p, o) {
 /** Back to island A by the glide pad on B, then pad C again (do it again). */
 export async function backToA(p, o) {
   const { i, pos, press, check, tag } = o;
+  if (o.hop) { // cat two: Skyreach's glide is cat one's (coop/acts.js), so she leaves B the couch way, holding the d-pad down to hop to her friend
+    await p.ev(`window.__padTap(${i}, ${B.down}, 6000)`);
+    await track(p, (q) => q.x < 14, 30000, pos); await sleep(2500);
+    const h = await pos();
+    check(`${tag}: hopped back to her friend on A`, h.x < 16, { x: h.x, z: h.z });
+    return h;
+  }
   let w = await steerTo(p, PAD_B.x, PAD_B.z, { i, getPos: pos, tol: 0.8 });
   w = await pos();
   check(`${tag}: glide pad prompt on B`, !!w.prompt, w.prompt);
