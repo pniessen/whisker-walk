@@ -11,11 +11,11 @@ The tables are features/editions.json. A world in the registry keeps its own lin
 
 | Edition | missing | flag-only | differs |
 |---|---|---|---|
-| web | 0 | 33 | 0 |
-| ios | 0 | 29 | 0 |
-| android | 0 | 29 | 0 |
-| board | 0 | 29 | 0 |
-| family | 0 | 33 | 0 |
+| web | 0 | 32 | 0 |
+| ios | 0 | 28 | 0 |
+| android | 0 | 28 | 0 |
+| board | 0 | 28 | 0 |
+| family | 0 | 32 | 0 |
 | swift | 68 | 0 | 4 |
 
 ## All entries
