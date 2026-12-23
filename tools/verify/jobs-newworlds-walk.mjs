@@ -41,7 +41,7 @@ for (const id of IDS) {
     }
     for (const [what, at] of targets) {
       if (STARTED && what === 'asker') continue;
-      for (const m of [8, 3]) {
+      for (const m of [8, 3, 1]) {
         // stand m metres from it, on the side toward the middle of the world (0,0), and face it
         const d = Math.hypot(at.x, at.z) || 1;
         const px = at.x - (at.x / d) * m, pz = at.z - (at.z / d) * m;

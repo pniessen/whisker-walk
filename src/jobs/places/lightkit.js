@@ -100,6 +100,7 @@ const mat = (r) => { const g = new THREE.Group(); g.add(piece(prismGeo(24, r, 0.
 function scene(ctx, opts) {
   const o = /** @type {{ asker: import('../../types/jobs.js').JobActorSpec, props: import('../../types/jobs.js').JobActorSpec[], spot: XZ, spotR?: number }} */ (/** @type {unknown} */ (opts));
   const ground = (/** @type {number} */ x, /** @type {number} */ z) => (ctx?.groundY ? ctx.groundY(x, z) : 0);
+  /** @type {{ w: import('three').Object3D, m: import('three').Object3D }[]} */ const faces = [];
   const group = new THREE.Group();
   group.name = 'light-scene';
   group.userData.noMerge = true;
@@ -114,6 +115,7 @@ function scene(ctx, opts) {
       const w = new THREE.Group();
       m.scale.setScalar(Number(p.big) || BIGGER);
       w.add(m, column(5, 0xfff2b0));
+      if (p.big) faces.push({ w, m }); // a flat kite or flag turns its face to her (update, below)
       w.position.set(pt.x, ground(pt.x, pt.z), pt.z);
       group.add(w);
     } else {
@@ -131,6 +133,7 @@ function scene(ctx, opts) {
     group, voice: 'call', lookAt() {}, faceTo() {}, walkTo() {}, sit() {}, call() {}, light() {},
     act(/** @type {string} */ v) { asker?.act?.(v); },
     update(/** @type {number} */ dt, /** @type {{ x: number, y?: number, z: number } | undefined} */ cat) {
+      if (cat) for (const f of faces) f.m.rotation.y = Math.atan2(cat.x - f.w.position.x, cat.z - f.w.position.z);
       if (cat) asker?.lookAt?.({ x: cat.x, y: (cat.y ?? 0) + 0.4, z: cat.z });
       parts.forEach((a) => a.update?.(dt));
     },

@@ -111,20 +111,22 @@ registerStepFx('beckon', {
 
 export const BIG = 2.4;
 registerStepFx('big', {
-  enter(/** @type {JobKit} */ k, /** @type {JobStep} */ step) { return { k, size: step.big ?? BIG, still: stillMotion(k.reduced), id: step.item ?? step.holding, mesh: /** @type {import('three').Object3D | null} */ (null), base: 1, y: /** @type {number | null} */ (0), t: 0 }; },
+  enter(/** @type {JobKit} */ k, /** @type {JobStep} */ step) { return { k, size: step.big ?? BIG, turn: !!step.big, spin: 0, still: stillMotion(k.reduced), id: step.item ?? step.holding, mesh: /** @type {import('three').Object3D | null} */ (null), base: 1, y: /** @type {number | null} */ (0), t: 0 }; },
   update(f, /** @type {number} */ dt) {
     f.t += dt;
     const it = f.k.session.carry?.items?.list?.find?.((/** @type {import('../types/jobs.js').JobItem} */ i) => i.id === f.id);
     if (!it?.mesh) return;
-    if (!f.mesh) { f.mesh = it.mesh; f.base = it.mesh.scale.x; f.y = it.mesh.position.y; }
-    if (it.holder) { f.mesh.scale.setScalar(f.base); f.y = null; return; } // in her mouth: its own size
+    if (!f.mesh) { f.mesh = it.mesh; f.base = it.mesh.scale.x; f.y = it.mesh.position.y; f.spin = it.mesh.rotation.y; }
+    if (it.holder) { f.mesh.scale.setScalar(f.base); f.mesh.rotation.y = f.spin; f.y = null; return; } // in her mouth: its own size
     f.y ??= /** @type {number} */ (f.mesh.position.y); // (put down again: the height of where it lies now)
     f.mesh.scale.setScalar(f.base * f.size);
+    if (f.turn) { const c = f.k.session.cat.position; f.mesh.rotation.y = Math.atan2(c.x - f.mesh.position.x, c.z - f.mesh.position.z); } // a flat kite or flag shows its face to her, never its edge
     f.mesh.position.y = /** @type {number} */ (f.y) + (f.still ? 0.15 : 0.15 + 0.1 * Math.sin(f.t * 3));
   },
   exit(f) {
     if (!f.mesh) return;
     f.mesh.scale.setScalar(f.base);
+    f.mesh.rotation.y = f.spin;
   },
 });
 
