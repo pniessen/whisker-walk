@@ -21,7 +21,7 @@ export function tourRows(search = globalThis.location?.search ?? '') {
 }
 
 function sectionHtml(/** @type {string} */ id, /** @type {string} */ title, /** @type {string[]} */ rows, /** @type {string} */ count) {
-  return `<section class="wwm-region" aria-labelledby="wwm-region-${id}"><h4 id="wwm-region-${id}">${escapeHtml(title)}</h4>`
+  return `<section class="wwm-reglist" aria-labelledby="wwm-region-${id}"><h4 id="wwm-region-${id}">${escapeHtml(title)}</h4>`
     + `${count ? `<small class="wwm-region-count">${escapeHtml(count)}</small>` : ''}<ul>${rows.join('')}</ul></section>`;
 }
 
