@@ -63,7 +63,7 @@ export function createCueRoute({ area, ground = null, now = clock }) {
   /** @type {Field | null} */ let next = null; // one being made (the goal moved, or the first)
   /** @type {RoutePt | null} */ let wanted = null; // the goal asked last
   const stats = { gridMs: 0, fieldMs: 0, slices: 0, longest: 0, fields: 0 };
-  /** @type {{ turn: Turn, at: number }[]} */ const slots = [{ turn: null, at: -Infinity }, { turn: null, at: -Infinity }];
+  /** @type {{ turn: Turn, at: number, f: Field | null, x: number, z: number }[]} */ const slots = [{ turn: null, at: -Infinity, f: null, x: NaN, z: NaN }, { turn: null, at: -Infinity, f: null, x: NaN, z: NaN }];
 
   // what the grid was made from: the colliders (how many, the last one and where), the waters (the list and how many); no string a frame
   const sigNow = { n: 0, last: /** @type {RouteCollider | null} */ (null), w: /** @type {unknown} */ (null), wn: 0 };
@@ -81,25 +81,47 @@ export function createCueRoute({ area, ground = null, now = clock }) {
   };
   const isOpen = (/** @type {number} */ k) => k >= 0 && open[k] === 1;
 
-  // the colliders, drawn into the grid in one go (a cell is shut where isWadeableAt would say no for its centre)
-  function raster() {
-    for (const c of area?.colliders ?? []) {
-      const r = c.r + CAT_RADIUS;
+  // the colliders, drawn into the grid a few at a time (a cell is shut where isWadeableAt would say no for its centre)
+  let rasterAt = 0;
+  /** @type {Map<number, RouteCollider[]>} */ const near = new Map();
+  /** @type {Map<number, Uint8Array>} */ const sub = new Map();
+  const wetNear = new Uint8Array(N); // 1 where a water's box is within reach of the cell
+  function raster(/** @type {number} */ until) {
+    const cs = area?.colliders ?? [];
+    for (; rasterAt < cs.length; rasterAt++) {
+      if ((rasterAt & 15) === 0 && now() >= until) return;
+      const c = cs[rasterAt], r = c.r + CAT_RADIUS;
       const i0 = Math.max(0, Math.ceil((c.x - r - cx(0)) / cell)), i1 = Math.min(W - 1, Math.floor((c.x + r - cx(0)) / cell));
       const j0 = Math.max(0, Math.ceil((c.z - r - cz(0)) / cell)), j1 = Math.min(H - 1, Math.floor((c.z + r - cz(0)) / cell));
-      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) if (Math.hypot(cx(i) - c.x, cz(j) - c.z) < r) open[j * W + i] = 2;
+      const rn = r + cell * 0.75; // (and the open cells it reaches into: a post thinner than a cell, asked exactly by a straight walk)
+      const n0 = Math.max(0, Math.ceil((c.x - rn - cx(0)) / cell)), n1 = Math.min(W - 1, Math.floor((c.x + rn - cx(0)) / cell));
+      const m0 = Math.max(0, Math.ceil((c.z - rn - cz(0)) / cell)), m1 = Math.min(H - 1, Math.floor((c.z + rn - cz(0)) / cell));
+      for (let j = m0; j <= m1; j++) for (let i = n0; i <= n1; i++) {
+        const d = Math.hypot(cx(i) - c.x, cz(j) - c.z), q = j * W + i;
+        if (d < r && i >= i0 && i <= i1 && j >= j0 && j <= j1) open[q] = 2;
+        else if (d < rn) { const l = near.get(q); if (l) l.push(c); else near.set(q, [c]); }
+      }
+    }
+    // the cells near any water's box (beyond it by more than a cat, waterGap is above the margin and the shallows are not asked: isWadeableAt
+    // says yes there for sure, so a dry cell is not asked at all). A water of another shape marks every cell, as if each were near
+    for (const w of /** @type {{ kind?: string, x?: number, z?: number, r?: number, minX?: number, maxX?: number, minZ?: number, maxZ?: number }[]} */ (area?.waters ?? [])) {
+      const box = w.kind === 'circle' ? [Number(w.x) - Number(w.r), Number(w.x) + Number(w.r), Number(w.z) - Number(w.r), Number(w.z) + Number(w.r)] : w.kind === 'rect' ? [Number(w.minX), Number(w.maxX), Number(w.minZ), Number(w.maxZ)] : [NaN];
+      if (box.some((v) => !Number.isFinite(v))) { wetNear.fill(1); continue; }
+      const pad = CAT_RADIUS + 0.25, i0 = Math.max(0, Math.ceil((box[0] - pad - cx(0)) / cell)), i1 = Math.min(W - 1, Math.floor((box[1] + pad - cx(0)) / cell));
+      const j0 = Math.max(0, Math.ceil((box[2] - pad - cz(0)) / cell)), j1 = Math.min(H - 1, Math.floor((box[3] + pad - cz(0)) / cell));
+      for (let j = j0; j <= j1; j++) wetNear.fill(1, j * W + i0, j * W + i1 + 1);
     }
     rastered = true;
   }
   function gridSlice(/** @type {number} */ until) {
-    if (!rastered) raster();
-    while (gridAt < N) {
-      const stop = Math.min(N, gridAt + 64);
-      for (; gridAt < stop; gridAt++) {
-        if (open[gridAt] !== 0) continue;
-        open[gridAt] = isWadeableAt(/** @type {never} */ (waterOnly), cx(gridAt % W), cz(Math.floor(gridAt / W))) ? 1 : 3;
-      }
-      if (now() >= until) break;
+    if (!rastered) { raster(until); if (!rastered) return; }
+    // (the clock after every cell asked: one near much water can cost a tenth of a millisecond. The first in water builds the shore
+    // pieces once, world/water.js, a cost the player's first wade pays anyway; afterwards every slice stays short)
+    for (; gridAt < N; gridAt++) {
+      if (open[gridAt] !== 0) continue;
+      if (wetNear[gridAt] === 0) { open[gridAt] = 1; continue; }
+      open[gridAt] = isWadeableAt(/** @type {never} */ (waterOnly), cx(gridAt % W), cz(Math.floor(gridAt / W))) ? 1 : 3;
+      if (now() >= until) { gridAt++; break; }
     }
     gridDone = gridAt >= N;
   }
@@ -166,7 +188,7 @@ export function createCueRoute({ area, ground = null, now = clock }) {
         if (dv >= f.dist[v] || !canGo(v, BACK[d])) continue; // (she walks from v towards the goal: the step is v -> u)
         f.dist[v] = dv; f.parent[v] = u; push(f, v, dv);
       }
-      if ((++n & 63) === 0 && now() >= until) return;
+      if ((++n & 7) === 0 && now() >= until) return;
     }
     f.done = true;
   }
@@ -176,7 +198,7 @@ export function createCueRoute({ area, ground = null, now = clock }) {
     if (!b) return;
     const t0 = now(), until = t0 + ms;
     if (gridDone && changed()) { // (a door opened, a collider came or went, the water changed): the grid again
-      open.fill(0); edge.fill(0); gridAt = 0; gridDone = false; rastered = false; next = null; field = null;
+      open.fill(0); edge.fill(0); wetNear.fill(0); near.clear(); sub.clear(); gridAt = 0; rasterAt = 0; gridDone = false; rastered = false; next = null; field = null;
     }
     if (!gridDone) { gridSlice(until); stats.gridMs += now() - t0; }
     else {
@@ -190,9 +212,32 @@ export function createCueRoute({ area, ground = null, now = clock }) {
   // a straight walk from a to b she can make: every cell on the line open, and no rim she cannot step
   function clearGrid(/** @type {number} */ ax, /** @type {number} */ az, /** @type {number} */ bx, /** @type {number} */ bz) {
     const len = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.ceil(len / (cell * 0.5)));
-    for (let s = 1; s <= n; s++) if (!isOpen(idx(ax + ((bx - ax) * s) / n, az + ((bz - az) * s) / n))) return false;
+    const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz || 1;
+    for (let s = 1, last = -2; s <= n; s++) {
+      const x = ax + (dx * s) / n, z = az + (dz * s) / n, k = idx(x, z);
+      if (!isOpen(k)) return false;
+      if (k !== last) { // (a cell beside a thin post or the shore: asked exactly, as the walk would)
+        last = k;
+        const cs = near.get(k);
+        if (cs) for (const c of cs) {
+          const u = Math.max(0, Math.min(1, ((c.x - ax) * dx + (c.z - az) * dz) / l2));
+          if (Math.hypot(ax + dx * u - c.x, az + dz * u - c.z) < c.r + CAT_RADIUS) return false;
+        }
+      }
+      if (wetBeside(k) && !dryAt(k, x, z)) return false;
+    }
     return true;
   }
+  // a shore cell asked in quarters, each once (0 not asked, 1 she can stand there, 2 too deep)
+  function dryAt(/** @type {number} */ k, /** @type {number} */ x, /** @type {number} */ z) {
+    let m = sub.get(k);
+    if (!m) { m = new Uint8Array(16); sub.set(k, m); }
+    const i = k % W, j = (k - i) / W;
+    const si = Math.min(3, Math.max(0, Math.floor(((x - cx(i)) / cell) * 4 + 2))), sj = Math.min(3, Math.max(0, Math.floor(((z - cz(j)) / cell) * 4 + 2))), q = sj * 4 + si;
+    if (m[q] === 0) m[q] = isWadeableAt(/** @type {never} */ (waterOnly), cx(i) + ((si - 1.5) * cell) / 4, cz(j) + ((sj - 1.5) * cell) / 4) ? 1 : 2;
+    return m[q] === 1;
+  }
+  const wetBeside = (/** @type {number} */ k) => { const i = k % W; return (i > 0 && open[k - 1] === 3) || (i < W - 1 && open[k + 1] === 3) || (k >= W && open[k - W] === 3) || (k + W < N && open[k + W] === 3); };
   const clearRim = (/** @type {number} */ ax, /** @type {number} */ az, /** @type {number} */ bx, /** @type {number} */ bz) => !steps || !!(/** @type {RouteGround} */ (ground).canStep?.(ax, az, bx, bz));
   const clear = (/** @type {number} */ ax, /** @type {number} */ az, /** @type {number} */ bx, /** @type {number} */ bz) => clearGrid(ax, az, bx, bz) && clearRim(ax, az, bx, bz);
   const look = new Int32Array(LOOK_NODES);
@@ -219,12 +264,12 @@ export function createCueRoute({ area, ground = null, now = clock }) {
     if (!b || (goal.level !== undefined && ground && goal.level - ground.y(goal.x, goal.z) > LEVEL_OFF)) { me.turn = null; return goal; }
     const f = field;
     if (!f || Math.hypot(goal.x - f.gx, goal.z - f.gz) > STALE) { me.turn = null; return goal; } // (a new step's goal: straight until its field is made)
+    if (me.turn && Math.hypot(cat.x - me.turn.x, cat.z - me.turn.z) < REACHED && (cat.x !== me.x || cat.z !== me.z)) { me.turn = null; me.at = -Infinity; } // (passed; from the very spot of the last look the look would say the same)
+    if (t - me.at < LOOK_EVERY && t >= me.at && f === me.f) return me.turn ?? goal; // (a look five times a second, the turn or the goal it showed)
+    me.at = t; me.f = f; me.x = cat.x; me.z = cat.z;
     const k = startCell(f, cat);
     if (k < 0) { me.turn = null; return goal; } // (no way known from here: the straight line, as before)
     if (f.dist[k] + Math.hypot(goal.x - f.gx, goal.z - f.gz) <= NEAR_WALK) { me.turn = null; return goal; }
-    if (me.turn && Math.hypot(cat.x - me.turn.x, cat.z - me.turn.z) < REACHED) me.turn = null;
-    if (me.turn && t - me.at < LOOK_EVERY) return me.turn;
-    me.at = t;
     if (clear(cat.x, cat.z, goal.x, goal.z)) { me.turn = null; return goal; }
     // along the way from her cell: the cells she can see before the first two she cannot (the grid only, cheap); then, from the farthest back,
     // the first whose straight walk has no rim she cannot step (the ground asked a few times at most)
@@ -254,6 +299,8 @@ export function createCueRoute({ area, ground = null, now = clock }) {
     reset(/** @type {number} */ slot) { const me = slots[slot]; if (me) { me.turn = null; me.at = -Infinity; } },
     /** the grid is made and a field leads */
     get ready() { return gridDone && !!field; },
+    /** the field for this goal is made (none newer is being made) */
+    leadsTo(/** @type {RoutePt} */ g) { return gridDone && !!field && !next && Math.hypot(g.x - field.gx, g.z - field.gz) <= REPLAN; },
     /** no way from here to the goal (the field is made, and her cell is not on it) */
     noWay(/** @type {RoutePt} */ cat) { return !!field && field.done && startCell(field, cat) < 0; },
     stats,
