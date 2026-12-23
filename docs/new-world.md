@@ -71,7 +71,7 @@ pure data, drawn and added by `src/world/lively/` (no second system: it fills th
 | tippables (`tips`) | 3 or more | `prompt` says what to press: `'Tip the pot'` (a capital, plain words) |
 | boxes, moments | 2 each | a moment is an animal that runs `from` one spot to another |
 | friendly cats | `strayCap` 3 to 5 | as many `strayHomes`, clear of the story cast |
-| clusters | about 12 | 3 to 7 pieces each, from `PIECES` (`src/world/lively/pieces.js`); every piece takes a colour `{ hex }` and a size `{ s }` |
+| clusters | 8 or more | baked onto anchors by `node scripts/livelyplace.mjs <id>` from the plan's `family` (`docs/lively.md`); 3 to 7 pieces each |
 | playthings (`playthings`) | 5 or more | things that answer, from `SHAPES` (`src/world/lively/playshape.js`); one in sight of the start, no two alike within 25 m, each fitting its place |
 
 Stack kinds: `low` (0.72 m), `barrel`, `logs`, `bales` (1.2 m), `high` (1.9 m; reach it from a `low` within a hop). `walls` and `roofs` dress a wall face or an eave

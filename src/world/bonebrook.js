@@ -85,7 +85,7 @@ export function build(/** @type {import('three').Scene} */ scene) {
     drawCliffs(kit, M);
     for (const m of kit.meshes()) scene.add(m);
     ST.b?.draw?.(scene);
-    return {
+    const area = {
       name: P.BONEBROOK_NAME,
       bounds: { ...P.BONEBROOK_BOUNDS },
       spawn: { ...P.BONEBROOK_SPAWN },
@@ -106,5 +106,6 @@ export function build(/** @type {import('three').Scene} */ scene) {
       skyDusk: { top: 0x2b3a5c, horizon: 0x8a6a70 },
       life: (/** @type {Record<string, unknown>} */ ctx) => ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, tier: ctx?.tier, audio: /** @type {{ landThump?: () => void } | null} */ (ctx?.audio ?? null) }) ?? { update() {}, dispose() {} },
     };
+    return ST.b?.lively?.(scene, area) ?? area;
   });
 }
