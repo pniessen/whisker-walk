@@ -34,7 +34,7 @@ export const PLAN = {
     { id: 'cove-glass-float', x: 0, z: 0, on: 'cove-dock-high', label: 'a glass float' },
     { id: 'cove-pearl', x: 0, z: 0, on: 'cove-pool-high', label: 'a small pearl' },
     { id: 'cove-bottle', x: -14, z: 14, label: 'a green bottle' },
-    { id: 'cove-sand-dollar', x: -27, z: -7, label: 'a sand dollar' },
+    { id: 'cove-sand-dollar', x: -23, z: -10, label: 'a sand dollar' },
     { id: 'cove-rope-ring', x: 20, z: 15, label: 'a rope ring' },
     { id: 'cove-fish-bone', x: 7, z: 20, label: 'a fish bone' },
     { id: 'cove-cup', x: 34, z: -2, label: 'a clay cup' },

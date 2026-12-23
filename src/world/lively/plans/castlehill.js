@@ -22,7 +22,7 @@ export const PLAN = {
     { x0: 19, z0: -26, x1: 19, z1: -4, nx: -1, nz: 0, y0: 0.4, y1: 2.4, every: 3.3, kinds: ['crack', 'patch', 'hook', 'peg'] },
   ],
   stacks: [
-    { id: 'castle-bales-s', x: -30, z: 33, kind: 'bales' },
+    { id: 'castle-bales-s', x: -24, z: 38, kind: 'bales' },
     { id: 'castle-low-w', x: -36, z: 20, kind: 'low' },
     { id: 'castle-high-w', x: -37.6, z: 20.8, kind: 'high', label: 'the garden crates', vantage: true },
     { id: 'castle-barrel-e', x: 36, z: 22, kind: 'barrel' },
