@@ -45,9 +45,9 @@ export function createShopSeam({ getUi, dispatch, onChange, rerender, setFocusAf
     // A Shop control (true when it was one). `byKey`: the tap was the focused control, so focus follows it.
     click(/** @type {DOMStringMap} */ d, /** @type {boolean} */ byKey, /** @type {boolean} */ byPad) {
       if (d.drShop !== undefined) { dispatch({ type: 'shop', open: true }); setFocusAfter(byPad ? SHOP_TAB : null); rerender(); return true; }
-      const mod = getUi().shop ? shopScreen(onChange) : null;
+      const was = getUi().shop, mod = was ? shopScreen(onChange) : null; // shopFocus reads the Shop as it was before the press
       if (!mod?.shopClick(d, { dispatch, getUi })) return false;
-      if (byKey) setFocusAfter(mod.shopFocus(d, getUi().shop) ?? null);
+      if (byKey) setFocusAfter(mod.shopFocus(d, was) ?? null);
       rerender();
       return true;
     },

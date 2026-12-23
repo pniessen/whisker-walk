@@ -33,7 +33,7 @@ afterEach(() => { vi.unstubAllGlobals(); });
 
 describe('The Great Wall on the maps: on by default', () => {
   it('has a spot clear of every place, a land colour, an icon, a free catalog row with its flag and a region', async () => {
-    const { wm, CATALOG, regions, icons } = await load('');
+    const { wm, CATALOG, regions, icons } = await load(alone('', 'greatwall'));
     const [x, y] = wm.LAYOUT.greatwall;
     for (const [id, [px, py]] of Object.entries(wm.LAYOUT)) if (id !== 'greatwall' && id !== 'moon') expect(Math.hypot(x - px, y - py), id).toBeGreaterThanOrEqual(168);
     expect(wm.STREET_LAND.greatwall).toMatch(/^#[0-9a-f]{6}$/);
@@ -43,7 +43,7 @@ describe('The Great Wall on the maps: on by default', () => {
   });
 
   it('shows on the 2-D map, open from the start, even in a fresh save', async () => {
-    const { wm, CATALOG, icons } = await load('');
+    const { wm, CATALOG, icons } = await load(alone('', 'greatwall'));
     const fresh = { ...save(CATALOG), walks: {}, unlocked: { cats: ['tabby'], accessories: [], areas: ['neighborhood'] } };
     const r = wm.worldMapModel(fresh, CATALOG).regions.find((x) => x.id === 'greatwall');
     expect(r).toMatchObject({ kind: 'street', areaId: 'greatwall', name: 'The Great Wall', status: 'built', locked: false, price: 0 });
@@ -51,7 +51,7 @@ describe('The Great Wall on the maps: on by default', () => {
   });
 
   it('is a stop of the 3-D map joined by a road, and the stick, the pad and a tap all go there and back', async () => {
-    const { CATALOG, model, graph } = await load('');
+    const { CATALOG, model, graph } = await load(alone('', 'greatwall'));
     const m = model.walkMapModel(save(CATALOG), CATALOG);
     const stop = /** @type {NonNullable<ReturnType<typeof m.stops.find>>} */ (m.stops.find((s) => s.id === 'greatwall'));
     expect(stop).toMatchObject({ name: 'The Great Wall', open: true });
@@ -69,7 +69,7 @@ describe('The Great Wall on the maps: on by default', () => {
   });
 
   it('has its own small cheap landmark, not the signpost every unmodelled place gets', async () => {
-    await load('');
+    await load(alone('', 'greatwall'));
     const { drawLandmark } = await import('../src/worldwalk/landmarks.js');
     const { Soup } = await import('../src/worldwalk/soup.js');
     const draw = (/** @type {string} */ id) => { const soup = new Soup(); drawLandmark(soup, { id, x: 0, z: 0, h: 0 }, () => [0.5, 0.5, 0.5]); return soup; };
@@ -146,7 +146,7 @@ describe('The Great Wall on the maps: ?greatwall=1 (solo walk)', () => {
 
 describe('The Great Wall as a stop of Juniper\'s balloon', () => {
   it('is offered by default, hidden with ?greatwall=0, and needs a loader, in its own words', async () => {
-    const { stops, words } = await load('');
+    const { stops, words } = await load(alone('', 'greatwall'));
     const built = { hollow: () => {}, greatwall: () => {} };
     expect(stops.openStops(built, '?tour=1').map((s) => s.id)).toEqual(['greatwall']);
     expect(stops.openStops(built, '?tour=1&greatwall=0').map((s) => s.id)).toEqual(['practice']);
@@ -156,7 +156,7 @@ describe('The Great Wall as a stop of Juniper\'s balloon', () => {
   });
 
   it('sets the balloon down on the south shoulder, clear of every collider, the cat stepping out beside it', async () => {
-    const { stops } = await load('');
+    const { stops } = await load(alone('', 'greatwall'));
     const { createGreatwallGround, greatwallColliders, GREATWALL_BOUNDS } = await import('../src/world/greatwallplan.js');
     const stop = /** @type {NonNullable<ReturnType<typeof stops.STOPS.find>>} */ (stops.STOPS.find((s) => s.id === 'greatwall'));
     const ground = createGreatwallGround();

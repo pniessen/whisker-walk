@@ -3,6 +3,8 @@
 // Fills ST.b when it loads (archesstages.js); arches.js calls draw(scene) inside its own withLocalUuids. Every number is archesplan.js's; plain geometry merged by colour into a few meshes.
 import * as THREE from 'three';
 import { ST } from './archesstages.js';
+import { livelyStage } from './lively/plan.js';
+import { PLAN as LIVELY } from './lively/plans/arches.js';
 import * as P from './archesplan.js';
 import * as K from './hollowkit.js';
 import { hash01 } from './hashmath.js';
@@ -112,6 +114,7 @@ function drawHorizon(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
 }
 
 ST.b = Object.freeze({
+  lively: livelyStage(LIVELY),
   draw(/** @type {THREE.Scene} */ scene) {
     const M = K.hollowMaterials();
     const kit = K.createKit('archesb');

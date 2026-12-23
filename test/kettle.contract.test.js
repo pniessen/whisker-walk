@@ -11,6 +11,8 @@ import * as THREE from 'three';
 import { readSource } from './helpers/readsrc.js';
 import * as LP from '../src/world/geyserbasinlifeplan.js';
 import * as Q from '../src/world/kettlelifepose.js';
+import { clusterColliders } from '../src/world/lively/plan.js';
+import { PLAN as LIVELY } from '../src/world/lively/plans/kettle.js';
 
 const CAT_R = 0.35; // CAT_RADIUS (src/playermove.js)
 const B = P.KETTLE_BOUNDS;
@@ -46,10 +48,10 @@ describe('Geyser Basin: the layout (slice 1)', () => {
     expect(w.bounds).toEqual(B);
     expect(w.spawn).toEqual(S);
     expect(w.pois).toEqual(P.KETTLE_POIS.map((p) => ({ ...p })));
-    expect(w.colliders.length).toBe(cs.length);
+    expect(w.colliders.length).toBe(cs.length + clusterColliders(LIVELY).length + LIVELY.stacks.length); // the plan's own, then the lively plan's small things and stacks
     expect(w.waters).toEqual([]);
-    expect(w.collectibles).toEqual([]);
-    expect(w.critterSpawns).toEqual([]);
+    expect(w.collectibles.length).toBeGreaterThan(0); // the lively plan's finds
+    expect(w.critterSpawns).toHaveLength(LIVELY.animals.length);
     expect(ST.b).toBeTruthy();
     expect(scene.children.length).toBeGreaterThan(2);
   });
