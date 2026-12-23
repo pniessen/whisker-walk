@@ -77,6 +77,8 @@ export function install({ audio, player, getSession }, target = /** @type {Recor
   const nudged = /** @type {string[]} */ ([]);
   const wrapped = new WeakSet();
   let seenKey = false, noCue = 0;
+  /** Scent Meadow's three finds and the family at the rug (read only), or null elsewhere. */
+  const scentNow = (/** @type {Walk | null} */ s) => { const st = /** @type {{ found?: Record<string, boolean>, gathered?: boolean } | undefined} */ (/** @type {any} */ (s)?.areaLife?.trails?.state); return st?.found ? { found: { ...st.found }, gathered: !!st.gathered } : null; };
   const storyNow = (/** @type {Walk | null} */ s) => {
     const live = /** @type {StoryLive | null} */ (/** @type {{ live?: () => unknown } | null | undefined} */ (s?.story)?.live?.() ?? null);
     if (!live) return null;
@@ -114,7 +116,7 @@ export function install({ audio, player, getSession }, target = /** @type {Recor
       const mouth = /** @type {{ held?: { id?: string } | null } | undefined} */ (/** @type {{ mouth?: unknown } | undefined} */ (/** @type {unknown} */ (s?.carry))?.mouth);
       return {
         gate: [...owners], holding: mouth?.held?.id ?? null,
-        awards: awards.slice(), save: saved(), errands: errandStates(s), raceNext: raceNext(s), sniffTo: spot(/** @type {{ sniff?: { target?: () => Pt | null } }} */ (/** @type {unknown} */ (s?.errands ?? {})).sniff?.target?.()), story: storyNow(s), view: player.viewYaw?.() ?? null,
+        awards: awards.slice(), save: saved(), errands: errandStates(s), raceNext: raceNext(s), sniffTo: spot(/** @type {{ sniff?: { target?: () => Pt | null } }} */ (/** @type {unknown} */ (s?.errands ?? {})).sniff?.target?.()), story: storyNow(s), scent: scentNow(s), view: player.viewYaw?.() ?? null,
         walking: !!s, cat: p ? { x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10, z: Math.round(p.z * 10) / 10 } : null,
         job: j?.recipe?.id ?? null, index, steps: j?.recipe?.steps?.map((x) => x.kind ?? '?') ?? null, done: !!j?.done,
         meant: j?.recipe?.steps?.map((x) => x.kidSays ?? '') ?? null, // what a child is meant to think at each step, for the report
