@@ -325,3 +325,55 @@ describe('Scent Meadow: the three trails (the life)', async () => {
     m.life.dispose();
   });
 });
+
+// The look pass (rounds r1 to r3): the oak's roots, limbs and leaf masses, the hedgerow trees, the hewn gate and the thatched haycocks.
+describe('Scent Meadow: the look pass', async () => {
+  const THREE = await import('three');
+  const box = (/** @type {any} */ g) => { g.computeBoundingBox(); return g.boundingBox; };
+  it('keeps the oak\'s roots under 0.3 m (she steps over them) and every taller piece of its wood up in the air or inside its collider', async () => {
+    const { oakWood } = await import('../src/world/scentmeadowoak.js');
+    const { paint } = await import('../src/world/scentmeadowprops.js');
+    const oak = P.scentmeadowcolliders().find((c) => Math.hypot(c.x - P.OAK.x, c.z - P.OAK.z) < 0.1);
+    expect(oak).toBeDefined();
+    for (const g of oakWood(paint)) {
+      const b = box(g), cx = (b.min.x + b.max.x) / 2, cz = (b.min.z + b.max.z) / 2;
+      if (b.max.y < 0.3 || b.min.y > 0.45) continue;
+      expect(Math.hypot(cx - P.OAK.x, cz - P.OAK.z)).toBeLessThan(oak.r + 0.3);
+    }
+  });
+  it('hangs the oak\'s leaf masses 4.5 m up or more, over the trunk, never on the ground', async () => {
+    const { oakLeafMasses } = await import('../src/world/scentmeadowplants.js');
+    const m = oakLeafMasses();
+    expect(m.length).toBeGreaterThanOrEqual(8);
+    for (const p of m) { expect(p.y).toBeGreaterThanOrEqual(4.5); expect(Math.hypot(p.x - P.OAK.x, p.z - P.OAK.z)).toBeLessThan(9); }
+  });
+  it('stands the hedgerow trees outside the hedge, none in the walkable field or behind the gate\'s lane', async () => {
+    const { hedgeTrees } = await import('../src/world/scentmeadowplants.js');
+    const t = hedgeTrees();
+    expect(t.length).toBeGreaterThanOrEqual(8);
+    for (const p of t) {
+      expect(Math.abs(p.x) > P.BOUNDARY.lineX + 2 || Math.abs(p.z) > P.BOUNDARY.line + 2).toBe(true);
+      expect(Math.abs(p.x) < P.GATE.w / 2 + 8 && p.z > 0).toBe(false);
+    }
+  });
+  it('builds the gate so nothing low stands where she can walk: low wood is a narrow post or sits on a post collider', async () => {
+    const { gateWood } = await import('../src/world/scentmeadowprops.js');
+    const cs = P.scentmeadowcolliders(), parts = gateWood();
+    expect(parts.length).toBeGreaterThan(10);
+    for (const g of parts) {
+      const b = box(g);
+      if (b.min.y >= 0.45) continue;
+      const narrow = b.max.x - b.min.x < 0.4 && b.max.z - b.min.z < 0.4, cx = (b.min.x + b.max.x) / 2, cz = (b.min.z + b.max.z) / 2;
+      expect(narrow || cs.some((c) => Math.hypot(cx - c.x, cz - c.z) < c.r + 0.15)).toBe(true);
+    }
+  });
+  it('thatches the haycocks above the mouse\'s doorway: the tiers start 0.45 m up and the straw wisps never reach the ground', async () => {
+    const { hayThatch } = await import('../src/world/scentmeadowprops.js');
+    P.HAYCOCKS.forEach((h, i) => {
+      const parts = hayThatch(h.x, h.z, i);
+      expect(parts.length).toBe(19);
+      parts.slice(0, 3).forEach((g) => expect(box(g).min.y).toBeGreaterThanOrEqual(0.45));
+      parts.forEach((g) => { expect(box(g).min.y).toBeGreaterThan(0.1); expect(g).toBeInstanceOf(THREE.BufferGeometry); });
+    });
+  });
+});
