@@ -1481,3 +1481,58 @@ describe('Castle Hill: water and weather (beauty pass)', async () => {
     run.life.dispose(); still.life.dispose();
   });
 });
+
+describe('Castle Hill: the three jobs (the light kit, docs/light-jobs.md)', async () => {
+  const { validateJob } = await import('../src/jobs/recipe.js');
+  const { checkRecipeHooks } = await import('./helpers/recipehooks.js');
+  await import('./helpers/jobtools.js');
+  const { loadPlace, RECIPES_BY_PLACE } = await import('../src/jobs/places/registry.js');
+  const jobflag = await import('../src/jobs/jobflag.js');
+  const jobset = await import('../src/jobs/jobset.js');
+  const SP = await import('../src/placestory/castlehill/spots.js');
+  const { phrase } = await import('../src/clanphrases.js');
+  await loadPlace('castlehill');
+  const recipes = RECIPES_BY_PLACE.castlehill;
+  const pts = (r) => [...r.steps.flatMap((s) => [s.where, s.itemAt, s.retry, ...(s.items ?? []), ...(s.points ?? [])]), ...(r.cast ?? []).map((c) => c.at)].filter(Boolean);
+
+  it('are a dev-switch job place with three light recipes and a row each', () => {
+    expect(jobflag.DEV_JOB_PLACES).toContain('castlehill');
+    expect(jobflag.JOB_PLACES).not.toContain('castlehill'); // (a world joins the save's list with its save step)
+    expect(recipes.map((r) => r.id)).toEqual(['castlehill-flag', 'castlehill-apples', 'castlehill-pads']);
+    expect(jobset.jobsFor('castlehill').map((r) => r.id).sort()).toEqual(recipes.map((r) => r.id).sort());
+    for (const r of recipes) {
+      expect(validateJob(r), r.id).toEqual([]);
+      expect(checkRecipeHooks(r), r.id).toEqual([]);
+      for (const k of [r.premise, r.finish]) {
+        expect(phrase(k).length, k).toBeLessThanOrEqual(90);
+        expect(phrase(k), k).not.toMatch(/sword|knight|fight|battle|attack|siege|guard|war|jackdaw|rope|bell|saucer|twine|danger|chase|hurry|lost/i);
+      }
+    }
+  });
+
+  it('puts every step in the meadow she can reach, clear of the story\'s spots and of the arrival', () => {
+    const { reach } = flood();
+    const S = P.CASTLEHILL_SPAWN;
+    const goals = [SP.MERLON_AT, SP.GATE_AT, SP.LOOKOUT_AT, SP.TWINE_AT, SP.NEST_AT, SP.ROPE_AT, SP.BELL_AT, ...SP.SAUCERS, P.BENCH];
+    for (const r of recipes) for (const p of pts(r)) {
+      const blocked = colliders().some((c) => Math.hypot(p.x - c.x, p.z - c.z) < c.r + CAT_R);
+      expect([r.id, p.x, p.z, inside(p.x, p.z), blocked, reach(p.x, p.z)]).toEqual([r.id, p.x, p.z, true, false, true]);
+    }
+    for (const r of recipes) for (const s of r.steps) {
+      for (const g of goals) expect(Math.hypot(s.where.x - g.x, s.where.z - g.z), `${r.id} vs ${g.x},${g.z}`).toBeGreaterThan(s.where.r + 2.5 + 1.5);
+      expect(Math.hypot(s.where.x - S.x, s.where.z - S.z), `${r.id} starts on arrival`).toBeGreaterThan(s.where.r + 8);
+    }
+  });
+});
+
+describe('castlehill: the flag lies big enough to see (the look pass, 2026-12-23)', () => {
+  it('draws the carried flag larger than the usual size, so it shows from 8 m', async () => {
+    const { BIG } = await import('../src/jobs/showcues.js');
+    const { loadPlace, RECIPES_BY_PLACE } = await import('../src/jobs/places/registry.js');
+    await loadPlace('castlehill');
+    const job = RECIPES_BY_PLACE.castlehill.find((/** @type {{ id: string }} */ r) => r.id === 'castlehill-flag');
+    const carry = job.steps.find((/** @type {{ grab?: boolean }} */ st) => st.grab);
+    expect(carry.big).toBeGreaterThanOrEqual(5);
+    expect(carry.big).toBeGreaterThan(BIG);
+  });
+});

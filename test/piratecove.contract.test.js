@@ -433,6 +433,45 @@ describe('Pirate Cove: the story (Old Marrow\'s Map, slice 3)', () => {
   });
 });
 
+describe('Pirate Cove: the three jobs (the light kit, docs/light-jobs.md)', async () => {
+  const { validateJob } = await import('../src/jobs/recipe.js');
+  const { checkRecipeHooks } = await import('./helpers/recipehooks.js');
+  await import('./helpers/jobtools.js');
+  const { loadPlace, RECIPES_BY_PLACE } = await import('../src/jobs/places/registry.js');
+  const jobflag = await import('../src/jobs/jobflag.js');
+  const jobset = await import('../src/jobs/jobset.js');
+  const PB = await import('../src/placestory/piratecove/beats.js');
+  const { phrase } = await import('../src/clanphrases.js');
+  await loadPlace('piratecove');
+  const recipes = RECIPES_BY_PLACE.piratecove;
+  const pts = (r) => [...r.steps.flatMap((s) => [s.where, s.itemAt, s.retry, ...(s.items ?? []), ...(s.points ?? [])]), ...(r.cast ?? []).map((c) => c.at)].filter(Boolean);
+
+  it('are a dev-switch job place with three light recipes and a row each', () => {
+    expect(jobflag.DEV_JOB_PLACES).toContain('piratecove');
+    expect(jobflag.JOB_PLACES).not.toContain('piratecove'); // (a world joins the save's list with its save step)
+    expect(recipes.map((r) => r.id)).toEqual(['piratecove-kite', 'piratecove-shells', 'piratecove-pads']);
+    expect(jobset.jobsFor('piratecove').map((r) => r.id).sort()).toEqual(recipes.map((r) => r.id).sort());
+    for (const r of recipes) {
+      expect(validateJob(r), r.id).toEqual([]);
+      expect(checkRecipeHooks(r), r.id).toEqual([]);
+      for (const k of [r.premise, r.finish]) {
+        expect(phrase(k).length, k).toBeLessThanOrEqual(90);
+        expect(phrase(k), k).not.toMatch(/sword|pistol|gun|cannon|skull|bones|fight|steal|captain|treasure|map|danger|chase|hurry|lost/i);
+      }
+    }
+  });
+
+  it('puts every step on sand she can reach, clear of the story\'s spots and of the arrival', () => {
+    const { near } = flood();
+    const goals = [[PB.TABLE, PB.TABLE_REACH], ...PB.X_SPOTS.map((x) => [x, PB.X_REACH]), [PB.POST, 1.5], [PB.BOARD, 1.5], [PB.BARREL, 1.5], ...PB.BENCH_SPOTS.map((b) => [b, 0.6])];
+    for (const r of recipes) for (const p of pts(r)) expect([r.id, p.x, p.z, inside(p.x, p.z), hit(p.x, p.z, 0), near(p.x, p.z, 0.8)]).toEqual([r.id, p.x, p.z, true, undefined, true]);
+    for (const r of recipes) for (const s of r.steps) {
+      for (const [g, gr] of goals) expect(Math.hypot(s.where.x - g.x, s.where.z - g.z), `${r.id} vs ${g.x},${g.z}`).toBeGreaterThan(s.where.r + gr + 1.5);
+      expect(Math.hypot(s.where.x - S.x, s.where.z - S.z), `${r.id} starts on arrival`).toBeGreaterThan(s.where.r + 8);
+    }
+  });
+});
+
 describe('Pirate Cove: the play-test 2026-12-22 clear-steps pass (cross three)', () => {
   it('leads cross three from the boardwalk foot, up the gull stack, along the bridge, and says action, thing and where', async () => {
     const { pirateCoveCue } = await import('../src/placestory/piratecove/cue.js');
@@ -448,5 +487,17 @@ describe('Pirate Cove: the play-test 2026-12-22 clear-steps pass (cross three)',
     const m = boardwalkMark();
     expect(m.visible).toBe(false);
     expect(m.name).toBe('piratecove-story:boardwalk-mark');
+  });
+});
+
+describe('piratecove: the kite lies big enough to see (the look pass, 2026-12-23)', () => {
+  it('draws the carried kite larger than the usual size, so it shows from 8 m', async () => {
+    const { BIG } = await import('../src/jobs/showcues.js');
+    const { loadPlace, RECIPES_BY_PLACE } = await import('../src/jobs/places/registry.js');
+    await loadPlace('piratecove');
+    const job = RECIPES_BY_PLACE.piratecove.find((/** @type {{ id: string }} */ r) => r.id === 'piratecove-kite');
+    const carry = job.steps.find((/** @type {{ grab?: boolean }} */ st) => st.grab);
+    expect(carry.big).toBeGreaterThanOrEqual(6);
+    expect(carry.big).toBeGreaterThan(BIG);
   });
 });
