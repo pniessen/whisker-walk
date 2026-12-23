@@ -1238,3 +1238,15 @@ describe('Marrakech Souk: the big plants (beauty pass)', () => {
     expect(scene.children.some((o) => o.name.startsWith('natureplant:'))).toBe(false);
   });
 });
+
+describe('Souk cues: say what, which and where, and lead round the walls (play-test batch 5)', () => {
+  it('sends the roof cue by the side alley and the stair foot, and the tray and skein cues through the courtyard', async () => {
+    const { soukCue } = await import('../src/placestory/souk/cue.js');
+    const base = { cumin: { x: 0, z: 0 }, holding: null, tipped: false, skeinOut: false, set: {} };
+    const all = [0, 1, 2, 3, 4].map((beat) => soukCue({ ...base, beat })).filter(Boolean);
+    const roof = all.find((c) => c && c.key === '3.roof');
+    expect(roof && Array.isArray(roof.via) && roof.via.length).toBe(2);
+    expect(roof && roof.cueText).toMatch(/stair/);
+    for (const c of all) expect(c && c.cueText).toMatch(/^(Follow|Go|Pick|Carry|Turn|Tip|Climb)/);
+  });
+});

@@ -31,7 +31,7 @@ export const STORY_HOOKS = Object.freeze({
   dunes: "a traveller’s water jar has cracked", // Sahar and the Cracked Jar
   granite: 'a bear tugs a squeaking locker',
   tumbleford: 'the windmill out past the town has stopped', // (on for everyone; ?tumbleford=0 turns it off; The Jammed Windmill)
-  redrockdesert: 'a young roadrunner dashes across the red flat', // (the First Water; ?redrockdesert=1)
+  redrockdesert: 'a young roadrunner dashes across the red flat', // (on for everyone; ?redrockdesert=0 turns it off; The First Water)
   scottishhighlands: 'a lamb is calling far across the water', // (the Lost Lamb; ?scottishhighlands=1)
   clockbend: 'the clock on the tower has stopped', // (The Quiet Clock; a dev-switch world: no catalog row, so nothing points here yet)
   castlehill: 'the bell on the tall tower is silent', // (The Supper Bell; a dev-switch world: no catalog row, so nothing points here yet)
@@ -68,7 +68,7 @@ export const STORY_HOOKS = Object.freeze({
   kettlequay: 'the last boat is waiting for its kitten', // (on for everyone; ?kettlequay=0 turns it off; Last Boat Home)
   starobservatory: 'an owl nods at the first dark lamp on the hill', // (on for everyone; ?starobservatory=0 turns it off; Light the Hill)
   tidepoolcove: 'a hermit crab has outgrown his shell', // (on for everyone; ?tidepoolcove=0 turns it off; Button's New House)
-  steppe: 'a tent cat looks out at a far cloud of dust', // (a dev-switch world: nothing points here yet; Where Did the Herd Go?, ?steppe=1)
+  steppe: 'a tent cat looks out at a far cloud of dust', // (on for everyone; ?steppe=0 turns it off; Where Did the Herd Go?)
 });
 
 export const NEXT_TIME = 'Next time';

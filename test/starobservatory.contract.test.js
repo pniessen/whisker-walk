@@ -304,6 +304,17 @@ describe('Star Observatory: the story (slice 3)', () => {
     r.walkPath();
     expect(r.heard.filter((h) => h[0] === 'trill')).toHaveLength(24);
   });
+  it('stands a soft beam on the next dark stone, so it is seen from afar, and moves it on as stones wake (play-test 12)', () => {
+    const r = rig();
+    r.at(P.STAROBSERVATORY_SPAWN);
+    const { beam } = r.story.parts;
+    expect(beam.mesh.visible).toBe(true);
+    expect(beam.mesh.position.x).toBeCloseTo(P.LAMP_STONES[0].x, 3);
+    r.at(P.LAMP_STONES[0]);
+    expect(beam.mesh.position.z).toBeCloseTo(P.LAMP_STONES[1].z, 3);
+    r.walkPath();
+    expect(beam.mesh.visible).toBe(false);
+  });
   it('asks with the shared cue marks only: a goal, the owl as the caller, a thing to use, at each step', () => {
     const r = rig();
     const cue1 = r.story.cue();

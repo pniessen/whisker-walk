@@ -5,7 +5,7 @@
 //   3 X2    cross two, on the deck beside the glowing hatch (a brass button)      4 X3  cross three, on the lookout stack's top, over the rope bridge (a gold coin; a picture board for whoever follows the gulls)      5 TOLD
 // The ship has no cabin yet (the layout's deck is solid, with a lit hatch rim and no hole), so the cabin's two moments, the map on the table and cross two under it, happen on the deck beside the hatch.
 // As data and pure functions (no THREE, no clock, no saved field): the three finds are shown on the old bench and are not kept.
-import { SHIP, BENCH, LOOKOUT_STACK, GULL_STACK, BRIDGE, TIDE_POOLS, bridgeAt } from '../../world/piratecoveplan.js';
+import { SHIP, BENCH, LOOKOUT_STACK, GULL_STACK, GULL_RAMP, BRIDGE, TIDE_POOLS, bridgeAt } from '../../world/piratecoveplan.js';
 import { GULLS } from '../../world/piratecovelifeplan.js';
 
 export const BEAT = Object.freeze({ MAP: 1, X1: 2, X2: 3, X3: 4, TOLD: 5 });
@@ -25,6 +25,9 @@ export const POST = Object.freeze({ x: BENCH.x + 1.6, z: BENCH.z, r: 0.2 }); // 
 export const BENCH_SPOTS = Object.freeze([pt(BENCH.x - 0.45, BENCH.z), pt(BENCH.x, BENCH.z), pt(BENCH.x + 0.45, BENCH.z)]);
 export const BENCH_Y = 0.56;
 export const RAIL_MID = (() => { const s = (GULL_STACK.top + BRIDGE.len - LOOKOUT_STACK.top) / 2, c = bridgeAt(s), ux = (BRIDGE.toX - BRIDGE.fromX) / BRIDGE.len, uz = (BRIDGE.toZ - BRIDGE.fromZ) / BRIDGE.len; return Object.freeze({ x: c.x - uz, z: c.z + ux, s }); })(); // a rail post's place, mid-bridge (the rails stand 1 m off the centre line): the gull on the rail
+/** Way-points of the third cross: the boardwalk's foot on the sand, the gull stack's top (where the bridge starts), the bridge's middle. */
+export const BOARDWALK_FOOT = pt(GULL_RAMP.x, GULL_RAMP.z0 + 1);
+export const X3_VIA = Object.freeze([BOARDWALK_FOOT, pt(GULL_STACK.x, GULL_STACK.z + 1), pt(RAIL_MID.x, RAIL_MID.z)]);
 export const BRIDGE_LEAD = Object.freeze({ s0: GULL_STACK.top, s1: BRIDGE.len - LOOKOUT_STACK.top, half: 0.8 });
 /** The crew gull that calls at each beat (the life's three fixed posts: the deck, the stack's foot, the dock). */
 export const CALLERS = Object.freeze({ [BEAT.MAP]: GULLS[0], [BEAT.X1]: GULLS[2], [BEAT.X2]: GULLS[0], [BEAT.X3]: GULLS[1], [BEAT.TOLD]: GULLS[0] });

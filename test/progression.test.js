@@ -836,7 +836,7 @@ describe('v11 slots + save migration', () => {
   it('every slot offers 4-5 shop choices so no category feels thin', () => {
     // Visit prizes are won, not bought, so they are not shop choices.
     for (const slot of ['collar', ...SLOTS]) {
-      const count = Object.values(CATALOG.accessories).filter((a) => a.slot === slot && !a.prize && !a.season && a.cart === undefined).length; // (a seasonal shelf item is not an everyday choice)
+      const count = Object.values(CATALOG.accessories).filter((a) => a.slot === slot && !a.prize && !a.season && a.cart === undefined && !a.shop).length; // (a seasonal shelf item is not an everyday choice; the bigger shop's collections are their own shelf, test/shopwearfit.test.js)
       expect(count, `slot "${slot}" has ${count} items`).toBeGreaterThanOrEqual(4);
       expect(count, `slot "${slot}" has ${count} items`).toBeLessThanOrEqual(5);
     }
