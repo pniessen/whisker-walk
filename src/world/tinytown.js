@@ -42,7 +42,7 @@ export function build(/** @type {import('three').Scene} */ scene, { water = {} }
     scene.add(felt());
     addTrails(scene, P.PATHS.map((g) => ({ w: g.w, segs: g.segs })), { surface: 'sand', color: P.LOOK.path }, 'tinytown', { edge: 1000, extend: 0 });
     const pond = ST.b?.draw?.(scene, water);
-    return {
+    const area = {
       name: P.TINYTOWN_NAME,
       bounds: { ...P.TINYTOWN_BOUNDS },
       spawn: { ...P.TINYTOWN_SPAWN }, spawnFace: P.TINYTOWN_SPAWN_YAW, // a fresh walk starts looking east down the table, past Clack to the hill and the mill (walkself.js)
@@ -68,5 +68,6 @@ export function build(/** @type {import('three').Scene} */ scene, { water = {} }
       strayCap: 0,
       life: (/** @type {Record<string, unknown>} */ ctx) => ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, audio: ctx?.audio, tier: ctx?.tier }) ?? { update() {}, dispose() {} },
     };
+    return ST.b?.lively?.(scene, area) ?? area;
   });
 }

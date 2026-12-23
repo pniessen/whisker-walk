@@ -59,6 +59,15 @@ const WORLDS = {
     },
     water: async () => (await import('../src/world/mangroveboardwalkplan.js')).inWater,
   },
+  tinytown: {
+    build: async () => {
+      const { loadTinytownStages } = await import('../src/world/tinytownstages.js');
+      await loadTinytownStages();
+      const { build } = await import('../src/world/tinytown.js');
+      return build(new THREE.Scene());
+    },
+    water: async () => (await import('../src/world/tinytownplan.js')).inWater,
+  },
 };
 
 const files = readdirSync(new URL('../src/world/lively/plans/', import.meta.url)).filter((f) => f.endsWith('.js'));
