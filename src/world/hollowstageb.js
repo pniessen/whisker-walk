@@ -5,6 +5,7 @@ import { ST } from './hollowstages.js';
 import * as P from './hollowplan.js';
 import * as K from './hollowkit.js';
 import { hash01 } from './hashmath.js';
+import { livelyStage } from './lively/plan.js'; import { PLAN as LIVELY } from './lively/plans/hollow.js';
 import { createHollowLife } from './hollowlife.js'; import * as RB from './hollowrockbark.js'; import * as LM from './hollowlandmark.js'; import * as FV from './hollowfirstview.js'; import * as HG from './hollowground.js'; import * as W from './hollowwind.js'; import * as LC from './hollowlight.js'; import { withCorners } from './hollowcorners.js'; import { withBigTrees, appleSpots } from './hollowtrees.js'; // the rock-and-bark, landmark, first-view, ground and light-and-colour beauty passes
 
 const APPLE = 0xc8352a, APPLE_FALLEN = 0xb02e26;
@@ -96,5 +97,6 @@ ST.b = Object.freeze({
     for (const m of hang.meshes()) { m.castShadow = false; m.userData.hang = true; scene.add(m); } for (const m of kit.meshes()) scene.add(m); for (const m of [...spare.meshes(), ...spareB.meshes()]) { m.castShadow = false; m.userData.spare = true; scene.add(m); } RB.draw(scene); LM.draw(scene); FV.draw(scene); LC.draw(scene); W.draw(scene); { const p = HG.paintHollowGround(scene); if (p) painted.set(scene, p); } // the spare: never drawn on HIGH or LOW (hollowtrees.js)
   },
   colliders: () => [],
+  lively: livelyStage(LIVELY),
   life: (/** @type {Parameters<typeof createHollowLife>[0]} */ ctx) => { RB.thin(ctx.scene, ctx.tier); LM.thin(ctx.scene, ctx.tier); FV.thin(ctx.scene, ctx.tier); LC.thin(ctx.scene, ctx.tier); W.thin(ctx.scene, ctx.tier); return withCorners(HG.withGround(withBigTrees(ctx, createHollowLife(ctx)), ctx, painted.get(ctx.scene) ?? null), ctx); },
 });

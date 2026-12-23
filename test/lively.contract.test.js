@@ -42,6 +42,15 @@ const WORLDS = {
     },
     water: async () => (await import('../src/world/fjordharbourplan.js')).inWater,
   },
+  hollow: {
+    build: async () => {
+      const { loadHollowStages } = await import('../src/world/hollowstages.js');
+      await loadHollowStages();
+      const { build } = await import('../src/world/hollow.js');
+      return build(new THREE.Scene());
+    },
+    water: async () => () => false,
+  },
 };
 
 const files = readdirSync(new URL('../src/world/lively/plans/', import.meta.url)).filter((f) => f.endsWith('.js'));
