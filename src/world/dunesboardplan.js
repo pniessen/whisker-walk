@@ -75,9 +75,12 @@ export const MOUNDS = f(RUNS.map((r, i) => f({ id: r.id, x: r.end.x, z: r.end.z,
 
 // ---- every hop-off spot --------------------------------------------------------------------------------------------------------
 // Beside each run every 2.4 m, 3.0 m either side of the line (outside the lane), round the start and round each mound; only the free ones: no solid of the place within a metre and a bit.
-export const boardColliders = () => [
+/** @param {string} [rung] the walk's tier name ('high' when none): the nature corners' two colliders follow what is drawn (LOW: the slab alone; LITE: neither). */
+export const boardColliders = (rung = 'high') => [
   ...MOUNDS.map((m) => f({ x: m.x, z: m.z, r: DIG.moundR })),
   f({ x: SIGN.x, z: SIGN.z, r: 0.35 }),
+  ...(rung === 'lite' ? [] : [f({ x: 1.9, z: 27.3, r: 0.7 })]), // the nature corners' sandstone slab (CORNER_PLAN.slab in dunescorners.js)
+  ...(rung === 'high' ? [f({ x: 9.0, z: 27.6, r: 0.45 })] : []), // and the dead tamarisk stump (CORNER_PLAN.stump)
 ];
 const solids = () => [...dunesColliders(), ...boardColliders()];
 const clear = (/** @type {number} */ x, /** @type {number} */ z) => solids().every((c) => Math.hypot(x - c.x, z - c.z) >= c.r + 1.2);

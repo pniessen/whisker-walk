@@ -10,7 +10,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { litMaterial } from '../render/materials.js';
 import { paint, place } from './hollowkit.js';
 import { SOUND_SPOTS } from './himalayantraillifeplan.js';
-import { LOOK, PIT } from './himalayantrailplan.js';
+import { LOOK, PIT, HIMALAYANTRAIL_GROUND } from './himalayantrailplan.js';
 import * as M from './himalayantraillifepose.js';
 
 const mark = (/** @type {THREE.Object3D} */ o) => { o.castShadow = false; o.receiveShadow = false; Object.assign(o.userData, { noMerge: true, noCast: true, noContactShadow: true }); return o; };
@@ -91,6 +91,7 @@ function heartGeo() {
   return new THREE.ShapeGeometry(s, 8);
 }
 
+const ground = (/** @type {number} */ x, /** @type {number} */ z) => HIMALAYANTRAIL_GROUND.y(x, z);
 const HELLO_S = 2.4;
 export const PROMPTS = Object.freeze({ calf: 'E — say hello to the little yak', mother: 'E — say hello to the big yak' });
 
@@ -136,6 +137,9 @@ export function createHimalayantrailLife(/** @type {{ scene: import('three').Sce
   let T = M.STILL_T, calfT = M.STILL_T, S = 0, since = 0, frames = 0, disposed = false;
   let hello = /** @type {'calf' | 'mother'} */ ('calf'), helloLeft = 0, target = /** @type {'calf' | 'mother' | null} */ (null);
 
+  /** The story's hold on the calf (src/placestory/himalayantrail/): where it stands, instead of its own round; null gives the round back. */
+  let led = /** @type {{ x: number, z: number, yaw: number, walking: boolean, head: number } | null} */ (null);
+
   function update(/** @type {number} */ dt, /** @type {number} */ _t, /** @type {{ x: number, z: number } | undefined} */ cat, /** @type {{ position: { x: number, z: number } } | undefined} */ camera) {
     if (disposed) return;
     const step = Math.min(dt, 0.1);
@@ -150,10 +154,11 @@ export function createHimalayantrailLife(/** @type {{ scene: import('three').Sce
     }
     M.calfPose(calfT, still ? undefined : cat, poses.calf);
     M.motherPose(T, still ? undefined : cat, poses.mother);
+    if (led) Object.assign(poses.calf, led, { y: ground(led.x, led.z) });
     for (const key of /** @type {const} */ (['calf', 'mother'])) {
       const a = animals[key], p = poses[key], greeted = helloLeft > 0 && hello === key;
       if (greeted) { p.head = 1; p.walking = false; if (cat && !still) p.yaw = M.yawTo(p.x, p.z, cat.x, cat.z); }
-      const stride = p.walking && !still ? Math.sin((key === 'calf' ? calfT : T) * 5) : 0;
+      const stride = p.walking && !still ? Math.sin((key === 'calf' && !led ? calfT : T) * 5) : 0;
       const bob = still ? 0 : greeted ? Math.abs(Math.sin(helloLeft * 5)) * 0.07 : Math.abs(stride) * 0.02;
       a.root.position.set(p.x, p.y + bob, p.z);
       a.root.rotation.y = p.yaw;
@@ -197,6 +202,7 @@ export function createHimalayantrailLife(/** @type {{ scene: import('three').Sce
 
   return {
     update,
+    story: { calf(/** @type {typeof led} */ pose) { led = pose; } },
     group,
     spottable,
     /** The walk's prompt: the nearer yak within reach, else nothing. */

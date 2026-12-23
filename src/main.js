@@ -411,7 +411,7 @@ function init() {
     getCrossing: () => crossing, getFindCard: () => findCard,
   });
 
-  if (tourOn()) import('./tour/index.js').then((m) => m.install({ getSession: sessionStore.get, startWalkWhenReady, endWalk, getPendingRoom, reduced: () => !!settings.get('reducedMotion'), toast: (t) => hud.toast(t), engaged: () => player.engaged, pause: () => handleTouchAction('pause'), wakeSound: () => audio.getContext() })).catch((err) => note('ui', err)); // Juniper's tour balloon (?tour=1)
+  if (tourOn()) import('./tour/index.js').then((m) => m.install({ getSession: sessionStore.get, startWalkWhenReady, endWalk, getPendingRoom, reduced: () => !!settings.get('reducedMotion'), toast: (t) => hud.toast(t), engaged: () => player.engaged, pause: () => handleTouchAction('pause'), wakeSound: () => audio.getContext(), getState: () => progression.state })).catch((err) => note('ui', err)); // Juniper's tour balloon (?tour=1; its balloon view, ?balloonview=1, reads her places and her cat)
   attachResize({ camera, renderer, composerRig });
   attachBusHaptics({ haptics, progression, log, getSession: () => session });
   function resumeWalk() {

@@ -431,6 +431,40 @@ describe('Red Rock Desert: the four jobs', async () => {
   });
 });
 
+describe('Red Rock Desert: the landmark stone (beauty pass)', async () => {
+  const S = await import('../src/world/redrockdesertstone.js');
+  const K = await import('../src/world/hollowkit.js');
+  const drawn = () => {
+    const kit = K.createKit('rrtest');
+    S.drawStone(kit, K.hollowMaterials());
+    return kit.meshes();
+  };
+  const tris = (/** @type {any[]} */ ms) => ms.reduce((s, x) => s + x.geometry.attributes.position.count / 3, 0);
+  it('places the fallen blocks the same way twice, near a landmark foot, and capped', () => {
+    const a = S.rubblePlan();
+    expect(S.rubblePlan()).toEqual(a);
+    expect(a.length).toBeGreaterThan(10);
+    expect(a.length).toBeLessThanOrEqual(40);
+    const hosts = [...P.BUTTES, ...P.FREESTANDING_ARCH.legs, ...P.LONG_SPAN.legs, ...P.DOUBLE_ARCH.legs, P.BALANCED_ROCK];
+    for (const r of a) expect(hosts.some((h) => Math.hypot(r.x - h.x, r.z - h.z) <= h.r + 1.1), `${r.x},${r.z}`).toBe(true);
+  });
+  it('keeps every block off the paths and low, or inside its host collider (nothing the cat could stand under)', () => {
+    for (const r of S.rubblePlan()) {
+      expect(P.pathGap(r.x, r.z), `${r.x},${r.z}`).toBeGreaterThanOrEqual(0.7);
+      expect(r.h * 1.4, `${r.x},${r.z} is low enough to walk over`).toBeLessThan(0.3);
+    }
+  });
+  it('draws at most four merged meshes, the same triangles twice, within the budget, with no random number and no plant or grass barrel', () => {
+    const m = drawn();
+    expect(m.length).toBeLessThanOrEqual(4);
+    expect(tris(m)).toBe(tris(drawn()));
+    expect(tris(m)).toBeLessThanOrEqual(3700);
+    const src = readSource('src/world/redrockdesertstone.js');
+    expect(src).not.toMatch(/Math\.random|Date\.now|performance\.now/);
+    expect(src).not.toMatch(/natureplant|render\/grass|naturewater/);
+  });
+});
+
 // ---- The water and weather pass (the rock pool, the dry wash's stones, the damp bank and the rings; src/world/redrockdesertwater.js) ----
 import * as K from '../src/world/hollowkit.js';
 import { drawRedrockWater, createRedrockWater, washStones, POOL_WATER } from '../src/world/redrockdesertwater.js';
@@ -504,12 +538,11 @@ const reach = (g, cx, cz) => { const p = g.attributes.position.array; let m = 0;
 const same = (a, b) => a.attributes.position.array.every((v, i) => v === b.attributes.position.array[i]);
 
 describe('Red Rock Desert: rock and bark (layered sandstone, static)', () => {
-  it('is deterministic and keeps each butte within 1.1 x its collider radius', () => {
-    for (const t of P.BUTTES) {
-      const mk = () => RK.mass(t.x, 0, t.z, t.r * 0.86, t.h, RK.butteSteps(10), RK.BEDS.cap, { n: 8, salt: 10, ax: 1.08, az: 0.94, yaw: 0.5, lump: 0.1 });
-      expect(same(mk(), mk())).toBe(true);
-      expect(reach(mk(), t.x, t.z)).toBeLessThanOrEqual(t.r * 1.1);
-    }
+  it('is deterministic and keeps the knoll within 1.1 x its collider radius', () => {
+    const t = P.SUNSET_ROCK;
+    const mk = () => RK.mass(t.x, 0, t.z, t.r * 0.95, t.h, RK.KNOLL, RK.BEDS.cap, { n: 12, salt: 5, ax: 1.1, az: 0.9, lump: 0.1 });
+    expect(same(mk(), mk())).toBe(true);
+    expect(reach(mk(), t.x, t.z)).toBeLessThanOrEqual(t.r * 1.1);
   });
   it('keeps each fin within 0.68 m of its middle line, with a capped triangle count', () => {
     for (const x of [-12, -7.2, 0]) {
@@ -523,7 +556,6 @@ describe('Red Rock Desert: rock and bark (layered sandstone, static)', () => {
   });
 });
 
-// ---- Beauty pass: the undergrowth (drifts of desert grass and wildflowers on the shared nature kit, behind the world's own stage) ----
 import * as UG from '../src/world/redrockdesertundergrowth.js';
 const { meadowPlacements } = await UG.loadUndergrowthKit();
 

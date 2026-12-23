@@ -180,3 +180,156 @@ describe('Tumbleford: the layout (slice 1)', () => {
     for (const word of ['sheriff', 'deputy', 'revolver', 'holster', 'rifle', 'saloon', 'whisky', 'tipi', 'teepee', 'headdress', 'totem', 'jail', 'poker']) expect(text.toLowerCase()).not.toMatch(new RegExp(`(^|[^a-z])${word}`));
   });
 });
+
+// ---- slice 3: the story (The Jammed Windmill, walk-scoped: nothing stored) and its three jobs ------------------------------------------------------------------------------
+describe('Tumbleford: the story (The Jammed Windmill)', async () => {
+  const { STORY_PLACE_IDS, cleanPlaceStories } = await import('../src/placestory/save.js');
+  const { PLACE_STORIES } = await import('../src/placestory/list.js');
+  const { storyRow } = await import('../src/placestory/hook.js');
+  const { phrase } = await import('../src/clanphrases.js');
+  const { withOffWords, withPublicWords, bannedIn } = await import('./helpers/offwords.js');
+  const { TUMBLEFORD_LINES } = await import('../src/placestory/tumbleford/words.js');
+  const { start, running } = await import('../src/placestory/tumbleford/index.js');
+  const T = await import('../src/placestory/tumbleford/beats.js');
+  const { BEAT } = T;
+
+  function rig({ reducedMotion = false } = {}) {
+    const scene = new THREE.Scene(), writes = [], said = [], held = { pony: null, herd: null }, cat = new THREE.Object3D(), never = (name) => (...a) => { writes.push([name, ...a]); return false; };
+    const wheel = new THREE.Object3D();
+    wheel.name = 'tumbleford:wheel';
+    scene.add(wheel);
+    const host = {
+      place: 'tumbleford', resumed: false, marks: false, reducedMotion, scene, cat, rng: () => 0.5, session: { fx: { burst() {} }, areaLife: { story: { pony: (p) => { held.pony = p; }, herd: (s) => { held.herd = s; } } } },
+      walk: { audio: {} }, ground: { y: () => 0 }, add: (o) => { scene.add(o); return o; }, say: (t) => { said.push(t); }, addCollider: never('addCollider'), addItem: never('addItem'), removeItem() {}, holding: () => null,
+      advance: never('advance'), finish: never('finish'), part: never('part'), rank: never('rank'), setFlags: never('setFlags'), keep: never('keep'), best: never('best'), time: never('time'), setSlot: never('setSlot'),
+    };
+    const story = start(host), frame = () => story.update(0.1, 0, cat.position);
+    return {
+      scene, cat, wheel, writes, said, held, story, frame,
+      frames: (secs) => { for (let i = 0; i < secs * 10; i++) frame(); },
+      at: (p) => cat.position.set(p.x, 0, p.z),
+      press() { const line = story.prompt(cat.position); if (line) story.interact(); return line; },
+    };
+  }
+  /** plays her through the story the way a young reader would; returns what was pressed and the cue at every step */
+  function play(r, until = BEAT.TOLD) {
+    const pressed = [], cues = [], seen = [];
+    const note = () => { const b = r.story.beat; if (b !== seen.at(-1)) { seen.push(b); cues.push(r.story.cue()); } };
+    r.frame(); note();
+    const steps = {
+      [BEAT.MEET]: () => { r.at({ x: T.SAFFRON_AT.x, z: T.SAFFRON_AT.z + 1.2 }); r.frame(); pressed.push(r.press()); },
+      [BEAT.CORRAL]: () => { r.at({ x: T.PONY_HOME.x - 1, z: T.PONY_HOME.z }); r.frame(); pressed.push(r.press()); },
+      [BEAT.TRAIL]: () => { for (let i = 0; i < 1500 && r.story.beat === BEAT.TRAIL; i++) { r.at({ x: r.held.pony?.x ?? T.PONY_HOME.x, z: (r.held.pony?.z ?? T.PONY_HOME.z) + 1 }); r.frame(); } },
+      [BEAT.JAM]: () => { r.at({ x: T.BALL_AT.x, z: T.BALL_AT.z - 1.5 }); r.frame(); pressed.push(r.press()); },
+      [BEAT.HOME]: () => { r.frames(4); r.at(T.SIT_SPOT); r.frame(); pressed.push(r.press()); },
+      [BEAT.WATCH]: () => { r.at(T.SIT_SPOT); r.frames(T.WATCH_S + 1); },
+    };
+    while (r.story.beat < until) { const b = r.story.beat; steps[b](); note(); expect(r.story.beat, `step ${b} goes on`).toBeGreaterThan(b); }
+    return { pressed, cues, seen };
+  }
+
+  it('is registered behind the world\'s own switch and writes nothing: the reserved id already holds its record, so no SAVE_FORMAT step', () => {
+    expect(PLACE_STORIES.tumbleford.module).toBe('src/placestory/tumbleford/index.js');
+    expect(storyRow('tumbleford')).toBeTruthy();
+    expect(STORY_PLACE_IDS).toContain('tumbleford');
+    expect(Object.keys(cleanPlaceStories({ tumbleford: { step: 2, flags: 1 } }))).toEqual(['tumbleford']);
+    const src = ['index', 'beats', 'props', 'cue', 'words'].map((f) => readSource(`src/placestory/tumbleford/${f}.js`)).join('\n');
+    expect(src).not.toMatch(/host\.(advance|finish|part|rank|setFlags|keep|best|time|setSlot)\b|savePlaceStory|writePlaceStory/);
+    expect(src).not.toMatch(/Math\.random\(|performance\.now\(|Date\.now\(/);
+    expect(readSource('src/placestory/list.js')).toMatch(/import\('\.\/tumbleford\/index\.js'\)/);
+  });
+
+  it('plays from the porch to the sundown in one walk: each step says its words, each press says what to press, and the cue marks get a new goal each step', () => {
+    for (const reducedMotion of [false, true]) {
+      const r = rig({ reducedMotion });
+      const { pressed, cues, seen } = play(r);
+      expect(seen).toEqual([0, 1, 2, 3, 4, 5, 6]);
+      expect(pressed).toEqual(['hello', 'pony', 'pounce', 'sit'].map((k) => phrase(`tumbleford.prompt.${k}`)));
+      for (const k of ['quiet', 'point', 'walk', 'jam', 'free', 'sit', 'told']) expect(r.said).toContain(phrase(`tumbleford.story.${k}`));
+      for (const c of cues.slice(0, 6)) { expect(c.goal).toBeTruthy(); expect(c.cueText).toBeTruthy(); }
+      expect(new Set(cues.slice(0, 6).map((c) => c.key)).size).toBe(6);
+      expect(cues[6]).toBeNull();
+      expect(r.writes).toEqual([]);
+      expect(r.story.state.fill).toBe(1);
+      expect(r.story.state.dusk).toBe(1);
+      expect(r.wheel.rotation.x > 0).toBe(!reducedMotion);
+      r.story.dispose();
+      expect(running.now).toBeNull();
+      expect(r.held).toEqual({ pony: null, herd: null });
+      expect(r.wheel.rotation.x).toBe(0);
+    }
+  });
+
+  it('keeps the wheel still and the herd away until their steps, and the jump button frees the tumbleweed too', () => {
+    const r = rig();
+    play(r, BEAT.JAM);
+    expect(r.held.herd).toBe(-1);
+    expect(r.wheel.rotation.x).toBe(0);
+    r.at({ x: T.BALL_AT.x + 12, z: T.BALL_AT.z });
+    expect(r.story.jump()).toBe(false);
+    r.at({ x: T.BALL_AT.x + 1.5, z: T.BALL_AT.z });
+    expect(r.story.jump()).toBe(true);
+    expect(r.story.beat).toBe(BEAT.HOME);
+    r.story.dispose();
+  });
+
+  it('waits for her on the way to the windmill, but never when she is already ahead', () => {
+    const far = { x: -40, z: 30 };
+    expect(T.ponyStep(3, 1, T.TRAIL, far)).toBe(3);
+    expect(T.ponyStep(3, 1, T.TRAIL, T.routePoint(T.TRAIL, 3))).toBeGreaterThan(3);
+    expect(T.ponyStep(3, 1, T.TRAIL, T.TRAIL.at(-1))).toBeGreaterThan(3);
+    expect(T.ponyStep(3, 1, T.TRAIL, far, true)).toBe(T.routeLength(T.TRAIL));
+  });
+
+  it('puts every spot and the pony\'s whole way inside the bounds, off every collider, where she can walk', () => {
+    const { near } = flood();
+    for (const p of [T.SAFFRON_AT, T.SIT_SPOT, T.PONY_HOME, T.BALL_AT]) expect(near(p.x, p.z, 0.8), `${p.x},${p.z}`).toBe(true);
+    for (let s = 0; s <= T.routeLength(T.TRAIL); s += 0.5) { const p = T.routePoint(T.TRAIL, s); expect([p.x, p.z, inside(p.x, p.z), hit(p.x, p.z)]).toEqual([p.x, p.z, true, undefined]); }
+  });
+
+  it('says plain words that are the same in both word sets, with nothing from the series and nothing frightening, foreign or from the respect list', () => {
+    const ids = Object.keys(TUMBLEFORD_LINES), family = ids.map((id) => phrase(id));
+    expect(withOffWords(() => ids.map((id) => phrase(id)))).toEqual(family);
+    expect(withPublicWords(() => ids.map((id) => phrase(id)))).toEqual(family);
+    for (const text of family) {
+      expect(bannedIn(text), text).toBeNull();
+      expect(text.toLowerCase()).not.toMatch(/sheriff|deputy|gun|jail|saloon|whisky|tipi|totem|danger|scared|hurt|chase|catch|hunt|hurry|timer|lost|late/);
+      expect(text.length, text).toBeLessThanOrEqual(120);
+      expect(text).not.toMatch(/[^\x00-\x7F—]/);
+    }
+  });
+});
+
+describe('Tumbleford: the three jobs', async () => {
+  const { validateJob } = await import('../src/jobs/recipe.js');
+  const { checkRecipeHooks } = await import('./helpers/recipehooks.js');
+  await import('./helpers/jobtools.js');
+  const { loadPlace, RECIPES_BY_PLACE } = await import('../src/jobs/places/registry.js');
+  const jobflag = await import('../src/jobs/jobflag.js');
+  const jobset = await import('../src/jobs/jobset.js');
+  const T = await import('../src/placestory/tumbleford/beats.js');
+  const { phrase } = await import('../src/clanphrases.js');
+  await loadPlace('tumbleford');
+  const recipes = RECIPES_BY_PLACE.tumbleford;
+  const pts = (r) => [...r.steps.flatMap((s) => [s.where, s.itemAt, s.retry, ...(s.mover?.path ?? [])]), ...(r.cast ?? []).map((c) => c.at)].filter(Boolean);
+
+  it('are a dev-switch job place with the design\'s three recipes and a row each', () => {
+    expect(jobflag.DEV_JOB_PLACES).toContain('tumbleford');
+    expect(jobflag.JOB_PLACES).not.toContain('tumbleford'); // (a world joins the save's list with its save step)
+    expect(recipes.map((r) => r.id)).toEqual(['tumbleford-roundup', 'tumbleford-calf', 'tumbleford-milk']);
+    expect(jobset.jobsFor('tumbleford').map((r) => r.id).sort()).toEqual(recipes.map((r) => r.id).sort());
+    for (const r of recipes) {
+      expect(validateJob(r), r.id).toEqual([]);
+      expect(checkRecipeHooks(r), r.id).toEqual([]);
+      expect(phrase(r.premise).length).toBeLessThanOrEqual(90);
+      expect(phrase(r.finish).length).toBeLessThanOrEqual(90);
+    }
+  });
+
+  it('puts every step on ground she can reach, and clear of every spot the story uses', () => {
+    const { near } = flood();
+    const goals = [[T.SAFFRON_AT, T.MEET_R], [T.PONY_HOME, T.PONY_R], [T.BALL_AT, T.BALL_R], [T.SIT_SPOT, T.SIT_R]];
+    for (const r of recipes) for (const p of pts(r)) expect([r.id, p.x, p.z, inside(p.x, p.z), hit(p.x, p.z, 0), near(p.x, p.z, 0.8)]).toEqual([r.id, p.x, p.z, true, undefined, true]);
+    for (const r of recipes) for (const s of r.steps) for (const [g, gr] of goals) expect(Math.hypot(s.where.x - g.x, s.where.z - g.z), `${r.id} vs ${g.x},${g.z}`).toBeGreaterThan(s.where.r + gr + 1.5);
+  });
+});

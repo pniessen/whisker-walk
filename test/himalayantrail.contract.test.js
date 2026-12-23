@@ -117,3 +117,163 @@ describe('Himalayan Trail: the plan', () => {
     });
   });
 });
+
+// ---- slice 3: the story (Tufty at the Bridge, src/placestory/himalayantrail/) ------------------------------------------------------------------------------------------------------------------------
+describe('Himalayan Trail: the story (Tufty at the Bridge)', () => {
+  let FB, lines, startStory, hook, saveMod, cardsMod, cueMod, THREE, readSource, phrase;
+  const G = P.HIMALAYANTRAIL_GROUND;
+  const load = async () => {
+    THREE = await import('three');
+    ({ readSource } = await import('./helpers/readsrc.js'));
+    ({ phrase } = await import('../src/clanphrases.js'));
+    FB = await import('../src/placestory/himalayantrail/beats.js');
+    ({ HIMALAYANTRAIL_LINES: lines } = await import('../src/placestory/himalayantrail/words.js'));
+    ({ start: startStory } = await import('../src/placestory/himalayantrail/index.js'));
+    cueMod = await import('../src/placestory/himalayantrail/cue.js');
+    hook = await import('../src/placestory/hook.js');
+    saveMod = await import('../src/placestory/save.js');
+    cardsMod = await import('../src/placestory/cards.js');
+  };
+  /** A stand-in host: records every way a story could write the save (there must be none), every line said and what lies in the world. */
+  function rigUp({ reducedMotion = true } = {}) {
+    const sc = new THREE.Scene(), cat = new THREE.Object3D();
+    const writes = [], said = [], calf = [], list = [], items = new Map(), held = { id: null };
+    const never = (name) => (...args) => { writes.push([name, ...args]); return false; };
+    const host = {
+      place: 'himalayantrail', resumed: false, marks: false, reducedMotion, scene: sc, cat, rng: () => 0.5, ground: G,
+      session: { fx: { burst() {} }, carry: { items: { list } }, areaLife: { story: { calf: (at) => calf.push(at) } } },
+      walk: { audio: { chime() {}, findChime() {}, moo() {} } },
+      record: () => ({ step: 0, done: 0, flags: 0, keeps: 0, best: [0, 0, 0, 0], time: [0, 0, 0, 0], slot: [0, 0, 0, 0, 0, 0, 0, 0] }),
+      add: (o) => { sc.add(o); return o; }, say: (t) => { said.push(t); }, addCollider: () => {},
+      addItem: (it) => { items.set(it.id, { x: it.x, z: it.z }); list.push({ id: `story-himalayantrail-${it.id}`, mesh: { position: items.get(it.id) } }); return true; },
+      removeItem: (id) => { items.delete(id); if (held.id === id) held.id = null; },
+      holding: () => held.id,
+      hold: (id) => { if (held.id || !items.has(id)) return false; held.id = id; return true; },
+      advance: never('advance'), finish: never('finish'), part: never('part'), rank: never('rank'), setFlags: never('setFlags'), keep: never('keep'), best: never('best'), time: never('time'), setSlot: never('setSlot'),
+    };
+    let t = 0;
+    const story = startStory(host);
+    const frame = (dt = 0.1) => { story.update(dt, t, cat.position); t += dt; };
+    return {
+      sc, cat, writes, said, calf, items, held, story, frame,
+      frames: (secs, dt = 0.25) => { for (let i = 0; i < secs / dt; i++) frame(dt); },
+      at(p) { cat.position.set(p.x, G.y(p.x, p.z), p.z); frame(); },
+      press() { const line = story.prompt(cat.position); if (line) { story.interact(); frame(); } return line; },
+      /** the whole story by the player's own steps; returns every prompt she was shown */
+      play() {
+        const shown = [];
+        const go = (p) => { this.at(p); shown.push(this.press()); };
+        go(FB.FLASK_AT); go({ x: FB.TUFTY_WAIT.x - 1.5, z: FB.TUFTY_WAIT.z }); go(FB.FAR_END);
+        go({ x: FB.STOVE.x + 0.6, z: FB.STOVE.z + 1.4 });
+        this.frames(28);
+        for (const h of FB.HANKS) { go(h); go({ x: FB.WOOL_LINE.x, z: FB.WOOL_LINE.z + 1.2 }); }
+        return shown;
+      },
+    };
+  }
+  it('is registered as a dev-switch story, saves nothing and needs no new saved key (the reserved id)', async () => {
+    await load();
+    expect(hook.storyRow('himalayantrail')).toBeTruthy();
+    expect(saveMod.STORY_PLACE_IDS).toContain('himalayantrail');
+    expect(cardsMod.STORY_CARDS.himalayantrail.title).toBe('Tufty at the Bridge');
+    for (const f of ['index', 'beats', 'props', 'cue', 'words', 'postcard']) {
+      const src = readSource(`src/placestory/himalayantrail/${f}.js`);
+      expect(src, f).not.toMatch(/host\.(advance|finish|part|rank|setFlags|keep|best|time|setSlot)\b|savePlaceStory|writePlaceStory/);
+      expect(src, f).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(|innerHTML|emissive|PointLight/);
+    }
+  });
+  it('has every spot and every step of the calf’s way walkable, clear of every collider, and reached on foot', async () => {
+    await load();
+    const solid = [...P.himalayantrailColliders(), ...P.propColliders()];
+    const cells = P.walkFlood();
+    for (const p of [FB.FLASK_AT, FB.FAR_END, FB.STOVE, ...FB.HANKS, { x: FB.WOOL_LINE.x, z: FB.WOOL_LINE.z + 1.2 }, FB.TUFTY_WAIT]) {
+      expect(cells.some((c) => Math.hypot(c.x - p.x, c.z - p.z) <= 0.5), `reached ${p.x},${p.z}`).toBe(true);
+      for (const c of solid) expect(Math.hypot(p.x - c.x, p.z - c.z) - c.r, `clear ${p.x},${p.z}`).toBeGreaterThan(0.3);
+    }
+    let prev = FB.alongWay(0);
+    for (let d = 0.25; d <= FB.WAY_LEN; d += 0.25) {
+      const q = FB.alongWay(d);
+      expect(G.canStep(prev.x, prev.z, q.x, q.z), `his way at ${d}`).toBe(true);
+      for (const c of [...solid, { ...FB.STOVE, r: 0.35 }]) expect(Math.hypot(q.x - c.x, q.z - c.z) - c.r).toBeGreaterThan(0.3);
+      prev = q;
+    }
+  });
+  it('plays whole in order, says what to press at each step, and writes nothing', async () => {
+    await load();
+    const rig = rigUp();
+    expect(rig.said[0]).toBe(lines['himalayantrail.story.look']);
+    const want = ['flask', 'hello', 'call', 'stove', 'hank', 'hang', 'hank', 'hang', 'hank', 'hang'].map((k) => lines[`himalayantrail.prompt.${k}`]);
+    expect(rig.play()).toEqual(want);
+    for (const l of want) expect(l).toMatch(/^E — /);
+    expect(rig.story.beat).toBe(FB.BEAT.TOLD);
+    expect(rig.items.size).toBe(0);
+    expect(rig.writes).toEqual([]);
+    expect(rig.story.prompt(rig.cat.position)).toBeNull();
+    expect(rig.story.cue()).toBeNull();
+    rig.frames(20);
+    const { POSTCARD_LINES } = await import('../src/placestory/himalayantrail/postcard.js');
+    expect(rig.said).toEqual(expect.arrayContaining([lines['himalayantrail.story.told'], ...POSTCARD_LINES]));
+    rig.story.dispose();
+    expect(rig.calf.at(-1)).toBeNull();
+  });
+  it('never gets ahead of her: no call before the hello or from the near side, and a meow from the far side calls too', async () => {
+    await load();
+    const rig = rigUp();
+    rig.at(FB.FAR_END);
+    expect(rig.story.prompt(rig.cat.position)).toBeNull();
+    rig.at(FB.FLASK_AT); rig.press();
+    rig.at(FB.TUFTY_WAIT); rig.press();
+    expect(rig.story.beat).toBe(FB.BEAT.CROSS);
+    expect(rig.story.prompt(rig.cat.position)).toBeNull();
+    rig.story.meow(rig.cat.position);
+    expect(rig.story.state.called).toBe(false);
+    rig.at(FB.FAR_END);
+    rig.story.meow(rig.cat.position); rig.frame();
+    expect(rig.story.state.called).toBe(true);
+  });
+  it('walks him over at a walk, and stands him there at once under reduced motion', async () => {
+    await load();
+    for (const reducedMotion of [false, true]) {
+      const rig = rigUp({ reducedMotion });
+      rig.at(FB.FLASK_AT); rig.press(); rig.at(FB.TUFTY_WAIT); rig.press(); rig.at(FB.FAR_END); rig.press();
+      expect(rig.story.state.arrived).toBe(reducedMotion);
+      rig.frames(30);
+      expect(rig.story.state.arrived).toBe(true);
+      expect(rig.calf.at(-1).x).toBeCloseTo(FB.TUFTY_WAY.at(-1).x, 5);
+    }
+  });
+  it('points at a flask she has put down, and cannot stall: standing about takes each step', async () => {
+    await load();
+    const rig = rigUp();
+    rig.at(FB.FLASK_AT); rig.press();
+    Object.assign(rig.items.get('flask'), { x: -8, z: -8 });
+    rig.held.id = null;
+    rig.at(FB.TUFTY_WAIT); rig.press(); rig.at(FB.FAR_END); rig.press();
+    expect(rig.story.cue().goal).toMatchObject({ x: -8, z: -8 });
+    const still = rigUp();
+    still.at(P.HIMALAYANTRAIL_SPAWN);
+    still.frames(1100);
+    expect(still.story.beat).toBe(FB.BEAT.TOLD);
+    expect(still.items.size).toBe(0);
+    expect(still.writes).toEqual([]);
+  });
+  it('gives the cue marks a goal at every step and none once told', async () => {
+    await load();
+    const base = { tufty: FB.TUFTY_WAIT, holding: null, flask: FB.FLASK_AT, hanks: [], hung: 0, across: false };
+    const cue = (o) => cueMod.himalayantrailCue({ ...base, ...o });
+    expect(cue({ beat: FB.BEAT.FLASK }).take).toHaveLength(1);
+    expect(cue({ beat: FB.BEAT.HELLO }).goal).toEqual({ ...FB.TUFTY_WAIT });
+    expect(cue({ beat: FB.BEAT.CROSS }).goal).toEqual(FB.FAR_END);
+    expect(cue({ beat: FB.BEAT.STOVE, holding: 'flask', flask: null }).goal).toEqual(FB.STOVE);
+    expect(cue({ beat: FB.BEAT.WOOL, flask: null, hanks: [FB.HANKS[1]] }).goal).toEqual(FB.HANKS[1]);
+    expect(cue({ beat: FB.BEAT.WOOL, holding: 'hank1' }).goal).toEqual(FB.WOOL_LINE);
+    expect(cue({ beat: FB.BEAT.TOLD })).toBeNull();
+  });
+  it('keeps its words plain: the same in both word sets, no series word, nothing sacred and no flag', async () => {
+    await load();
+    for (const [id, line] of Object.entries(lines)) {
+      expect(phrase(id), id).toBe(line);
+      expect(line, id).not.toMatch(/\b(clan|warrior|apprentice|leader|medicine|kittypet|flags?)\b|pray|shrine|temple|sacred|stupa|monk|monastery|chant/i);
+    }
+  });
+});
