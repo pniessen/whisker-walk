@@ -84,7 +84,7 @@ function squircle(a) {
 function springPool(cx, cz, half) {
   const N = 20, R = [[0, 0.045, POOL.deep], [half * 0.6, 0.045, POOL.deep], [half * 1.2, 0.04, POOL.shallow], [half * 1.4, 0.03, POOL.lip]];
   const tone = R.map(([, , hex]) => new THREE.Color(hex));
-  const pos = [], col = [];
+  const pos = /** @type {number[]} */ ([]), col = /** @type {number[]} */ ([]);
   const at = (/** @type {number} */ ring, /** @type {number} */ j) => { const [ux, uz] = squircle((j / N) * TAU); const w = 1 + (ring > 1 ? Math.sin(j * 1.9 + cx) * 0.03 : 0); pos.push(cx + ux * R[ring][0] * w, R[ring][1], cz + uz * R[ring][0] * w); col.push(tone[ring].r, tone[ring].g, tone[ring].b); };
   for (let j = 0; j < N; j++) {
     at(0, j); at(1, j + 1); at(1, j); // the middle fan

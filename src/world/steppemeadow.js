@@ -110,7 +110,7 @@ export function steppeFlowers() {
 }
 const FLOWER_COLOURS = [0xf4f0e2, 0xf2dc78, 0xe8e0c8, 0xd8c8e8];
 
-/** Adds the painted grass's tier, the tufts, the stones and the flowers to the place's life: the life comes back with its update and dispose wrapped. @template {{ dispose: () => void, update: (dt: number, t: number, cat?: any, camera?: any) => void }} T */
+/** Adds the painted grass's tier, the tufts, the stones and the flowers to the place's life: the life comes back with its update and dispose wrapped. @template {{ dispose: () => void, update: (dt: number, t: number, cat?: { x: number, z: number }, camera?: import('three').Camera) => void }} T */
 export function withSteppeMeadow(/** @type {T} */ life, /** @type {{ scene?: import('three').Scene, reducedMotion?: boolean, tier?: unknown }} */ ctx, /** @type {ReturnType<typeof paintSteppe>} */ painted) {
   const scene = ctx.scene;
   if (!scene) { painted?.dispose(); return life; }

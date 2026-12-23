@@ -105,8 +105,8 @@ export function drawRiver() {
   const half = P.RIVER.w / 2;
   const lanes = [[half + 0.7, 0.025, RIVER_TONES.lip], [half, 0.03, RIVER_TONES.shallow], [0, 0.03, RIVER_TONES.deep], [-half, 0.03, RIVER_TONES.shallow], [-half - 0.7, 0.025, RIVER_TONES.lip]];
   const tone = lanes.map(([, , hex]) => new THREE.Color(hex));
-  const pos = [];
-  const col = [];
+  const pos = /** @type {number[]} */ ([]);
+  const col = /** @type {number[]} */ ([]);
   const index = [];
   const L = lanes.length;
   const norm = (/** @type {number} */ dx, /** @type {number} */ dz) => { const l = Math.hypot(dx, dz) || 1; return [-dz / l, dx / l]; };
