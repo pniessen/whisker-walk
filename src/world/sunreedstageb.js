@@ -7,6 +7,8 @@ import * as P from './pyramidsplan.js';
 import { box, solid, flat, markOld } from './sunreedparts.js';
 import { ST } from './sunreedstages.js';
 import { createSunreedLife } from './sunreedlife.js';
+import { livelyStage } from './lively/plan.js';
+import { PLAN as LIVELY } from './lively/plans/sunreed.js';
 import { drawBeanRows, drawStallCloth, swayReady } from './sunreedfirst.js'; // beauty pass: the first view
 import { withFarView } from './sunreedfar.js'; import { withSunreedLight } from './sunreedlight.js'; import { withUndergrowth } from './sunreedgrowth.js'; // beauty passes: the far view and the air; light and colour
 import { paintSunreedGround, withSunreedGround } from './sunreedground.js'; // beauty pass: the painted ground
@@ -114,6 +116,7 @@ function drawFarBank(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
 }
 
 ST.b = Object.freeze({
+  lively: livelyStage(LIVELY), // the finds, animals, perches and small things (lively/plans/sunreed.js)
   draw(/** @type {THREE.Scene} */ scene) {
     const paint = paintSunreedGround(scene);
     if (paint) painted.set(scene, paint);

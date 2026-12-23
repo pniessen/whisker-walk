@@ -67,6 +67,15 @@ const WORLDS = {
     },
     water: async () => () => false, // the channel and the spring are painted ribbons she steps over
   },
+  sunreed: {
+    build: async () => {
+      const { loadSunreedStages } = await import('../src/world/sunreedstages.js');
+      await loadSunreedStages();
+      const { build } = await import('../src/world/sunreed.js');
+      return build(new THREE.Scene());
+    },
+    water: async () => (await import('../src/world/sunreedplan.js')).inWater,
+  },
 };
 
 const files = readdirSync(new URL('../src/world/lively/plans/', import.meta.url)).filter((f) => f.endsWith('.js'));
