@@ -70,6 +70,13 @@ export const PLAN = {
     { x: 8, z: -22, piece: 'jar', prompt: 'Knock the jar' },
   ],
   boxes: [{ x: -36, z: -12 }, { x: -14, z: 16 }, { x: 6, z: -20 }],
+  playthings: [
+    { id: 'sunreed-pump', kind: 'pump', x: 13, z: 22 },
+    { id: 'sunreed-windmill', kind: 'windmill', x: -5, z: 19 },
+    { id: 'sunreed-stones', kind: 'stones', x: -26, z: 34 },
+    { id: 'sunreed-pulley', kind: 'pulley', x: -17, z: -17 },
+    { id: 'sunreed-kite', kind: 'kite', x: 7, z: -29 },
+  ],
   yarn: [{ x: -26, z: -26 }, { x: -22, z: 12 }],
   strayCap: 3,
   strayHomes: [{ x: -34, z: -16, roam: 3 }, { x: -14, z: 2, roam: 3 }, { x: -28, z: 22, roam: 3 }],

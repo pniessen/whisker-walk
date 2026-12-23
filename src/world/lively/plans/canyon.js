@@ -71,6 +71,13 @@ export const PLAN = {
     { x: 17, z: -2, piece: 'jar', prompt: 'Knock the jar' },
   ],
   boxes: [{ x: -44.5, z: -1.2 }, { x: -17, z: -6.2 }, { x: 9, z: -5.3 }],
+  playthings: [
+    { id: 'canyon-stones', kind: 'stones', x: -46, z: -8 },
+    { id: 'canyon-drum', kind: 'drum', x: -28, z: 4 },
+    { id: 'canyon-bells', kind: 'bells', x: -10, z: 4 },
+    { id: 'canyon-ball', kind: 'ball', x: 5, z: 10, roam: 3 },
+    { id: 'canyon-lid', kind: 'lid', x: 23, z: -8 },
+  ],
   yarn: [{ x: -33, z: -6 }, { x: 20, z: 0.5 }],
   strayCap: 3,
   strayHomes: [{ x: -44, z: -5, roam: 3 }, { x: -12, z: -1, roam: 3 }, { x: 11, z: 0.5, roam: 3 }],
