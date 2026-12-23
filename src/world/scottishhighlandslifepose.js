@@ -87,16 +87,21 @@ export function eweLiftAt(/** @type {number} */ t) {
 /** The ewe's spot and the way it faces (toward the loch). */
 export const EWE = freeze({ x: EWE_SPOT.x, z: EWE_SPOT.z, yaw: -2.2 });
 
-/** The heron `f` of the way (0 at its spot, 1 in the shallows): a low, easy arc. */
+/** The heron `f` of the way (0 at its spot, 1 in the shallows): up clear of the reeds, then a long glide down. */
 export function heronAt(/** @type {number} */ f, /** @type {{ x: number, y: number, z: number }} */ out) {
   const k = ease(f);
   out.x = HERON_SPOT.x + (HERON_AWAY.x - HERON_SPOT.x) * k;
   out.z = HERON_SPOT.z + (HERON_AWAY.z - HERON_SPOT.z) * k;
-  out.y = 1.8 * Math.sin(Math.PI * clamp01(f));
+  out.y = HERON_LIFT_M * Math.sin(Math.PI * clamp01(f));
   return out;
 }
 
 /** Deer number `i`'s head: 0 grazing, 1 lifted. Slow, and each in its own time. */
+/** How far the heron's legs are tucked back (0 standing, 1 trailing behind in flight): up within the first steps off the ground. */
+export const heronTuckAt = (/** @type {number} */ f) => ease(Math.sin(Math.PI * clamp01(f)) / 0.35);
+/** How high the heron's flight goes, metres. */
+export const HERON_LIFT_M = 2.6;
+
 export function deerLiftAt(/** @type {number} */ i, /** @type {number} */ t) {
   const p = (t + i * 5.3) % 17;
   return ease((p - 7) / 3) * (1 - ease((p - 13) / 3));
