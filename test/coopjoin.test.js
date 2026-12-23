@@ -64,7 +64,7 @@ describe('off the walk', () => {
     expect(r.h.state.joined).toBe(true);
   });
   it('a solo place says so on the press', () => {
-    const r = rig({ areaId: 'garden' });
+    const r = rig({ areaId: 'family' });
     set(r, pad(0), pad(1)); r.tick(2);
     set(r, pad(0), pad(1, [3])); r.tick(1);
     expect(pill(r).hidden).toBe(false);
