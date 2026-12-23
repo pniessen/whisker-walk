@@ -1,4 +1,4 @@
-// Skyreach's parachute and toy sounds (behind ?skychute=1): soft tones made in code on the game's own AudioContext into its master, Skyreach's own way
+// Skyreach's parachute and toy sounds (off with ?skychute=0): soft tones made in code on the game's own AudioContext into its master, Skyreach's own way
 // (world/skyreachsound.js): nothing is made until a call is due, silent while muted, a suspended or closed context plays nothing, and anything that throws
 // silences the rest of the walk. No sample, no randomness, no clock of its own. Every sound is soft and high: nothing sounds like a fall or a crash.
 

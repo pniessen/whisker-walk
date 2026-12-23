@@ -1,4 +1,4 @@
-// Skyreach's parachute, the scenery (behind ?skychute=1; a lazy file, skychutestage.js only): the third cloud 30 m up with its rim, belly, rack of three
+// Skyreach's parachute, the scenery (off with ?skychute=0; a lazy file, skychutestage.js only): the third cloud 30 m up with its rim, belly, rack of three
 // parachutes, cosy corner, jumping-off step and down-draft; pad C's round-and-round updraft on island A; the target cushion on B with its three circles;
 // six soft cloud rings on the way down; two shy birds. Only drawing: what they do is skychutestage.js. Nothing casts a shadow, nothing looks like an edge.
 import * as THREE from 'three';
