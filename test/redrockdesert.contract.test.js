@@ -118,7 +118,8 @@ describe('Red Rock Desert: the life (slice 2)', () => {
     LM.stayPose(LP.LIZARD_SPOT, 0.9, 2, 10, { x: LP.LIZARD_SPOT.x + 2, z: LP.LIZARD_SPOT.z }, o); expect(Math.abs(o.head)).toBeGreaterThan(0.3);
   });
   it('places the animals the plan counts (the far bighorn, kit fox and horses wait for a later slice), nothing else', () => {
-    const life = build(new THREE.Scene()).life({}), names = life.group.children.map((c) => c.name);
+    const life = build(new THREE.Scene()).life({}), all = life.group.children.map((c) => c.name), names = all.filter((n) => n !== 'redrockdesert:plants');
+    expect(all.filter((n) => n === 'redrockdesert:plants')).toHaveLength(1); // the plants ride with the life (look round two), one object
     expect(names).toEqual(['mosey', 'skitter', 'jackrabbit1', 'jackrabbit2', 'jackrabbit3', 'raven-flats', 'raven-windows', 'lizard', 'wren'].map((n) => 'redrockdesert:' + n));
     expect(LP.LIFE_COUNTS.tortoises + LP.LIFE_COUNTS.roadrunners + LP.LIFE_COUNTS.jackrabbits + LP.LIFE_COUNTS.ravens + LP.LIFE_COUNTS.lizards + LP.LIFE_COUNTS.wrens).toBe(names.length);
     life.dispose();
@@ -729,5 +730,34 @@ describe('Red Rock Desert: the wild animals (beauty pass)', () => {
     expect(src.replace(/\/\/.*$/gm, '')).not.toMatch(/coyote|fox|person|people|child|human|petroglyph|pictograph/i);
     expect(readSource('src/world/redrockdesertstageb.js') + readSource('src/world/redrockdesert.js')).not.toMatch(/natureanimals/);
     expect(readSource('src/world/redrockdesertstagec.js')).toMatch(/natureanimals\.js/);
+  });
+});
+
+import { mudPlates } from '../src/placestory/redrockdesert/mudplates.js';
+describe('Red Rock Desert: look round two (2026-12-23): pads, joints, tracks, taller fins, a cracked pool and a warm bounce', () => {
+  const ground = readSource('src/world/redrockdesertgroundkit.js');
+  it('paints pale slickrock pads with dark joints and a line of paw prints into the open flats', () => {
+    expect(ground).toMatch(/near: padGap[^\n]*colour: 0x/);
+    expect(ground).toMatch(/near: jointGap[^\n]*colour: 0x/);
+    expect(ground).toMatch(/near: trackGap[^\n]*colour: 0x/);
+    expect(ground).toMatch(/const PADS = \[/);
+  });
+  it('draws the fins taller than the plan but keeps the plan\'s colliders, and bounces warm light into the shade', () => {
+    expect(readSource('src/world/redrockdesertstageb.js')).toMatch(/F\.h \* 1\.3/);
+    const area = readSource('src/world/redrockdesert.js');
+    const m = area.match(/groundBounce: 0x([0-9a-f]{6})/);
+    expect(m).toBeTruthy();
+    const n = parseInt(/** @type {RegExpMatchArray} */ (m)[1], 16);
+    expect((n >> 16) - (n & 255), 'warm').toBeGreaterThan(60);
+    expect(area).toMatch(/mapGround: P\.LOOK\.sand/);
+  });
+  it('cracks the pool into flat plates that leave a hole for the last puddle, the same every time', () => {
+    const a = mudPlates(), b = mudPlates(), pos = a.getAttribute('position');
+    expect(pos.count).toBeGreaterThan(300);
+    expect(Array.from(/** @type {Float32Array} */ (pos.array))).toEqual(Array.from(/** @type {Float32Array} */ (b.getAttribute('position').array)));
+    for (let i = 0; i < pos.count; i++) {
+      expect(Math.abs(pos.getY(i))).toBeLessThan(0.01);
+      expect(Math.hypot(pos.getX(i) + 0.95, pos.getZ(i) - 0.35), 'the puddle stays open').toBeGreaterThan(0.75);
+    }
   });
 });
