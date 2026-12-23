@@ -139,7 +139,7 @@ export function createPadMap(ctx) {
   let lit = /** @type {string | null} */ (null); // the lit place (or the balloon): what Cross means, even while she runs there
   let follow = false; // the view keeps the lit place in sight while she goes
   let listWait = 0, areaWait = 0;
-  let started = false;
+  let started = false, stripTall = 0;
   const strip = doc.createElement('p');
   strip.className = 'wwm-padstrip';
   strip.setAttribute('aria-hidden', 'true');
@@ -279,6 +279,8 @@ export function createPadMap(ctx) {
       prev = down;
       const own = owns();
       root.toggleAttribute('data-pad-own', own);
+      const tall = own ? strip.offsetHeight : 0; // (the list leaves the strip's row free)
+      if (tall && tall !== stripTall) { stripTall = tall; root.style?.setProperty?.('--wwm-strip', tall + 8 + 'px'); }
       if (!own) { // (the board, or a card's question on top: the pad's camera as before, L1 / R1 tilting)
         held = null; shoulder = 0; clock.tick(null, dt);
         prev = down.map(() => true); // (the press that shut the card on top was its own: none counts again when the map has the pad back)

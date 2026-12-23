@@ -9,6 +9,7 @@ import { pickToward, groupsOf, holdClock, holdPick } from '../src/worldwalk/padp
 import { joinPads, standardPads, oddPadLine, PAD_LINES } from '../src/worldwalk/padjoin.js';
 import { LINES } from '../src/worldwalk/words.js';
 import { addPhrases } from '../src/clanphrases.js';
+import { readSource } from './helpers/readsrc.js';
 
 const ids = Object.keys(CATALOG.areas);
 const save = () => ({
@@ -200,5 +201,18 @@ describe('every pad plugged in drives the map (padjoin.js)', () => {
     expect(hint.textContent).toBe(PAD_LINES['wwm.hint.padodd']);
     oddPadLine(/** @type {any} */ (hint), false);
     expect(hint.textContent).toBe('Click a place');
+  });
+});
+
+describe('the button strip has a row of its own (padmap.css)', () => {
+  it('stands in the map\'s column under List and Whole map, not over them or the zoom buttons, and the keyboard hint is gone while a pad is used', () => {
+    const css = readSource('src/worldwalk/padmap.css');
+    const rule = css.match(/\.pad-focus \.wwm\[data-pad-own\] \.wwm-padstrip \{([^}]*)\}/)?.[1] ?? '';
+    expect(rule).toContain('display: flex');
+    expect(rule).not.toMatch(/position:\s*(absolute|fixed)/);
+    expect(css).toMatch(/\.pad-focus \.wwm:not\(\.wwm-table\) \.wwm-hint \{ display: none; \}/);
+    const html = readSource('src/worldwalk/index.js');
+    expect(html.indexOf('wwm-bar')).toBeLessThan(html.indexOf('<p class=\"wwm-hint'));
+    expect(readSource('src/worldwalk/padmap.js')).toContain("(root.querySelector('.wwm-hint') ?? root.lastChild)?.after?.(strip)");
   });
 });
