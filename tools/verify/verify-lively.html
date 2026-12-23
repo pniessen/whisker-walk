@@ -54,6 +54,17 @@
     await loadCenoteStages();
     area = build(scene, {});
     SPOTS = { 'start': [0, 31.4, 0, 0.1], 'lane': [0, 12, 0, 0.1], 'door': [-14, -6, -90, 0.1], 'plaza': [0, -26, 0, 0.12] };
+  } else if (['scentmeadow', 'redrockdesert', 'scottishhighlands', 'steppe'].includes(world)) {
+    const cap = world[0].toUpperCase() + world.slice(1);
+    const stages = await import(`/src/world/${world}stages.js`);
+    const { build } = await import(`/src/world/${world}.js`);
+    const { PLAN } = await import(`/src/world/lively/plans/${world}.js`);
+    await stages[`load${cap}Stages`]();
+    area = build(scene, {});
+    // four spots: the cat stands 6 m south of four clusters spread through the plan's list, looking north at them
+    const cs = PLAN.clusters ?? [];
+    SPOTS = {};
+    for (let i = 0; i < 4; i++) { const c = cs[Math.floor((i * cs.length) / 4)]; SPOTS[`c${i}`] = [c.x, c.z + 6, 0, 0.1]; }
   } else {
     const { loadSoukStages } = await import('/src/world/soukstages.js');
     const { build } = await import('/src/world/souk.js');
