@@ -169,6 +169,8 @@ describe('with the switch on, the core did not move', () => {
     // 2026-12-22, the layered tall rock (riverrocks.js): 64,166 -> 64,457 (+291 net of the cylinder it replaces).
     expect(built.triangles).toBe(72641); // 2026-12-22, merging main into the shared trees: 64,457 -> 72,641 (+8,184: the River's 49 trees are leafier, its willows 357 -> 584 triangles)
     expect(off).toEqual({ meshes: 170, casters: 133, triangles: 72641 });
+    expect(built.triangles).toBe(63435);
+    expect(off).toEqual({ meshes: 172, casters: 133, triangles: 63435 });
     expect(on.meshes).toBe(off.meshes);
     expect(on.casters).toBe(off.casters);
     // all of the difference in triangles is in the three objects that reach
