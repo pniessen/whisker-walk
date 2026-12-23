@@ -65,7 +65,7 @@ export function createCueRoute({ area, ground = null, now = clock }) {
   /** @type {Field | null} */ let next = null; // one being made (the goal moved, or the first)
   /** @type {RoutePt | null} */ let wanted = null; // the goal asked last
   let left = 0; const askCost = COST.ask + COST.perWater * (area?.waters?.length ?? 0); // (the work this slice may still do; one asking of the water)
-  const stats = { gridMs: 0, fieldMs: 0, slices: 0, longest: 0, fields: 0 };
+  const stats = { gridMs: 0, fieldMs: 0, slices: 0, longest: 0, longestWork: 0, lastWork: 0, fields: 0 };
   /** @type {{ turn: Turn, at: number, f: Field | null, x: number, z: number }[]} */ const slots = [{ turn: null, at: -Infinity, f: null, x: NaN, z: NaN }, { turn: null, at: -Infinity, f: null, x: NaN, z: NaN }];
 
   // what the grid was made from: the colliders (how many, the last one and where), the waters (the list and how many); no string a frame
@@ -208,6 +208,7 @@ export function createCueRoute({ area, ground = null, now = clock }) {
       if (!next && wanted && (!field || Math.hypot(wanted.x - field.gx, wanted.z - field.gz) > REPLAN)) { next = newField(wanted); stats.fields++; }
       if (next) { const t1 = now(); fieldSlice(next); stats.fieldMs += now() - t1; if (next.done) { field = next; next = null; } }
     }
+    stats.lastWork = ms * 1000 - left; stats.longestWork = Math.max(stats.longestWork, stats.lastWork); // (the work this slice did, in the same units as its budget: what the pins judge)
     const took = now() - t0;
     if (took > 0) { stats.slices++; stats.longest = Math.max(stats.longest, took); }
   }

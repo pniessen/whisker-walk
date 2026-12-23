@@ -73,13 +73,13 @@ export function foamTint(/** @type {number} */ water, /** @type {number} */ ligh
 
 /**
  * makeShoreline({ waters, ids?, y, ground, seed, tier, reducedMotion, foam?, water, light, wet, width, wetWidth, strength, minAcross })
- * `waters` the area's footprint records; `ids` limit it to some of them; `y` the water surface's height (foam rides just above it); `ground` the bank's height (the damp lies on it).
+ * `waters` the area's footprint records (`pieces`, optional: the shore's outline given outright, as {ax, az, bx, bz} pieces); `ids` limit it to some of them; `y` the water surface's height (foam rides just above it); `ground` the bank's height (the damp lies on it).
  * `strength` 0 (default: still water, a damp bank and no foam), 0.3 calm water (a few faint wisps) .. 1 (a sea beach: wide damp sand, foam along most of it). `foam` an exact foam colour; without it the foam is `water` tinted by `light`.
  * `minAcross` (8 m): a water narrower than this gets nothing at all (a small still pool has no foam and no damp rim); pass 0 for a narrow river.
  * `near` (optional, [{ x, z, r }]): draw only the shore within those discs, fading out toward their edges (a big world dresses just the banks a walker sees; the budget goes there).
  * `dampAlpha` (1): how strongly the damp bank shows (a multiplier on its opacity, at most 0.92 in all): a muddy peat bank wants about 2.
  * Triangles: 8 per sample (a sample every half metre, at most 700) at HIGH, half at LOW; LITE nothing. One draw call.
- * @param {KitBase & { waters: readonly unknown[], ids?: string[], near?: readonly { x: number, z: number, r: number }[], dampAlpha?: number, y?: number, ground?: number, foam?: number, water?: number, light?: number, wet?: number, width?: number, wetWidth?: number, strength?: number, minAcross?: number }} o
+ * @param {KitBase & { waters: readonly unknown[], pieces?: readonly { ax: number, az: number, bx: number, bz: number, id?: string }[], ids?: string[], near?: readonly { x: number, z: number, r: number }[], dampAlpha?: number, y?: number, ground?: number, foam?: number, water?: number, light?: number, wet?: number, width?: number, wetWidth?: number, strength?: number, minAcross?: number }} o
  * @returns {Built & { info: { samples: number, length: number } }}
  */
 export function makeShoreline(o) {
@@ -93,7 +93,7 @@ export function makeShoreline(o) {
   const under = Math.min(ground, y - 0.01); // the damp's inner row lies under the water, never at a bank height over it (a pool would look like a thick glass disc)
   const minAcross = o.minAcross ?? 8;
   const tooSmall = new Set(o.waters.filter((w) => acrossOf(w) < minAcross).map((w) => /** @type {{ id?: string }} */ (w).id).filter((id) => id !== undefined)); // (a water without an id cannot be told apart: it keeps its shore)
-  let pieces = shorePieces(o.waters).filter((p) => (!o.ids || (p.id !== undefined && o.ids.includes(p.id))) && !(p.id !== undefined && tooSmall.has(p.id)));
+  let pieces = (o.pieces ?? shorePieces(o.waters)).filter((p) => (!o.ids || (p.id !== undefined && o.ids.includes(p.id))) && !(p.id !== undefined && tooSmall.has(p.id)));
   if (o.near && o.near.length) pieces = /** @type {typeof pieces} */ (nearPieces(pieces, o.near)); // only the shore close to the given discs (a big world's few visible banks)
   const runs = chainRuns(pieces);
   let total = 0;

@@ -13,7 +13,8 @@
 // The guided first walk (step 3 of the build) reaches the engine as
 // session.hints (setBlocked(true) while one of its steps is open).
 
-import { createHints } from '../hints.js';
+import { createHints, DEVICE_HINT_IDS } from '../hints.js';
+import { createDeviceHints } from '../hintdevice.js';
 import { storyOpen } from '../goals.js';
 import { line } from '../tutorialwords.js';
 import { onTv } from '../tvseam.js';
@@ -35,7 +36,7 @@ export const HINT_PICS = Object.freeze({
   house: '🕰️',
   lighthouse: '🗼',
   greenhouse: '🌿',
-  reef: '🐚', float: '🐾',
+  reef: '🐚', garden: '🐾', float: '🐾',
   find: '✨', 'find-kept': '👕', map: '🗺️',
 });
 
@@ -120,6 +121,8 @@ export function walkFacts(session, { player, state }, f = {}) {
   f.stalking = !!player.stalking && player.speed > 0.3;
   const skating = !!session.fair?.hopOff; // on the skateboard (src/skate/) she is seated, but Space does not hop her down
   f.perched = !!session.perched && !skating;
+  // a story card or a job card is up (or about to be): no hint over it
+  f.card = !!session.storyCard?.isOpen?.() || !!session.storyCard?.isPending?.();
   f.camera = !!session.cameraMode;
   f.inWater = !!player.inWater;
   const held = /** @type {{ toy?: unknown, treat?: unknown, story?: unknown } | null | undefined} */ (session.carry?.mouth?.held);
@@ -219,9 +222,11 @@ export function createTips({ player, progression, settings, hud, getIsTouch, now
       if (!session || session.areaId === 'den') return;
       const state = progression.state;
       const walked = Object.values(state.walks).reduce((n, w) => n + (Number.isFinite(w) ? w : 0), 0);
+      const device = createDeviceHints();
       const engine = createHints({
-        count: (/** @type {string} */ id) => progression.state.tutorial.hints[id] ?? 0,
-        countUp: (/** @type {string} */ id) => progression.countHint(id),
+        // device-only rows count on this device; the rest on the save
+        count: (/** @type {string} */ id) => (DEVICE_HINT_IDS.includes(id) ? device.count(id) : progression.state.tutorial.hints[id] ?? 0),
+        countUp: (/** @type {string} */ id) => (DEVICE_HINT_IDS.includes(id) ? device.countUp(id) : progression.countHint(id)),
         enabled,
         show: say,
         hide: () => { shown = null; showLine(null); },
