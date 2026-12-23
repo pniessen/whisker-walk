@@ -8,3 +8,11 @@
 .wwm-ctl[hidden], .wwm-round[hidden] { display: none; }
 /* a narrow screen: the card spans the bottom, so the buttons step up to the top while it is open */
 @media (max-width: 759px) { .wwm.has-card .wwm-ctl { top: 8px; bottom: auto; } }
+/* a few finishing touches of the map's own (the grab hand, the hint line, today's and the next flag): here, so the map's first file stays under its ceiling */
+.wwm:not(.wwm-board) .wwm-stop.next .wwm-pin::before { background: #f2c230; }
+.wwm:not(.wwm-board) .wwm-stop.here .wwm-pin { scale: 1.2; }
+.wwm:not(.wwm-board) .wwm-stop.here .wwm-pin::after { background: #f2c230; }
+.wwm-view.grab,.wwm-view.grab .wwm-stop { cursor: grab; }
+.wwm-view.grab:active { cursor: grabbing; }
+.wwm-hint { margin: 6px 2px 0; font-size: .85rem; opacity: .85; }
+.wwm-stop.shut .wwm-name { background: rgba(228, 225, 218, .95); box-shadow: 0 0 0 1px rgba(47, 47, 58, .5), 0 1px 2px rgba(47, 47, 58, .3); color: #2f2f3a; }
