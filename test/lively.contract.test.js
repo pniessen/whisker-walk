@@ -40,6 +40,15 @@ const WORLDS = {
     },
     water: async () => (await import('../src/world/fjordharbourplan.js')).inWater,
   },
+  piratecove: {
+    build: async () => {
+      const { loadPiratecoveStages } = await import('../src/world/piratecovestages.js');
+      await loadPiratecoveStages();
+      const { build } = await import('../src/world/piratecove.js');
+      return build(new THREE.Scene());
+    },
+    water: async () => (await import('../src/world/piratecoveplan.js')).inWater,
+  },
 };
 
 const files = readdirSync(new URL('../src/world/lively/plans/', import.meta.url)).filter((f) => f.endsWith('.js'));
