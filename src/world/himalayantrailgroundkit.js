@@ -8,7 +8,7 @@ import { makePaintedGround } from './naturegroundmat.js';
 import { makeGroundDressing, dressingPlacements } from './naturegrounddress.js';
 import * as P from './himalayantrailplan.js';
 import { makeStones } from './naturewaterbed.js';
-import { riffles } from './himalayantrailstream.js';
+import { riffles, streamEdges } from './himalayantrailstream.js';
 
 /** @typedef {import('./naturegroundpaint.js').Zone} Zone */
 /** @typedef {ReturnType<typeof makePaintedGround>} Painted */
@@ -128,8 +128,8 @@ export function withTrailGround(/** @type {T} */ life, /** @type {{ scene: impor
   const dress = makeGroundDressing({ placements: trailDressingPlacements(), colours: RIVER_STONES, tuftColours: DRY_GRASS, seed: 97, tier, reducedMotion: !!ctx.reducedMotion, heightAt: () => P.PIT });
   dress.object.name = 'himalayantrail:dressing';
   ctx.scene.add(dress.object);
-  const S = P.STREAM, mid = (S.minX + S.maxX) / 2, half = (S.maxX - S.minX) / 2;
-  const spots = riffles(S).flatMap((z, i) => [-0.6, -0.15, 0.3, 0.7].map((f, j) => ({ x: mid + half * (f + 0.08 * Math.sin(i * 3 + j)), z: z + 0.35 * Math.cos(i * 5 + j * 2), yaw: i + j })));
+  const S = P.STREAM;
+  const spots = riffles(S).flatMap((z, i) => [-0.6, -0.15, 0.3, 0.7].map((f, j) => { const zz = z + 0.35 * Math.cos(i * 5 + j * 2), e = streamEdges(S, zz); return { x: e.c + ((e.x1 - e.x0) / 2) * (f + 0.08 * Math.sin(i * 3 + j)), z: zz, yaw: i + j }; })); // on the winding bed
   const stones = makeStones({ spots, y: P.PIT + 0.05, seed: 41, tier, reducedMotion: !!ctx.reducedMotion, colors: [...RIVER_STONES] }); // stones breaking the riffles
   stones.object.name = 'himalayantrail:streamstones';
   ctx.scene.add(stones.object);

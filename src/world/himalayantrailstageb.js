@@ -11,9 +11,10 @@ import { hash01 } from './hashmath.js';
 import { createHimalayantrailLife } from './himalayantraillife.js';
 import { rockSlab, rockDrum } from './himalayantrailrock.js';
 import { massif } from './himalayantrailmassif.js';
-import { streamSheet } from './himalayantrailstream.js';
+import { drawBrook } from './himalayantrailbrook.js';
 import { drawTeaHouse, drawYakShed } from './himalayantrailhouse.js';
 import { paintTrailGround, withTrailGround } from './himalayantrailgroundkit.js';
+import { withTrailGreen, greenColliders } from './himalayantrailgreen.js';
 
 const G = P.HIMALAYANTRAIL_GROUND;
 const L = P.LOOK;
@@ -140,11 +141,9 @@ function drawBenchAndStep(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
 }
 
 function drawGorgeFloor(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
-  const S = P.STREAM, y = P.PIT + 0.05;
-  kit.put('water', M.paint, streamSheet(S, y), { noCast: true }); // banks that wander in, a deeper channel, white riffles (himalayantrailstream.js)
+  drawBrook(kit, M); // the whole course: the cleft's fall, the pool, the winding bed and its banks, the mouths under the legs, the run-out and the choke (himalayantrailbrook.js)
   const log = P.PLANK_LOG; // resting across the stream bed (its balance crossing is a later slice's press)
   kit.put('wood', M.paint, K.paint(K.place(new THREE.CylinderGeometry(0.2, 0.2, log.len, 7), log.x, P.PIT + 0.3, log.z, { roll: Math.PI / 2 }), L.timber, 0.2));
-  for (const k of P.junipersScatter()) kit.put('leaves', M.paint, K.paint(K.blob(k.x, G.y(k.x, k.z) + 0.3 * k.s, k.z, 0.6 * k.s, 70 + Math.round(k.x), { detail: 1, squash: 0.75 }), L.juniper, hash01(k.x, k.z, 57) - 0.5));
   for (let i = 0; i < 26; i++) { // boulders on the gorge floor, none on the trail or the stream
     const x = -40 + hash01(i, 1, 60) * 80, z = -34 + hash01(i, 2, 61) * 68, s = 0.5 + hash01(i, 3, 62) * 1.1;
     if (G.y(x, z) > P.PIT || P.inWater(x, z)) continue;
@@ -211,4 +210,4 @@ function draw(/** @type {THREE.Scene} */ scene, /** @type {THREE.Mesh | undefine
   paintTrailGround(scene, floor ?? null, meshes.find((m) => m.name === 'himalayantrail:trail') ?? null); // the painted ground on the gorge floor and the trail's tops (no new draw)
 }
 
-ST.b = Object.freeze({ draw, colliders: () => P.propColliders(), life: (/** @type {Parameters<typeof createHimalayantrailLife>[0] & { tier?: unknown }} */ ctx) => withTrailGround(createHimalayantrailLife(ctx), ctx) });
+ST.b = Object.freeze({ draw, colliders: () => [...P.propColliders(), ...greenColliders()], life: (/** @type {Parameters<typeof createHimalayantrailLife>[0] & { tier?: { name?: string, bare?: boolean, rung?: number } | null }} */ ctx) => withTrailGreen(withTrailGround(createHimalayantrailLife(ctx), ctx), ctx) });
