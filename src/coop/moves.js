@@ -49,6 +49,7 @@ export function createMoves(/** @type {CoopKit} */ kit) {
   // X on cat two's pad: the walk's own finds (src/coop/finds.js), told in its own words.
   function interact() {
     if (!w.finds || !w.cur) return;
+    if (w.areaOffer && w.seat) { w.seat.interact(); return; } // the seat's own offer (a seal, Dot's seat, a skateboard): it hears the press
     if (w.acts?.square()) return; // whatever cat one's button would do here (src/coop/acts.js)
     const r = w.finds.interact(w.cur, /** @type {NonNullable<typeof w.mover>} */ (w.mover), /** @type {NonNullable<typeof w.mover>} */ (w.mover).body);
     if (r?.kind === 'sniff') ctx.toast?.(phrase(r.found ? 'coop.sniffed' : 'coop.nosniff'));
