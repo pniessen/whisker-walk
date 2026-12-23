@@ -6,6 +6,7 @@
 // =============================================================================
 
 import * as THREE from 'three';
+import { createWorldCat, coat } from './lively/cat.js';
 import { litMaterial } from '../render/materials.js';
 import * as L from './clockbendlifeplan.js'; import { createTerraceSmoke } from './clockbendsmoke.js'; import { tickCrowns } from './clockbendtrees.js'; import { tickCorners } from './clockbendcorners.js'; import { tickWind } from './clockbendwind.js'; import { tickFirst } from './clockbendfirst.js'; import { tickUndergrowth } from './clockbendundergrowth.js'; import { createClockbendBirds } from './clockbendbirds.js';
 
@@ -73,16 +74,7 @@ function figure(/** @type {string} */ kind) {
   const g = /** @type {THREE.Group} */ (mark(new THREE.Group()));
   root.add(g); root.add(head);
   /** @type {THREE.Object3D | null} */ let tail = null;
-  if (kind === 'cat') { // ginger tabby, one white back sock
-    part(g, ball(0.15), 0xd9822b, 0, 0.2, 0, [0.9, 0.85, 1.7]);
-    part(g, ball(0.05), 0xf4efe6, 0.07, 0.04, -0.2, [1, 0.8, 1.3]);
-    head.position.set(0, 0.34, 0.26);
-    part(head, ball(0.1), 0xe08c34, 0, 0, 0);
-    part(head, cone(0.04, 0.09), 0xc9731f, -0.06, 0.1, 0); part(head, cone(0.04, 0.09), 0xc9731f, 0.06, 0.1, 0);
-    part(head, ball(0.02), 0x2a1c14, -0.04, 0.02, 0.09); part(head, ball(0.02), 0x2a1c14, 0.04, 0.02, 0.09);
-    tail = part(g, new THREE.CylinderGeometry(0.025, 0.035, 0.34, 5), 0xc9731f, 0, 0.3, -0.3, [1, 1, 1], [0.9, 0, 0]);
-    part(g, ball(0.03), 0xb7432a, 0, 0.3, 0.22, [1.6, 0.4, 0.5]); // the collar and its ticket
-  } else if (kind === 'raven') {
+  if (kind === 'raven') {
     part(g, ball(0.1), 0x1b1d24, 0, 0.16, 0, [0.9, 0.9, 1.5]);
     part(g, cone(0.06, 0.2), 0x14161c, 0, 0.14, -0.2, [1, 0.3, 1], [-PI2, 0, 0]);
     head.position.set(0, 0.27, 0.12);
@@ -109,6 +101,7 @@ function figure(/** @type {string} */ kind) {
   return /** @type {Figure} */ ({ root, head, tail, kind });
 }
 
+const TUPPENCE_COAT = coat('tabby', 0xd9822b, 0xf4efe6, 0xc9731f, { stripes: true }); // ginger tabby, pale belly
 /** @type {Record<string, number>} */ const SCALE = { cat: 1.15, raven: 1.2, swan: 1.1, duck: 1.2, hedgehog: 1.2 };
 
 export function createClockbendLife(/** @type {{ scene: import('three').Scene, reducedMotion?: boolean, audio?: Record<string, ((volume?: number, pitch?: number) => void) | undefined> | null, tier?: { bare?: boolean, rung?: number } | null }} */ ctx) {
@@ -126,11 +119,12 @@ export function createClockbendLife(/** @type {{ scene: import('three').Scene, r
     { name: 'passenger-duck', kind: 'duck', route: [[L.PASSENGERS[0], L.PASSENGERS[0]]], speed: 0.1, reach: NOTICE.passenger },
     { name: 'passenger-hedgehog', kind: 'hedgehog', route: [[L.PASSENGERS[1], L.PASSENGERS[1]]], speed: 0.1, reach: NOTICE.passenger },
   ].map((c, i) => {
-    const f = figure(c.kind);
+    const wc = c.kind === 'cat' ? createWorldCat({ name: 'clockbend:tuppence', coat: TUPPENCE_COAT, seed: 3, reducedMotion: still, notice: c.reach }) : null; // Tuppence is a proper cat (lively/cat.js); the rest stay small figures
+    const f = wc ? { root: wc.root, head: new THREE.Group(), tail: null, kind: 'cat' } : figure(c.kind);
     f.root.name = 'clockbend:' + c.name;
-    f.root.scale.setScalar(SCALE[c.kind]);
+    if (!wc) f.root.scale.setScalar(SCALE[c.kind]);
     group.add(f.root); f.root.visible = !birds.replaces.has(c.name); // (a plain figure steps aside only where the kit's bird is drawn: LOW has two of the three, LITE none)
-    return { ...c, f, i, noticed: 0, pose: { x: 0, z: 0, yaw: 0 } };
+    return { ...c, f, wc, i, noticed: 0, pose: { x: 0, z: 0, yaw: 0 } };
   });
 
   /** @type {number[]} */ const beat = L.SOUND_SPOTS.map(() => -1);
@@ -146,6 +140,7 @@ export function createClockbendLife(/** @type {{ scene: import('three').Scene, r
       routePose(c.route, c.speed, T, c.i, c.pose);
       const w = c.noticed = notice(c.pose.x, c.pose.z, cat, c.reach);
       const { f, pose } = c;
+      if (c.wc) { c.wc.pose(T, { x: pose.x, y: 0, z: pose.z, yaw: pose.yaw }, 'walk', c.speed, cat); continue; } // Tuppence turns to the cat and sits up herself
       const yaw = cat && w > 0 ? turnToward(pose.yaw, Math.atan2(cat.x - pose.x, cat.z - pose.z), w) : pose.yaw;
       const hop = still ? 0 : Math.abs(Math.sin(T * 7 + c.i)) * 0.05 * w; // a small glad hop when the cat is near
       f.root.position.set(pose.x, hop, pose.z);

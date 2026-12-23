@@ -1,4 +1,4 @@
-// Skyreach's five toys, what they do (behind ?skychute=1; a lazy file, skychutestage.js only): the wind harp plays a string as a cat walks past it, the cloud
+// Skyreach's five toys, what they do (off with ?skychute=0; a lazy file, skychutestage.js only): the wind harp plays a string as a cat walks past it, the cloud
 // drums bounce her (each its own note), the pinwheels spin as she runs by, E turns the weathervane (its clouds drift the other way), E at the bubble pipe
 // blows bubbles. Every toy answers both cats, at once, the same way. No falls, no danger: a bounce is half a metre, and everything is soft and round.
 // Reduced motion: nothing moves, but each toy still sounds (and the drums do not bounce).
