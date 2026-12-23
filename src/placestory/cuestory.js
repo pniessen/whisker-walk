@@ -11,7 +11,7 @@
 //     beat    false: no camera beat for this step (a timed moment, or indoors where a beat would look through walls)
 //     cueText the step's words (action, thing, where), kept on screen while the step is open: every step has them (test/storycuetext.contract.test.js)
 //     via     { x, z } or [{ x, z }, ...]: way-points on the way to the goal ("over the red bridge"). The pin, the rings and the Pillar go to the first
-//             one not yet reached (she comes within 3 m), then the next, then the goal. A world adds one beside its goal: `goal: at(G), via: at(BRIDGE)`.
+//             one not yet reached (she comes within 3 m), then the next, then the goal. A world adds one beside its goal: `goal: at(G), via: at(BRIDGE)`; viaLive: the list is what lies ahead of her now.
 // With no caller the Call rings stand on the goal (or the way-point), so every open step marks its place; the Pillar never fades out near it.
 //   A point may carry `level` (the world height it stands at: a roof, a floor above) and a thing to take `id` (a moving one keeps its Twinkle).
 // A story kept in a world area (not placestory/list.js) hooks up through areacues.js.
@@ -30,7 +30,7 @@ import { placeCue } from './cueplace.js';
 import { createCueRoute, cueRouteOn } from '../cueroute.js';
 
 /** @typedef {{ x: number, z: number, level?: number, id?: string, up?: number }} Pt */
-/** @typedef {{ key: string, goal?: Pt | null, caller?: Pt | null, take?: readonly Pt[] | null, n?: number, line?: (() => void) | null, beat?: boolean, paused?: boolean, cueText?: string | null, via?: Pt | readonly Pt[] | null }} Cue */
+/** @typedef {{ key: string, goal?: Pt | null, caller?: Pt | null, take?: readonly Pt[] | null, n?: number, line?: (() => void) | null, beat?: boolean, paused?: boolean, cueText?: string | null, via?: Pt | readonly Pt[] | null, viaLive?: boolean }} Cue */
 /** @typedef {import('../types/placestory.js').StoryHost} StoryHost */
 
 const BEAT_FAR = 10; // metres: a goal nearer than this is already in her view
@@ -268,7 +268,7 @@ export function createStoryCues(host) {
     } else if ((c.n ?? 0) !== cur.n) { cur.n = c.n ?? 0; event = true; }
     const me = /** @type {NonNullable<typeof cur>} */ (cur);
     me.caller = c.caller ?? null; me.line = c.line ?? me.line; me.goal = c.goal ?? null;
-    const way = nextWay(c, me.via, cat), passed = way.i !== me.via;
+    const way = nextWay(c, c.viaLive ? 0 : me.via, cat), passed = c.viaLive ? !!(me.way && way.at !== me.way && near(me.way, cat, VIA_REACHED + 1)) : way.i !== me.via; // (viaLive: the world hands the turns still ahead of her each frame, so the list itself is the progress)
     me.via = way.i; me.way = way.at;
     const goalAt = me.way ?? me.goal ?? me.caller ?? c.take?.[0];
     routeGoal = !me.way && goalAt ? goalAt : null; // (a hand-written way-point stays in force: no way round while one leads)

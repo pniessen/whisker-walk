@@ -10,12 +10,12 @@ const freeze = Object.freeze;
 /** Where the low walls' stones stand: [x, z, yaw] round the shelf's rim and along the village's south edge (drawn in himalayantraildress.js). */
 export function wallStones() {
   /** @type {[number, number, number][]} */ const out = [];
-  const Sh = P.SHELF, R = Sh.r - 0.45;
+  const Sh = P.SHELF, R = Sh.r - 0.15; // on the very edge: a cat jumping off a cap stone outward was caught on the strip outside them (play-test r2)
   for (let a = 0; a < Math.PI * 2; a += 0.56 / R) {
     const x = Sh.x + R * Math.cos(a), z = Sh.z + R * Math.sin(a);
     if (P.pathGap(x, z) > 1.7 && Math.hypot(x - P.HIMALAYANTRAIL_SPAWN.x, z - P.HIMALAYANTRAIL_SPAWN.z) > 3.5) out.push([x, z, -a]);
   }
-  const V = P.VILLAGE_FLAT, zs = V.z0 - V.width / 2 + 0.4;
+  const V = P.VILLAGE_FLAT, zs = V.z0 - V.width / 2 + 0.15;
   for (let x = V.x0 + 0.6; x < V.x1 - 0.3; x += 0.56) if (P.pathGap(x, zs) > 1.7 && P.propColliders().every((c) => Math.hypot(c.x - x, c.z - zs) > c.r + 0.9)) out.push([x, zs, 0]);
   return out;
 }
@@ -26,8 +26,8 @@ export const CHOUGH = freeze({ type: 'bird', labelAs: 'chough', tint: 0x3a3a44 }
 export const FINDS = freeze([
   { id: 'himalayantrail-find-1', x: -37, z: 30.5, label: 'a smooth white pebble' }, // the arrival shelf
   { id: 'himalayantrail-find-2', x: -22, z: 18.5, label: 'a curl of birch bark' }, // leg 1
-  { id: 'himalayantrail-find-3', x: -8, z: 13.2, label: 'a small blue gentian' }, // the hairpin landing
-  { id: 'himalayantrail-find-4', x: -26, z: 2.6, label: 'a sprig of juniper' }, // leg 3, before the washed-out step
+  { id: 'himalayantrail-find-3', x: -11.4, z: 11.3, label: 'a small blue gentian' }, // just past the hairpin, on the way on west (play-test r2: a cat on the landing faced the drop; the sparkle shows where the trail turns)
+  { id: 'himalayantrail-find-4', x: -22.6, z: 2.3, label: 'a sprig of juniper' }, // leg 3 just past the second hairpin, on the way on east (play-test r2: as at the first, a cat on the landing faced the drop)
   { id: 'himalayantrail-find-5', x: -5.2, z: -6.6, label: 'a glossy black feather' }, // the west rim
   { id: 'himalayantrail-find-6', x: 17, z: -10, label: 'a tuft of soft yak wool' }, // the village, off the bridge
   { id: 'himalayantrail-find-7', x: 24, z: -15, label: 'a fat pine cone' }, // by the tea house
