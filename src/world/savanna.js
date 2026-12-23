@@ -89,7 +89,7 @@ export function build(/** @type {import('three').Scene} */ scene, /** @type {{ q
     for (const m of kit.meshes()) { if (!m.castShadow) m.userData.noCast = true; scene.add(m); } // (the budget test leaves non-casting meshes out of its caster count)
     ST.b?.draw?.(scene, kopjeRung(opts.water?.quality ?? opts.quality), !!water.reducedMotion); // (the stage: sway on the meshes above, the soft ground shade (savannalight.js) and the nature corners)
 
-    return {
+    const area = {
       name: P.SAVANNA_NAME,
       bounds: { ...P.SAVANNA_BOUNDS },
       spawn: { ...P.SAVANNA_SPAWN },
@@ -115,5 +115,6 @@ export function build(/** @type {import('three').Scene} */ scene, /** @type {{ q
       // the herds (stage b: three species in three levels of detail, the drinkers, the butterflies); a walk with no stage loaded (a test of the landing) is quiet
       life: (/** @type {Record<string, unknown>} */ ctx) => ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, tier: ctx?.tier, nature: ctx?.nature }) ?? { update() {}, dispose() {} },
     };
+    return ST.b?.lively?.(scene, area) ?? area; // the lively plan (stage b): its finds, animals, perches, friendly cats and small things
   });
 }
