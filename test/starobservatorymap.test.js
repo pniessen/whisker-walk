@@ -58,12 +58,12 @@ describe('The Star Observatory on the maps: switch off (nothing changes)', () =>
     expect(model.walkMapModel(save(CATALOG, 9), CATALOG).stops.map((s) => s.id)).not.toContain('starobservatory');
   });
 
-  it('is off with no address bar and with no value, and on only with ?starobservatory=1 (a forced value wins)', async () => {
+  it('is on in a browser address (no value, =1), off only with ?starobservatory=0, a forced value wins, off with no address bar', async () => {
     const { starobservatoryOn, setStarobservatory } = await import('../src/starobservatoryflag.js');
     const at = (/** @type {string} */ q) => { vi.stubGlobal('location', { search: q }); return starobservatoryOn(); };
     try {
-      expect(at('')).toBe(false);
-      expect(at('?other=1')).toBe(false);
+      expect(at('')).toBe(true);
+      expect(at('?other=1')).toBe(true);
       expect(at('?starobservatory=0')).toBe(false);
       expect(at('?starobservatory=1')).toBe(true);
       setStarobservatory(false); expect(at('?starobservatory=1')).toBe(false);

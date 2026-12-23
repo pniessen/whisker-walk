@@ -333,3 +333,41 @@ describe('couch play: the helter-skelter chute is taken from the moment a cat le
     }
   });
 });
+const { createRides } = await import("../src/coop/rides.js");
+
+describe('couch play: the ride line cat two reads is what her jump does (the owner, 2026-12-22)', () => {
+  /** One rides object drives her: the line it reads (reach) and the press it makes (jump) must agree. */
+  function rider(w) {
+    const rd = createRides(), m = w.r.h.mover;
+    const press = () => { const did = rd.jump(w.s, m); for (let i = 0; i < 90 && rd.busy; i++) { rd.frame(DT, w.s, m); clock.T += DT; } return did; };
+    return { rd, press, line: () => rd.reach(w.s, m), body: m.body.position };
+  }
+  const start = () => { const foot = area.anchors.helterStairs[0]; const w = fairWalk({ x: foot.x, z: foot.z }); w.putTwo(foot.x, foot.z); w.tick(2); return { w, foot, top: area.anchors.helterTop }; };
+
+  it('cat two alone: the line says up at the stairs foot and the press climbs; on the gallery it says slide and the press slides', () => {
+    const { w, top } = start(), p = rider(w);
+    expect(p.line()).toBe('up');
+    for (let i = 0; i < 10 && Math.abs(p.body.y - top.y) > 0.01 && p.line() === 'up'; i++) p.press();
+    expect(p.body.y).toBeCloseTo(top.y, 1);
+    expect(p.line()).toBe('slide');
+    expect(w.sim.slide.t0, 'the slide is free before the press').toBeNull();
+    p.press();
+    expect(p.body.y, 'the press slid her down').toBeLessThan(top.y - 0.1);
+  });
+
+  it('the two cats in turns: with cat one on the chute the line says wait and the press does not slide', () => {
+    const { w, top } = start(), p = rider(w);
+    for (let i = 0; i < 10 && Math.abs(p.body.y - top.y) > 0.01 && p.line() === 'up'; i++) p.press();
+    expect(p.line()).toBe('slide');
+    w.sim.slide.t0 = clock.T; // cat one has the chute
+    expect(p.line()).toBe('wait');
+    const y = p.body.y;
+    p.press();
+    expect(p.body.y).toBeCloseTo(y, 2);
+  });
+
+  it('with no ride in reach the line is empty', () => {
+    const w = fairWalk(area.spawn); w.tick(2);
+    expect(rider(w).line()).toBeNull();
+  });
+});

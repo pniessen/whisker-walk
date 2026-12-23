@@ -594,6 +594,9 @@ describe('Harvest Hollow: the story (Burdock\'s Long Sleep, stages 1 and 2)', ()
     expect(hollowCue({ ...base, beat: SR.BEAT.CART, holding: 'apple0' })).toMatchObject({ key: '1.cart.0', goal: { x: SP.CART.x, z: SP.CART.z } });
     expect(hollowCue({ ...base, beat: SR.BEAT.PANTRY, acorns: [{ id: 'acorn0', x: -7, z: -22 }] })).toMatchObject({ key: '2.acorns.0' });
     expect(hollowCue({ ...base, beat: SR.BEAT.PANTRY, holding: 'acorn2', shelved: 2 })).toMatchObject({ key: '2.shelf.2', goal: { x: SP.SHELF.x, z: SP.SHELF.z } });
+    // play-test 2026-12-22 (batch 4): each step's words say the action, the thing and where, with the key
+    expect(hollowCue({ ...base, beat: SR.BEAT.SHAKE }).cueText).toMatch(/apple tree.*ring.*press E/);
+    expect(hollowCue({ ...base, beat: SR.BEAT.PANTRY }).cueText).toMatch(/Pick up an acorn \(E\).*oak.*shelf/);
     for (const b of [SR.BEAT.BELL, SR.BEAT.NUT, SR.BEAT.TOLD]) expect(hollowCue({ ...base, beat: b })).toBeNull();
   });
 

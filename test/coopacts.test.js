@@ -182,17 +182,16 @@ describe('a place job by cat two alone', () => {
   }, 60_000);
 });
 
-describe('what only cat one can do', () => {
-  it('says so in cat two\'s half, and the press says it again: never silence', async () => {
+describe('what both cats can ask for', () => {
+  it('cat two\'s yarn, gate or game press is heard: it does not say "can do this"', async () => {
     await park();
     const scan = coop.hands.scan;
     coop.hands = { ...coop.hands, scan: (k) => (s) => { scan(k)(s); s.prompt = { kind: 'yarn-pick' }; k.setPrompt('E — pick up the yarn'); } };
     c.frame(0.3);
-    expect(c.cats[1].prompt()).toMatch(/ can do this$/);
-    const press = vi.spyOn(coop.hands, 'press');
+    expect(c.cats[1].prompt()).not.toMatch(/ can do this$/);
+    const press = vi.spyOn(coop.hands, 'press').mockImplementation(() => {});
     c.press(1);
-    expect(press).not.toHaveBeenCalled();
-    expect(c.session.carry.mouth.held).toBeNull();
+    expect(press).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -271,7 +270,7 @@ describe('the parts', () => {
   });
   it('only a walk to another place, the yarn, the fair, the market\'s treats and a vehicle are cat one\'s: never a story', () => {
     for (const k of ['story', 'lift', 'stray', 'scratch', 'carry', 'quest-accept', 'race', 'star', 'kitten', 'rest', 'move']) expect(oneOnly(k, 'E — hop in Dot'), k).toBe(false);
-    for (const k of ['gate', 'border', 'yarn-pick', 'fair', 'market']) expect(oneOnly(k, ''), k).toBe(true);
+    for (const k of ["gate", "border", "yarn-pick", "fair", "market"]) expect(oneOnly(k, ""), k).toBe(false); // (either cat may ask)
     expect(oneOnly('area-life', 'E — climb into the punt')).toBe(true);
     expect(oneOnly('area-life', 'E — say hello to Tufty')).toBe(false);
   });

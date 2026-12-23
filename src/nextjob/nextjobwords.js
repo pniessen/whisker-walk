@@ -30,7 +30,7 @@ export const STORY_HOOKS = Object.freeze({
   sunreed: 'a grain sack has a hole and the grain leads away', // The Grain Watch
   dunes: "a traveller’s water jar has cracked", // Sahar and the Cracked Jar
   granite: 'a bear tugs a squeaking locker',
-  tumbleford: 'the windmill out past the town has stopped', // (the Jammed Windmill; ?tumbleford=1)
+  tumbleford: 'the windmill out past the town has stopped', // (on for everyone; ?tumbleford=0 turns it off; The Jammed Windmill)
   redrockdesert: 'a young roadrunner dashes across the red flat', // (the First Water; ?redrockdesert=1)
   clockbend: 'the clock on the tower has stopped', // (The Quiet Clock; a dev-switch world: no catalog row, so nothing points here yet)
   castlehill: 'the bell on the tall tower is silent', // (The Supper Bell; a dev-switch world: no catalog row, so nothing points here yet)
@@ -47,7 +47,7 @@ export const STORY_HOOKS = Object.freeze({
   hillpath: 'a tea-house cat points up a long hill at a young fox', // (a dev-switch world: nothing points here yet; The Tea Tray, ?hillpath=1)
   kettle: 'a ranger waves from a hut by a boardwalk of puffing vents', // (on for everyone; ?kettle=0 turns it off; Three Hellos)
   silverleaf: 'a harbour cat points up the hill at a garden maze', // (a dev-switch world: nothing points here yet; The Jar in the Thread Garden, ?silverleaf=1)
-  templegarden: 'a small turtle in the moss garden looks at the far pond', // (a dev-switch world: nothing points here yet; Moss Sees the Koi, ?templegarden=1)
+  templegarden: 'a small turtle in the moss garden looks at the far pond', // (on for everyone; ?templegarden=0 turns it off; Moss Sees the Koi)
   lavender: 'a picker waves from the rows and the bees have wandered off', // The Slow Afternoon
   windisle: 'an old grey cat points up the windy hill, looking for four floats', // (on for everyone; ?windisle=0 turns it off; Four Floats)
   cenote: 'a village cat sits by a bell with no rope', // (on for everyone; ?cenote=0 turns it off; The Bell Has No Rope)
@@ -65,7 +65,7 @@ export const STORY_HOOKS = Object.freeze({
   bonebrook: 'a mole squints at a map of old bones', // (Dottie Finds Her Herd, ?bonebrook=1)
   greatwall: 'three beacons on a misty wall have gone cold', // (no catalog row, so nothing points here yet; Momo and the Cold Beacons; on for everyone since 2026-12-19, src/greatwallflag.js; ?greatwall=0 turns it off)
   kettlequay: 'the last boat is waiting for its kitten', // (on for everyone; ?kettlequay=0 turns it off; Last Boat Home)
-  starobservatory: 'an owl nods at the first dark lamp on the hill', // (a dev-switch world: nothing points here yet; Light the Hill, ?starobservatory=1)
+  starobservatory: 'an owl nods at the first dark lamp on the hill', // (on for everyone; ?starobservatory=0 turns it off; Light the Hill)
   tidepoolcove: 'a hermit crab has outgrown his shell', // (on for everyone; ?tidepoolcove=0 turns it off; Button's New House)
   steppe: 'a tent cat looks out at a far cloud of dust', // (a dev-switch world: nothing points here yet; Where Did the Herd Go?, ?steppe=1)
 });
