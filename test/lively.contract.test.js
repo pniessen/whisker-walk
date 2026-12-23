@@ -42,6 +42,15 @@ const WORLDS = {
     },
     water: async () => (await import('../src/world/fjordharbourplan.js')).inWater,
   },
+  chimneyvale: {
+    build: async () => {
+      const { loadChimneyvaleStages } = await import('../src/world/chimneyvalestages.js');
+      await loadChimneyvaleStages();
+      const { build } = await import('../src/world/chimneyvale.js');
+      return build(new THREE.Scene());
+    },
+    water: async () => (await import('../src/world/chimneyvaleplan.js')).inWater,
+  },
   canallock: {
     build: async () => {
       const { loadCanallockStages } = await import('../src/world/canallockstages.js');

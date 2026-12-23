@@ -46,7 +46,7 @@ export function build(/** @type {import('three').Scene} */ scene) {
     scene.add(b.horizonBand(HORIZON));
     addTrails(scene, P.PATHS.map((g) => ({ w: g.w, segs: g.segs })), { surface: 'sand', color: P.PATH_COLOUR }, 'chimneyvale', { edge: P.CHIMNEYVALE_BOUNDS.maxZ, extend: 6 });
     ST.b?.draw?.(scene);
-    return {
+    const area = {
       name: P.CHIMNEYVALE_NAME,
       bounds: { ...P.CHIMNEYVALE_BOUNDS },
       spawn: { ...P.CHIMNEYVALE_SPAWN },
@@ -72,5 +72,6 @@ export function build(/** @type {import('three').Scene} */ scene) {
       strayCap: 0,
       life: (/** @type {Record<string, unknown>} */ ctx) => ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, audio: ctx?.audio, tier: ctx?.tier, people: ctx?.people, lodNear: ctx?.lodNear, ground: ctx?.ground }) ?? { update() {}, dispose() {} },
     };
+    return ST.b?.lively?.(scene, area) ?? area; // the lively layer adds finds, perches, animals and playthings (lively/plans/chimneyvale.js)
   });
 }
