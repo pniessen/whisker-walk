@@ -10,6 +10,7 @@ import { makeFall } from './naturewaterfall.js';
 import { makeMist } from './naturedriftmist.js';
 import * as P from './himalayantrailplan.js';
 import { hash01 } from './hashmath.js';
+import { alpineSpots, lowJunipers } from './himalayantrailyard.js';
 import { streamEdges } from './himalayantrailstream.js';
 import { FALL } from './himalayantrailbrook.js';
 
@@ -18,6 +19,7 @@ const JUNIPER = Object.freeze([0x2f4a34, 0x3a5a3c, 0x45603f]); // dark, hardy, b
 const RHODO_LEAF = Object.freeze([0x33502f, 0x3f5e36, 0x2c4529]);
 const RHODO_BLOOM = Object.freeze([0xc22a36, 0xd23c3c, 0xb02434]); // red, the gorge's one loud colour
 const GENTIAN = Object.freeze([0x2c4cc0, 0x3558cc, 0x2a40a8]);
+const ALPINE = Object.freeze([0xf2eee4, 0xf0d24a, 0xd87aa8, 0xe8e0f0]); // small alpine flowers: white, yellow, pink
 const TUFT = Object.freeze([0xa8a068, 0x96905a, 0xb4a872, 0x8a8a52]);
 
 /** Room for a plant in the gorge floor: low ground, off the paths and the water, clear of the landmarks the junipers already keep clear of. @param {number} x @param {number} z @param {number} gap */
@@ -31,7 +33,7 @@ function pitRoom(x, z, gap) {
 
 /** Where every plant stands: junipers on the round-one spots, rhododendrons and tufts in the gorge, gentians on the banks, tufts on the shelf's rim and the village's edge. */
 export function greenPlacements() {
-  const junipers = P.junipersScatter().map((k) => ({ x: k.x, z: k.z, y: G.y(k.x, k.z), yaw: k.yaw, scale: 0.55 + 0.55 * k.s }));
+  const junipers = [...P.junipersScatter().map((k) => ({ x: k.x, z: k.z, y: G.y(k.x, k.z), yaw: k.yaw, scale: 0.55 + 0.55 * k.s })), ...lowJunipers()]; // and the low ones at the rock's foot
   /** @type {{ x: number, z: number, y: number, yaw: number, scale: number, colour?: number }[]} */ const rhodos = [], tufts = [], gentians = [];
   for (let i = 0; i < 240 && rhodos.length < 12; i++) {
     const x = -40 + hash01(i, 1, 301) * 80, z = -34 + hash01(i, 2, 301) * 68;
@@ -58,7 +60,8 @@ export function greenPlacements() {
     const e = streamEdges(S, z), side = hash01(z * 10, 1, 341) < 0.5 ? -1 : 1, bx = side < 0 ? e.x0 - 0.5 : e.x1 + 0.5;
     for (let j = 0; j < 3; j++) gentians.push({ x: bx + side * 0.25 * j, z: z + 0.22 * (j - 1), y: P.PIT, yaw: j * 2.1 + z, scale: 0.45 + 0.15 * hash01(z, j, 342), colour: GENTIAN[j] });
   }
-  return { junipers, rhodos, tufts, gentians };
+  const alpines = alpineSpots().map((s) => ({ x: s.x, z: s.z, y: s.y, yaw: s.yaw, scale: s.scale, colour: ALPINE[s.k % 4] }));
+  return { junipers, rhodos, tufts, gentians, alpines };
 }
 
 /** Plain lumps for the bushes, one mesh, for a bare tier. @param {{ x: number, z: number, y: number, scale: number }[]} spots @param {number[]} hexes */
@@ -103,7 +106,8 @@ export function withTrailGreen(/** @type {T} */ life, /** @type {{ scene: THREE.
     parts.push(makeFall({ ...base, seed: 79, x: FALL.x, z: FALL.z, y: FALL.y, height: FALL.height, width: FALL.width, yaw: 0, color: 0x9cc4c0, foam: 0xf2f6f2 }));
     parts.push(makeMist({ ...base, seed: 81, patches: [{ x: FALL.x, z: FALL.z + 1.2, r: 1.6 }], y: P.PIT + 0.1, height: 1.4, alpha: 0.3, color: 0xf0f4f4 })); // the fall's spray
     parts.push(makeMist({ ...base, seed: 83, patches: [{ x: -18, z: -46, r: 12 }, { x: 14, z: -50, r: 14 }, { x: 52, z: -18, r: 11 }, { x: -52, z: 6, r: 10 }], y: P.PIT + 2, height: 6, alpha: 0.26, color: 0xdfe6ea })); // the valley's haze
-    ['junipers', 'rhododendrons', 'gentians', 'tufts', 'fall', 'spray', 'valleymist'].forEach((n, i) => { parts[i].object.name = 'himalayantrail:' + n; ctx.scene.add(parts[i].object); });
+    parts.push(makeFlowers({ ...base, placements: at.alpines, colours: [...ALPINE], head: 'daisy', leaf: 0x4a6e3a, seed: 85 })); // small alpine flowers on the rims and at the rock's foot
+    ['junipers', 'rhododendrons', 'gentians', 'tufts', 'fall', 'spray', 'valleymist', 'alpines'].forEach((n, i) => { parts[i].object.name = 'himalayantrail:' + n; ctx.scene.add(parts[i].object); });
   }
   const up = life.update, done = life.dispose;
   life.update = /** @type {T['update']} */ ((/** @type {unknown[]} */ ...a) => { up.apply(life, a); const t = /** @type {number} */ (a[1]), cat = /** @type {{ x: number, z: number } | undefined} */ (a[2]); for (const p of parts) p.update(t, cat); });

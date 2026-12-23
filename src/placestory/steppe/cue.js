@@ -3,7 +3,7 @@ import { BEAT } from './beats.js';
 import { FAR, FELT_AT, wayTo } from './farplaces.js';
 
 /** @typedef {{ x: number, z: number }} Pt */
-const FORD_LINE = 'Cross the river on the stepping stones';
+const FORD_LINE = 'Cross the river at the pin';
 
 /** @param {{ beat: number, cat: Pt, sat: boolean, looked: boolean, listening: boolean }} s */
 export function steppeCue(s) {

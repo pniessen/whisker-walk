@@ -5,6 +5,7 @@
 // draw.js places them and merges a whole world's into one mesh. No clock, no random number: the same piece every walk.
 import * as THREE from 'three';
 import { place } from '../hollowkit.js';
+import { WILD_PIECES, WILD_BASE, WILD_TOP, WILD_SOLID } from './wildpieces.js';
 
 /** @typedef {[THREE.BufferGeometry, number]} Part */
 /** @typedef {(c: number) => Part[]} PieceFn */
@@ -80,13 +81,14 @@ export const PIECES = {
   patch: (c) => [[box(0.52, 0.36, 0.012, 0, 0, 0.006), c]],
   tile: (c) => [[box(0.3, 0.03, 0.42, 0, 0, 0.2, { pitch: 0.12 }), c]],
   peg: (c) => [[cyl(0.02, 0.02, 0.14, 5, 0, 0, 0.07, FLAT), c], [box(0.22, 0.32, 0.015, 0, -0.17, 0.14), 0xc45a5a]],
+  ...WILD_PIECES, // the families' own pieces (wildpieces.js): rocks, stumps, reeds, pumpkins, parcels, the contact shadow
 };
 
 /** The colour each piece has when a plan gives none. */
-export const BASE = Object.freeze(/** @type {Record<string, number>} */ ({ crate: HUE.wood, barrel: HUE.wood, sack: HUE.cloth, basket: HUE.straw, rope: HUE.rope, bucket: HUE.tin, ladder: HUE.wood, plank: HUE.wood, pot: HUE.clay, jar: HUE.clay, lantern: HUE.brass, tool: HUE.wood, broom: HUE.wood, line: 0xc45a5a, sign: HUE.cloth, wheel: HUE.wood, stool: HUE.wood, box: HUE.card, bale: HUE.hay, logs: 0x7a5430, float: 0xd9452c, net: HUE.net, hook: HUE.iron, bracket: HUE.iron, pipe: HUE.tin, vent: HUE.iron, gutter: HUE.tin, bolt: HUE.iron, plate: HUE.iron, hinge: HUE.iron, handle: HUE.iron, crack: HUE.crack, patch: HUE.plaster, tile: HUE.tile, peg: HUE.wood }));
+export const BASE = Object.freeze(/** @type {Record<string, number>} */ ({ crate: HUE.wood, barrel: HUE.wood, sack: HUE.cloth, basket: HUE.straw, rope: HUE.rope, bucket: HUE.tin, ladder: HUE.wood, plank: HUE.wood, pot: HUE.clay, jar: HUE.clay, lantern: HUE.brass, tool: HUE.wood, broom: HUE.wood, line: 0xc45a5a, sign: HUE.cloth, wheel: HUE.wood, stool: HUE.wood, box: HUE.card, bale: HUE.hay, logs: 0x7a5430, float: 0xd9452c, net: HUE.net, hook: HUE.iron, bracket: HUE.iron, pipe: HUE.tin, vent: HUE.iron, gutter: HUE.tin, bolt: HUE.iron, plate: HUE.iron, hinge: HUE.iron, handle: HUE.iron, crack: HUE.crack, patch: HUE.plaster, tile: HUE.tile, peg: HUE.wood, ...WILD_BASE }));
 
 /** How tall each standing piece is at size 1 (a stack's top, a find's shelf); a wall piece is 0. */
-export const TOP = Object.freeze(/** @type {Record<string, number>} */ ({ crate: 0.72, barrel: 0.8, sack: 0.55, basket: 0.3, rope: 0.22, bucket: 0.3, plank: 0.05, pot: 0.52, jar: 0.62, lantern: 0.37, stool: 0.48, box: 0.26, bale: 0.6, logs: 0.68, float: 0.32, net: 0.1, wheel: 0.84 }));
+export const TOP = Object.freeze(/** @type {Record<string, number>} */ ({ crate: 0.72, barrel: 0.8, sack: 0.55, basket: 0.3, rope: 0.22, bucket: 0.3, plank: 0.05, pot: 0.52, jar: 0.62, lantern: 0.37, stool: 0.48, box: 0.26, bale: 0.6, logs: 0.68, float: 0.32, net: 0.1, wheel: 0.84, ...WILD_TOP }));
 
 /** The parts of one piece, sized, turned and set down at (x, y, z). */
 export function pieceParts(/** @type {string} */ kind, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, { s = 1, yaw = 0, c = /** @type {number | undefined} */ (undefined) } = {}) {
@@ -96,4 +98,4 @@ export function pieceParts(/** @type {string} */ kind, /** @type {number} */ x, 
 }
 
 /** The collider's radius of each piece that stands solid on the ground at size 1 (wider than 0.4 m and taller than 0.3 m): she walks round it, never into it. A box is open (she climbs in), a net lies flat, a wall piece hangs. */
-export const SOLID_R = Object.freeze(/** @type {Record<string, number>} */ ({ crate: 0.45, barrel: 0.32, sack: 0.3, basket: 0.3, pot: 0.26, jar: 0.2, bale: 0.5, logs: 0.46, wheel: 0.3, stool: 0.22 }));
+export const SOLID_R = Object.freeze(/** @type {Record<string, number>} */ ({ crate: 0.45, barrel: 0.32, sack: 0.3, basket: 0.3, pot: 0.26, jar: 0.2, bale: 0.5, logs: 0.46, wheel: 0.3, stool: 0.22, ...WILD_SOLID }));

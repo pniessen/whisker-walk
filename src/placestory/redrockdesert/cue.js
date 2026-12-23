@@ -11,11 +11,13 @@ const TEXT = Object.freeze(/** @type {Record<number, string>} */ ({
   [BEAT.WREN]: 'The singing wren', [BEAT.PEEK]: 'The little stone window', [BEAT.POTHOLE]: 'The full potholes', [BEAT.FRAME]: 'The worn stone by the big arch', [BEAT.SUN]: 'The worn stone by the big arch',
 }));
 
+const NAME = Object.freeze(/** @type {Record<string, string>} */ ({ mosey: 'Mosey', skitter: 'Skitter', rusk: 'Rusk' }));
+
 /**
- * @param {{ beat: number, goal: { x: number, z: number } | null, caller: { x: number, z: number } | null, n: number }} s what the story is doing now
+ * @param {{ beat: number, waiting?: boolean, guide?: string, goal: { x: number, z: number } | null, caller: { x: number, z: number } | null, n: number }} s what the story is doing now
  * @returns {Cue | null}
  */
 export function redrockCue(s) {
   if (s.beat >= BEAT.TOLD || !s.goal) return null; // (the end: she only watches the stars)
-  return { key: String(s.beat), goal: { x: s.goal.x, z: s.goal.z }, caller: s.caller ? { x: s.caller.x, z: s.caller.z } : null, n: s.n, cueText: TEXT[s.beat] ?? null };
+  return { key: String(s.beat), goal: { x: s.goal.x, z: s.goal.z }, caller: s.caller ? { x: s.caller.x, z: s.caller.z } : null, n: s.n, cueText: s.waiting ? `${NAME[s.guide ?? ''] ?? 'Your guide'} is waiting for you` : (TEXT[s.beat] ?? null) };
 }
