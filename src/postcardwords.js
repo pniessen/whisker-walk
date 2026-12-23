@@ -62,6 +62,7 @@ export const POSTCARD_ROWS = Object.freeze({
   redwoodfog: { look: 'Look for the five giant redwood trees by the creek.' },
   tidepoolcove: { look: 'Look for the stone arch standing out in the sea.' },
   paris: { look: 'Look for the pink carousel in the garden.', fact: 'When the Sun is low, its light turns golden after travelling through more air.' },
+  starobservatory: { look: 'Look for the big white dome on the hill.' },
   hillpath: { look: 'Look for the tea house at the foot of the path.', fact: 'Tea is made from the leaves of a bush that stays green all year.' },
   piratecove: { look: 'Look for the big wrecked ship on the beach.' },
   kettlequay: { look: 'Look for the last ferry, tied up at the end of the quay.' },

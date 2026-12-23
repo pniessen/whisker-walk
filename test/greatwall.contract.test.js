@@ -434,6 +434,11 @@ describe('The Great Wall slice 3: the story (Momo and the Cold Beacons)', () => 
     story.dispose(); setWall(null);
   });
 
+  it('names who is at each pin: Momo the cat, the next beacon, the magpie (play-test 2026-12-22: the pins looked alike)', () => {
+    expect(greatwallCue({ beat: SR.BEAT.MEET }).cueText).toMatch(/^Walk to Momo, the cat by the Gate/);
+    expect(greatwallCue({ beat: SR.BEAT.LIGHT }).cueText).toMatch(/^Walk to the next cold beacon, climb the stair/);
+    expect(greatwallCue({ beat: SR.BEAT.FOLLOW }).cueText).toMatch(/^Follow the magpie, hop by hop/);
+  });
   it('points the cue marks at Momo, then each beacon not yet lit (its own height), then the magpie, then the end of the ridge, and at nothing once they watch', () => {
     expect(greatwallCue({ beat: SR.BEAT.MEET }).goal).toEqual(at(SP.MOMO_HOME));
     const first = greatwallCue({ beat: SR.BEAT.LIGHT, lit: [false, false, false] });
