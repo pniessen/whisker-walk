@@ -428,4 +428,14 @@ describe('Scent Meadow: the trails card (story first, 2026-12-23)', () => {
     const on = T.pointAt(T.TRAILS[2], 3), e = scentStep(st, on).goal;
     expect(Math.hypot(e.x - T.TRAILS[2].end.x, e.z - T.TRAILS[2].end.z)).toBeLessThan(0.01);
   });
+  it('on a trail, names where it leads; near the basket, says the lid from 10 m (the careful newcomer circled south of the rug, 2026-12-23)', async () => {
+    const { scentStep } = await import('../src/world/scentmeadowcue.js');
+    const T = await import('../src/world/scentmeadowtrailplan.js');
+    const st = none(), to = { hedgehog: /hawthorn hedge/, mouse: /haycocks/, basket: /picnic rug/ };
+    T.TRAILS.forEach((t, i) => { st.on = i; expect(scentStep(st, T.pointAt(t, 3)).cueText).toMatch(to[t.id]); });
+    st.on = -1;
+    const b = T.END_SPOTS.basket.at, s = scentStep(st, { x: b.x, z: b.z - 9 });
+    expect(s.cueText).toMatch(/Press E at the basket lid, on the picnic rug/);
+    expect(s.goal).toEqual(b);
+  });
 });

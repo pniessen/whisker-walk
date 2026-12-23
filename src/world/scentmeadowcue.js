@@ -15,6 +15,8 @@ import './scentmeadowwords.js';
 /** @typedef {{ found: Record<string, boolean>, gathered: boolean, on: number }} TrailsState */
 const HEDGE = T.END_SPOTS.hedgehog, MOUSE = T.END_SPOTS.mouse, BASKET = T.END_SPOTS.basket;
 const dist = (/** @type {Pt} */ a, /** @type {Pt} */ b) => Math.hypot(a.x - b.x, a.z - b.z);
+/** The lid step (and its pin on the basket) shows this near: the rug is in sight from here, and a newcomer who came up the trail short of its end still learns what to press. */
+const LID_NEAR = 10;
 export const WAITING = Object.freeze(new Set(['hedgehog', 'mouse', 'rug']));
 
 /**
@@ -29,7 +31,7 @@ export function scentStep(state, cat) {
   if (n === 3) return { key: 'rug', cueText: card('rug'), goal: T.GATHER.cat, caller: T.GATHER.cat };
   if (!f.hedgehog && dist(cat, HEDGE.cat) <= T.HOLD_R) return { key: 'hedgehog' + n, cueText: card('hedgehog'), goal: HEDGE.cat, caller: HEDGE.nest };
   if (!f.mouse && dist(cat, MOUSE.cat) <= T.HOLD_R) return { key: 'mouse' + n, cueText: card('mouse'), goal: MOUSE.cat, caller: MOUSE.door };
-  if (!f.basket && dist(cat, BASKET.at) <= BASKET.reach + 1) return { key: 'lid' + n, cueText: card('lid'), goal: BASKET.at, caller: null };
+  if (!f.basket && dist(cat, BASKET.at) <= LID_NEAR) return { key: 'lid' + n, cueText: card('lid'), goal: BASKET.at, caller: null };
   let best = -1, bd = Infinity, bs = 0;
   for (let i = 0; i < T.TRAILS.length; i++) {
     if (f[T.TRAILS[i].id]) continue;
@@ -38,7 +40,8 @@ export function scentStep(state, cat) {
   }
   const t = T.TRAILS[best];
   const goal = bd <= T.ON_R ? t.end : T.pointAt(t, bs);
-  return { key: 'prints' + n, cueText: card('prints'), goal: { x: goal.x, z: goal.z }, caller: null };
+  const on = bd <= T.ON_R; // (on a trail: say where it leads, so she knows what to look for at its end)
+  return { key: (on ? 'to' + best : 'prints') + n, cueText: card(on ? 'to.' + t.id : 'prints'), goal: { x: goal.x, z: goal.z }, caller: null };
 }
 
 /**

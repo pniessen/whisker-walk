@@ -12,9 +12,12 @@ export const SCENTMEADOW_LINES = Object.freeze({
 export const SCENTMEADOW_CARD = Object.freeze({
   'scentmeadow.cue.count': (/** @type {number} */ n) => `Follow a scent trail: ${n} of 3`,
   'scentmeadow.cue.prints': 'Press E at the paw prints, and follow them',
+  'scentmeadow.cue.to.hedgehog': 'Follow the prints to the hawthorn hedge',
+  'scentmeadow.cue.to.mouse': 'Follow the prints to the haycocks',
+  'scentmeadow.cue.to.basket': 'Follow the prints to the picnic rug under the oak',
   'scentmeadow.cue.hedgehog': 'Sit still and wait: waiting for the hedgehogs to peep out',
   'scentmeadow.cue.mouse': 'Sit still and wait: waiting for the mouse to come out',
-  'scentmeadow.cue.lid': 'Press E at the basket lid',
+  'scentmeadow.cue.lid': 'Press E at the basket lid, on the picnic rug',
   'scentmeadow.cue.rug': 'Waiting: the family is coming to the picnic rug',
 });
 addPhrases(SCENTMEADOW_LINES);

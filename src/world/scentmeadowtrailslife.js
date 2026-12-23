@@ -211,7 +211,7 @@ export function createTrailsLife({ scene, reducedMotion = false, tier, audio = n
     /** The press: every one has its visible answer in the world. Returns 'eat' the first time the lid is lifted (the walk plays her eat pose; she naps after). */
     interact() {
       state.taps++;
-      const me = ask.set ? ask : cat, w = which(me);
+      const me = ask.set ? { x: ask.x, z: ask.z } : cat, w = which(me); ask.set = false; // (one ask, one press: a later press of her own never uses cat two's old spot)
       if (w === 'lid') {
         const opening = state.lidWant === 0; state.lidWant = opening ? 1 : 0; say('creak', 0.7);
         if (opening && !state.found.basket) { state.found.basket = true; state.napWait = 12; burst(BASKET.at, 0xfff0b0, 8); return 'eat'; }
