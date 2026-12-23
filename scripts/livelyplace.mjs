@@ -15,6 +15,10 @@ const WORLDS = {
   cenote: { stages: ['cenotestages', 'loadCenoteStages'], plan: 'cenotepuebloplan', water: 'inWater', ceiling: 8540, was: 19 },
   fjord: { stages: ['fjordstages', 'loadFjordStages'], plan: 'fjordharbourplan', water: 'inWater', ceiling: 6300, was: 12 },
   souk: { stages: ['soukstages', 'loadSoukStages'], plan: 'marrakechsoukplan', water: 'inWater', ceiling: 9850, was: 12 },
+  alpine: { stages: ['alpinestages', 'loadAlpineStages'], plan: 'alpinevillageplan', water: 'inWater', ceiling: 6726, was: 14 },
+  aurora: { stages: ['aurorastages', 'loadAuroraStages'], plan: 'auroraplan', water: null, ceiling: 4688, was: 12 },
+  hillpath: { stages: ['hillpathstages', 'loadHillpathStages'], plan: 'hillpathplan', water: 'inWater', ceiling: 4636, was: 8 },
+  silverleaf: { stages: ['silverleafstages', 'loadSilverleafStages'], plan: 'silverleafplan', water: 'inWater', ceiling: 5436, was: 13 },
   redrockdesert: { stages: ['redrockdesertstages', 'loadRedrockdesertStages'], plan: 'redrockdesertplan', water: 'inWater', ceiling: 5500, was: 9, drop: ['jar', 'pot'] },
   scentmeadow: { stages: ['scentmeadowstages', 'loadScentmeadowStages'], plan: 'scentmeadowplan', water: null, ceiling: 5500, was: 10, drop: ['logs', 'snag'] },
   scottishhighlands: { stages: ['scottishhighlandsstages', 'loadScottishhighlandsStages'], plan: 'scottishhighlandsplan', water: 'inWater', ceiling: 5500, was: 11, drop: ['logs', 'snag', 'mushrooms', 'cones', 'fern', 'stick'] },
@@ -24,7 +28,7 @@ const WORLDS = {
   kettlequay: { stages: ['kettlequaystages', 'loadKettlequayStages'], plan: 'istanbulcatsplan', water: 'inWater', ceiling: 6000, was: 13 },
   lavender: { stages: ['lavenderstages', 'loadLavenderStages'], plan: 'lavendervalleyplan', water: 'inWater', ceiling: 6000, was: 12 },
 };
-const id = process.argv[2], dry = process.argv.includes('--dry');
+const id =process.argv[2], dry = process.argv.includes('--dry');
 const w = WORLDS[id];
 if (!w) { console.error(`usage: node scripts/livelyplace.mjs <${Object.keys(WORLDS).join('|')}> [--dry] [--tris N]`); process.exit(2); }
 const ti = process.argv.indexOf('--tris'), ceiling = ti > 0 ? Number(process.argv[ti + 1]) : w.ceiling;
