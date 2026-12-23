@@ -12,6 +12,7 @@ import { createHimalayantrailLife } from './himalayantraillife.js';
 import { rockSlab, rockDrum } from './himalayantrailrock.js';
 import { massif } from './himalayantrailmassif.js';
 import { streamSheet } from './himalayantrailstream.js';
+import { drawTeaHouse, drawYakShed } from './himalayantrailhouse.js';
 import { paintTrailGround, withTrailGround } from './himalayantrailgroundkit.js';
 
 const G = P.HIMALAYANTRAIL_GROUND;
@@ -103,20 +104,12 @@ function box(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M, /** @type {strin
 
 function drawVillage(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   const T = P.TEA_HOUSE, y = T.y;
-  box(kit, M, 'wood', [T.x, y + 1.1, T.z, 3.8, 2.2, 3.8], L.timber, 0.2);
-  kit.put('roof', M.paint, K.paint(K.place(new THREE.ConeGeometry(3.1, 1.2, 4), T.x, y + 2.8, T.z, { yaw: Math.PI / 4 }), 0x6a5a4e, 0.1));
-  box(kit, M, 'dark', [T.x, y + 0.85, T.z + 1.92, 0.95, 1.7, 0.06], 0x2a1c14); // the door, on the side the trail comes to
-  box(kit, M, 'light', [T.x + 1.92, y + 1.3, T.z, 0.06, 0.6, 0.8], 0xe8c070); // a lit window
-  box(kit, M, 'wood', [T.x - 1.1, y + 3.3, T.z - 0.9, 0.5, 1.1, 0.5], 0x5a4a40, 0.1); // the stove's chimney
-  CLOTH.slice(0, 3).forEach((c, i) => kit.put('cloth', M.paint, K.paint(K.place(new THREE.BoxGeometry(1.0, 0.04, 1.3), T.x + (i - 1) * 1.02, y + 2.15, T.z + 2.5, { pitch: 0.38 }), [CLOTH[0], CLOTH[1], CLOTH[3]][i], 0))); // the awning: three panels of plain cloth
-  box(kit, M, 'wood', [T.x - 1.6, y + 1.0, T.z + 3.0, 0.1, 2.0, 0.1], L.timber); box(kit, M, 'wood', [T.x + 1.6, y + 1.0, T.z + 3.0, 0.1, 2.0, 0.1], L.timber);
+  drawTeaHouse(kit, M, T); // stone plinth, lime-washed walls, framed door and shuttered windows, an overhanging gable roof (himalayantrailhouse.js)
+  CLOTH.slice(0, 3).forEach((c, i) => kit.put('cloth', M.paint, K.paint(K.place(new THREE.BoxGeometry(1.0, 0.04, 1.3), T.x + (i - 1) * 1.02, y + 1.9, T.z + 2.75, { pitch: 0.38 }), [CLOTH[0], CLOTH[1], CLOTH[3]][i], 0))); // the awning: three panels of plain cloth, under the roof's overhang
+  box(kit, M, 'wood', [T.x - 1.6, y + 0.9, T.z + 3.0, 0.1, 1.8, 0.1], L.timber); box(kit, M, 'wood', [T.x + 1.6, y + 0.9, T.z + 3.0, 0.1, 1.8, 0.1], L.timber);
 
   const S = P.YAK_SHED;
-  box(kit, M, 'wood', [S.x, y + 0.9, S.z - 1.25, 3.0, 1.8, 0.14], L.timber, -0.2); // the back wall
-  box(kit, M, 'wood', [S.x - 1.45, y + 0.9, S.z, 0.14, 1.8, 2.5], L.timber, 0.1); box(kit, M, 'wood', [S.x + 1.45, y + 0.9, S.z, 0.14, 1.8, 2.5], L.timber, 0.1);
-  kit.put('roof', M.paint, K.paint(K.place(new THREE.BoxGeometry(3.4, 0.12, 3.0), S.x, y + 2.0, S.z, { pitch: 0.16 }), 0x6a5a4e, 0.2));
-  box(kit, M, 'light', [S.x, y + 0.03, S.z, 2.6, 0.04, 2.2], 0xc9ae6a); // straw on the floor
-  box(kit, M, 'light', [S.x + 0.6, y + 0.3, S.z - 0.7, 1.0, 0.55, 0.6], 0xd0b46a, 0.3);
+  drawYakShed(kit, M, S, y); // planks on a stone footing, a roof held down by stones
 
   const f = P.FIREWOOD;
   [4, 3, 2].forEach((n, row) => { for (let i = 0; i < n; i++) kit.put('wood', M.paint, K.paint(K.place(new THREE.CylinderGeometry(0.13, 0.13, 1.0, 6), f.x + (i - (n - 1) / 2) * 0.27, f.y + 0.14 + row * 0.24, f.z, { pitch: Math.PI / 2 }), 0x8a6a4a, hash01(i, row, 52) - 0.5)); });
