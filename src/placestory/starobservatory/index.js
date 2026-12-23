@@ -9,7 +9,7 @@ import './words.js';
 import { LAMP_STONES, DOME, CHART_TABLE } from '../../world/starobservatoryplan.js';
 import { QUILL } from '../../world/starobservatorylifeplan.js';
 import { BEAT, STONES, SIGHT_R, NUDGE_S, ECHO_S, STAR_SET, MOON, SIGHTS, MOON_SIGHT, starAt, skyPoint, nextStone, stonesWoken, notePitch, beatAfter, grow } from './beats.js';
-import { lampGlows, sightStone, skyStar, moon as makeMoon, chartGlow, bubble as makeBubble } from './props.js';
+import { lampGlows, lampBeam, sightStone, skyStar, moon as makeMoon, chartGlow, bubble as makeBubble } from './props.js';
 import { starobservatoryCue } from './cue.js';
 
 /** @typedef {import('../../types/placestory.js').StoryHost} StoryHost */
@@ -33,6 +33,8 @@ export function start(host) {
   // ---- what she finds in the world: the lamp glows, three sight stones, the stars and the Moon, the chart's glow, the owl's bubble ---------------------------------------------------------------
   const lamps = lampGlows(gy);
   host.add(lamps.mesh);
+  const beam = lampBeam();
+  host.add(beam.mesh);
   const sights = [...SIGHTS, MOON_SIGHT].map((p) => { const s = sightStone(); s.group.position.set(p.x, gy(p.x, p.z), p.z); s.group.visible = false; host.add(s.group); return s; });
   const stars = STAR_SET.map((_, k) => { const s = skyStar(), p = skyPoint(starAt(k)); s.group.position.set(p.x, p.y, p.z); s.group.lookAt(DOME.x, 12, DOME.z); s.group.visible = false; host.add(s.group); return s; });
   const moon = makeMoon();
@@ -116,6 +118,8 @@ export function start(host) {
       if (echoT >= 0 && !reduced) k *= 1 + 0.5 * Math.max(0, 1 - Math.abs(echoT - (i / STONES) * ECHO_S) / 0.45); // the blink runs along the path
       lamps.set(i, k);
     }
+    const nx = beat === BEAT.LAMPS ? nextStone(lit) : -1;
+    if (nx >= 0) { const q = LAMP_STONES[nx]; beam.to(q.x, gy(q.x, q.z), q.z); beam.mesh.scale.x = beam.mesh.scale.z = reduced ? 1 : 0.85 + 0.15 * Math.sin(clock * 2); } else beam.show(false); // (the next dark stone shows a soft column from afar)
     const waiting = beat === BEAT.STARS ? starCount() : -1;
     sights.forEach((s, i) => { const on = i === waiting || (i === STAR_SET.length && beat === BEAT.MOON && echoT < 0); s.group.visible = on; if (on) s.glow(reduced ? 1 : 0.5 + 0.5 * Math.sin(clock * 2.4)); });
     stars.forEach((s, k) => {
@@ -160,7 +164,7 @@ export function start(host) {
     // (for the tests)
     get beat() { return beat; },
     get state() { return { beat, lit: litCount(), stars: starCount(), echo: echoT, answered, chart: chartAge >= 0, idle, icon: bubble.group.visible }; },
-    get parts() { return { lamps, sights, stars, moon, chart, bubble }; },
+    get parts() { return { lamps, beam, sights, stars, moon, chart, bubble }; },
   };
   running.now = live;
   return live;

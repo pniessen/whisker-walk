@@ -576,6 +576,18 @@ describe('Kettle Quay: the story (Last Boat Home, slice 3)', () => {
     expect(rig.story.cue()).toBeNull();
     rig.story.dispose(); rig.life.dispose();
   });
+  it('marks the plate, the kitten and the deck in the world and leads round the walls with way-points (no word changed)', async () => {
+    const { kettlequayCue } = await import('../src/placestory/kettlequay/cue.js');
+    const kit = { x: 1, z: 1 };
+    expect(kettlequayCue({ beat: SR.BEAT.KITTEN, plate: null, kitten: kit })).toMatchObject({ key: '3.kitten', via: SR.KITTEN_VIA });
+    expect(kettlequayCue({ beat: SR.BEAT.HOME, plate: null, kitten: kit })).toMatchObject({ key: '4.home', via: SR.HOME_VIA });
+    expect(kettlequayCue({ beat: SR.BEAT.PLATE, plate: { id: 'd4', x: 31, z: 8 }, kitten: kit })?.via).toEqual(SR.PLATE_VIA.d4);
+    expect(kettlequayCue({ beat: SR.BEAT.PLATE, plate: { id: 'd1', x: -12, z: 24 }, kitten: kit })?.via).toBeUndefined();
+    const rig = storyRig();
+    rig.frame(0.25);
+    expect(rig.sc.children.filter((c) => c.name === 'kettlequay-story:halo' && c.visible).length).toBe(1); // the plate, at the start
+    rig.story.dispose(); rig.life.dispose();
+  });
   it('keeps the kitten on her own path, never a step through a wall, and sets it down beside her after a jump', () => {
     const rig = storyRig();
     for (const id of ['d3', 'd1', 'd2', 'd5']) rig.eat(id);

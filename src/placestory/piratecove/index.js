@@ -9,8 +9,8 @@
 import { storyAnswers } from '../../answers/index.js';
 import { phrase } from '../../clanphrases.js';
 import './words.js';
-import { BEAT, NUDGE_S, HEAR, TABLE, TABLE_REACH, X_SPOTS, X_REACH, BARREL, BOARD, POST, BENCH_SPOTS, BENCH_Y, RAIL_MID, onBridge, beatAfter } from './beats.js';
-import { chartTable, xMark, finds as makeFinds, sailorPost, lookoutBarrel, pictureBoard, railGull, bubble } from './props.js';
+import { BEAT, NUDGE_S, HEAR, TABLE, TABLE_REACH, X_SPOTS, X_REACH, BARREL, BOARD, POST, BENCH_SPOTS, BENCH_Y, RAIL_MID, BOARDWALK_FOOT, onBridge, beatAfter } from './beats.js';
+import { chartTable, xMark, finds as makeFinds, sailorPost, lookoutBarrel, pictureBoard, railGull, bubble, boardwalkMark } from './props.js';
 import { pirateCoveCue } from './cue.js';
 import { bridgeAt } from '../../world/piratecoveplan.js';
 
@@ -60,6 +60,9 @@ export function start(host) {
   board.rotation.y = Math.atan2(BARREL.x - BOARD.x, BARREL.z - BOARD.z);
   host.add(board);
   host.addCollider({ x: BOARD.x, z: BOARD.z, r: BOARD.r });
+  const foot = boardwalkMark();
+  foot.position.set(BOARDWALK_FOOT.x, gy(BOARDWALK_FOOT) + 0.05, BOARDWALK_FOOT.z);
+  host.add(foot);
   const rail = railGull();
   const railAt = bridgeAt(RAIL_MID.s);
   rail.group.position.set(RAIL_MID.x, gy(railAt) + 1.1, RAIL_MID.z);
@@ -81,6 +84,7 @@ export function start(host) {
   function levels() {
     const next = found.findIndex((f) => !f);
     xs.forEach((m, i) => m.level(!mapOpen || found[i] ? 'hidden' : i === next ? 'bright' : 'faint'));
+    foot.visible = mapOpen && next === 2; // (the way up to the third cross is marked at the boardwalk's foot)
   }
   function openMap() {
     if (mapOpen) return;

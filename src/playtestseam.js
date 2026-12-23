@@ -89,7 +89,7 @@ export function install({ audio, player, getSession }, target = /** @type {Recor
     try { cue = live.cue?.() ?? null; } catch { cue = null; }
     const st = live.state ?? {};
     seenKey = seenKey || !!cue?.key; noCue = cue?.key ? 0 : noCue + 1; // Silverleaf and the Great Wall end with no cue and no `told`: three empty reads after a step is "told"
-    return { key: cue?.key ?? null, goal: spot(cue?.goal), level: cue?.goal?.level ?? null, words: cue?.cueText ?? null, take: (cue?.take ?? []).map(spot), told: (st.told ?? st.beat === 5) === true || (seenKey && noCue >= 3), step: typeof st.step === 'number' ? st.step : null, nudged: nudged.slice() };
+    return { key: cue?.key ?? null, goal: spot(cue?.goal), level: cue?.goal?.level ?? null, words: cue?.cueText ?? null, take: (cue?.take ?? []).map(spot), told: (st.told ?? st.beat === 5) === true || (seenKey && noCue >= 3) || (cue === null && typeof st.beat === 'number' && st.beat >= 4), step: typeof st.step === 'number' ? st.step : null, nudged: nudged.slice() };
   };
   const api = {
     sounds: () => heard.splice(0),
