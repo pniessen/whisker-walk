@@ -99,6 +99,7 @@ describe('renderShopHtml', () => {
     expect(owned).toContain(`data-dr-acc="${id}" data-dr-act="wear"`);
     const worn = { points: 0, unlocked: { accessories: [id] }, equipped: { [slot]: id } };
     expect(render(worn, shop({ col: 'castle' }))).toContain(`data-dr-acc="${id}" data-dr-act="off"`);
+    setTintsForced(false); // ?tints=0
     expect(render(worn, shop({ col: 'castle' }))).not.toContain('data-dr-shop-paint');
     setTintsForced(true);
     const paintable = render(worn, shop({ col: 'castle', paint: id }));
@@ -131,6 +132,7 @@ describe('shopClick and shopFocus', () => {
     const [id] = idsOf('peak');
     expect(run({ drShopPaint: id }).out).toEqual([{ type: 'shop-paint', id }]);
     expect(run({ drShopPaint: id }, shop({ paint: id })).out).toEqual([{ type: 'shop-paint', id: null }]);
+    setTintsForced(false); // ?tints=0
     expect(run({ drTint: '3' }, shop({ paint: id })).hit).toBe(true);
     expect(tintOf(id)).toEqual([0, 0]);
     setTintsForced(true);
