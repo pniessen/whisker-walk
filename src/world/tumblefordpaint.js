@@ -6,6 +6,7 @@
 import * as P from './tumblefordplan.js';
 import { makePaintedGround, makeGroundDressing, dressingPlacements } from './natureground.js';
 import { propColliders } from './tumblefordtown.js';
+import { createTumblefordPlants } from './tumblefordplants.js';
 
 /** @typedef {import('./naturegroundpaint.js').Zone} Zone */
 const B = P.TUMBLEFORD_BOUNDS, H = 60; // the drawn plane is 120 m square
@@ -85,16 +86,18 @@ export function tumblefordDressingPlacements() {
 export const SANDSTONE = Object.freeze([0xa8784f, 0xc29a6c, 0x8f6a4e, 0xd0aa7c, 0x7f5c44, 0xb48c64]);
 export const DRY_TUFTS = Object.freeze([0xb5a35e, 0xa39560, 0x8d9560, 0xc2b27a, 0x9a9a58]);
 
-/** Wraps the life's maker so the painted ground gets the life's tier and its stones and tufts come and go with the life. @template {{ group: import('three').Object3D, dispose: () => void }} L @template {{ scene: import('three').Scene, reducedMotion?: boolean, tier?: unknown }} C @param {(ctx: C) => L} createLife @param {WeakMap<import('three').Scene, NonNullable<ReturnType<typeof paintTumblefordGround>>>} painted */
+/** Wraps the life's maker so the painted ground gets the life's tier, and its stones, tufts and plants come and go (and sway) with the life. @template {{ group: import('three').Object3D, dispose: () => void, update: (dt: number, t: number, cat: { x: number, z: number } | undefined) => void }} L @template {{ scene: import('three').Scene, reducedMotion?: boolean, tier?: unknown }} C @param {(ctx: C) => L} createLife @param {WeakMap<import('three').Scene, NonNullable<ReturnType<typeof paintTumblefordGround>>>} painted */
 export function withTumblefordGround(createLife, painted) {
   return (/** @type {C} */ ctx) => {
     const life = createLife(ctx);
     const tier = /** @type {import('./naturegroundmat.js').TierLike} */ (ctx?.tier), paint = painted.get(ctx?.scene) ?? null;
     paint?.setTier(tier);
     const dress = makeGroundDressing({ placements: tumblefordDressingPlacements(), colours: SANDSTONE, tuftColours: DRY_TUFTS, seed: 61, tier, reducedMotion: !!ctx?.reducedMotion });
-    life.group.add(dress.object); // rides in the life group, as the animals do
-    const done = life.dispose;
-    life.dispose = () => { dress.dispose(); paint?.dispose(); done.call(life); };
+    const plants = createTumblefordPlants({ tier, reducedMotion: !!ctx?.reducedMotion });
+    life.group.add(dress.object, plants.object); // ride in the life group, as the animals do
+    const step = life.update, done = life.dispose;
+    life.update = (dt, t, cat) => { step.call(life, dt, t, cat); plants.update(t, cat); };
+    life.dispose = () => { plants.dispose(); dress.dispose(); paint?.dispose(); done.call(life); };
     return life;
   };
 }
