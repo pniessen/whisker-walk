@@ -13,6 +13,8 @@ import { storySpots } from './helpers/storyspots.js';
 import { LIVELY_GOALS, stackPerch, findSpot, clusterColliders } from '../src/world/lively/plan.js';
 import { drawPlan, STACKS } from '../src/world/lively/draw.js';
 import { PIECES } from '../src/world/lively/pieces.js';
+import { KINDS } from '../src/world/lively/playkinds.js';
+import { PLAY_REACH, playColliders, playPrompt } from '../src/world/lively/play.js';
 
 stubCanvasDocument();
 
@@ -227,14 +229,63 @@ for (const file of files) {
       for (const t of PLAN.tips ?? []) expect(t.prompt).toMatch(/^[A-Z][a-z ]{2,24}$/);
     });
 
+    it('has its playthings: enough for its area, one in sight of the start, no two alike within 25 m, each clear, in reach and saying what to press', () => {
+      const list = PLAN.playthings ?? [];
+      expect(list.length, 'playthings').toBeGreaterThanOrEqual(Math.ceil(5 * scale - 1e-9));
+      expect(list.some((p) => Math.hypot(p.x - area.spawn.x, p.z - area.spawn.z) <= 15), 'one in sight of the start').toBe(true);
+      for (let i = 0; i < list.length; i++) {
+        for (let j = i + 1; j < list.length; j++) {
+          if (list[i].kind === list[j].kind) expect(Math.hypot(list[i].x - list[j].x, list[i].z - list[j].z), `${list[i].id} vs ${list[j].id}`).toBeGreaterThanOrEqual(25);
+        }
+      }
+      const ids = [...list.map((p) => p.id), ...finds.map((f) => f.id), ...(PLAN.scenics ?? []).map((s) => s.id), ...stacks.map((s) => s.id)];
+      expect(new Set(ids).size, 'ids').toBe(ids.length);
+      const mine = playColliders(list);
+      const theirs = area.colliders.filter((c) => c.r != null && !mine.some((k) => k.x === c.x && k.z === c.z));
+      const prompts = [...area.tippables, ...area.boxes, ...(area.yarnSpots ?? [])];
+      for (const p of list) {
+        expect(Object.keys(KINDS), p.id).toContain(p.kind);
+        expect(inWater(p.x, p.z), p.id).toBe(false);
+        expect(Math.hypot(p.x - area.spawn.x, p.z - area.spawn.z), `${p.id} vs the spawn`).toBeGreaterThan(3);
+        for (const s of story) expect(Math.hypot(p.x - s.x, p.z - s.z), `${p.id} vs ${s.name}`).toBeGreaterThan(s.reach + 1.5);
+        for (const s of playColliders([p])) for (const c of theirs) expect(Math.hypot(s.x - c.x, s.z - c.z), `${p.id} vs collider at ${c.x},${c.z}`).toBeGreaterThanOrEqual(Math.min(c.r, s.r) - 1e-6);
+        for (const q of prompts) expect(Math.hypot(p.x - q.x, p.z - q.z), `${p.id} vs the prompt at ${q.x},${q.z}`).toBeGreaterThan(1.5);
+        expect(reach.near(p.x, p.z, PLAY_REACH), `${p.id}: she walks into its reach`).toBe(true);
+        for (const n of [0, 1, 2]) expect(playPrompt(p, n), p.id).toMatch(/^[A-Z][a-z ]{2,24}$/);
+      }
+    });
+
     it('adds at most six meshes, and no save key, price or start-up import', () => {
       const ground = area.ground ?? { y: () => 0 };
       const meshes = drawPlan(PLAN, ground, new THREE.MeshBasicMaterial());
       expect(meshes.length + (PLAN.tips ?? []).length).toBeLessThanOrEqual(6);
-      for (const f of ['plan.js', 'draw.js', 'pieces.js', 'cat.js', `plans/${file}`]) {
+      for (const f of ['plan.js', 'draw.js', 'pieces.js', 'cat.js', 'play.js', 'playkinds.js', 'playact.js', 'playsound.js', 'playshape.js', 'playlazy.js', `plans/${file}`]) {
         expect(readSource(`src/world/lively/${f}`), f).not.toMatch(/localStorage|sessionStorage|saveKey|SAVE_KEYS|price|cost\b/);
       }
       expect(readSource('src/main.js')).not.toMatch(/lively/);
     });
   });
 }
+
+describe('the playthings kit (src/world/lively/play*.js)', () => {
+  it('has at least 14 kinds, each saying what to press three ways, with a reach of at least 2.2 m', () => {
+    expect(Object.keys(KINDS).length).toBeGreaterThanOrEqual(14);
+    expect(PLAY_REACH).toBeGreaterThanOrEqual(2.2);
+    for (const [kind, k] of Object.entries(KINDS)) {
+      expect(k.prompts.length, kind).toBe(3);
+      for (const w of k.prompts) expect(w, kind).toMatch(/^[A-Z][a-z ]{2,24}$/);
+    }
+  });
+
+  it('is imported module by module, never through a barrel, and never at start-up', () => {
+    for (const f of ['play.js', 'playkinds.js', 'playact.js', 'playsound.js', 'playshape.js', 'playlazy.js']) {
+      expect(readSource(`src/world/lively/${f}`), f).not.toMatch(/natureplant|naturewater|natureground|render\/grass/);
+    }
+    for (const f of ['src/main.js', 'src/game/walkstartfn.js']) expect(readSource(f), f).not.toMatch(/lively\/play/);
+    // a world's stage carries only the door (playlazy.js, no imports); the data, meshes, answers and sound come in their own chunk when the walk starts
+    expect(readSource('src/world/lively/plan.js')).not.toMatch(/from '\.\/play(kinds|act|sound|shape)?\.js'/);
+    expect(readSource('src/world/lively/playlazy.js')).not.toMatch(/^import /m);
+    expect(readSource('src/world/lively/playlazy.js')).toMatch(/import\('\.\/play\.js'\)/);
+    expect(readSource('src/world/lively/playshape.js')).not.toMatch(/^import /m);
+  });
+});

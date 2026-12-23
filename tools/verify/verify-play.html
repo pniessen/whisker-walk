@@ -1,0 +1,92 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Lively playthings: each one at rest and answering</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- ?world=souk|fjord. Driven by tools/verify/lively-shot.mjs (window.__spots, window.__shot(name)):
+     "<id>.rest" frames the plaything with the cat beside it; "<id>.press" presses it once (E) and lets 0.6 s of game time run;
+     "<id>.third" presses it three times. Game time is stepped here, so the slow software renderer does not matter. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { buildCat } from '/src/cat/model.js';
+
+  const q = new URLSearchParams(location.search);
+  const world = q.get('world') ?? 'souk';
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  const scene = new THREE.Scene();
+  /** @type {any} */ let area;
+  /** @type {any} */ let PLAN;
+  if (world === 'fjord') {
+    const { loadFjordStages } = await import('/src/world/fjordstages.js');
+    const { build } = await import('/src/world/fjord.js');
+    await loadFjordStages();
+    area = build(scene, {});
+    ({ PLAN } = await import('/src/world/lively/plans/fjord.js'));
+  } else {
+    const { loadSoukStages } = await import('/src/world/soukstages.js');
+    const { build } = await import('/src/world/souk.js');
+    await loadSoukStages();
+    area = build(scene, { water: { quality: 'high' } });
+    ({ PLAN } = await import('/src/world/lively/plans/souk.js'));
+  }
+  // the side to stand on: toward the start, so the camera is in the open
+  const home = world === 'fjord' ? { x: 0, z: 40 } : { x: 0, z: -11 };
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 160 });
+  sun.position.setLength(60);
+  scene.add(sun, createFill(area.groundBounce));
+  const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 300);
+  const cat = buildCat('tabby');
+  scene.add(cat);
+  const session = { areaData: area, walkTime: 0 };
+  /** @type {any} */ let life = null;
+  window.__spots = PLAN.playthings.flatMap((/** @type {{id:string}} */ p) => [`${p.id}.rest`, `${p.id}.press`, `${p.id}.third`]);
+  window.__shot = async (/** @type {string} */ name) => {
+    const [id, mode] = name.split('.');
+    const p = PLAN.playthings.find((/** @type {{id:string}} */ e) => e.id === id);
+    life?.dispose();
+    life = area.life?.({ scene, ground: area.ground, reducedMotion: false }) ?? null;
+    await life?.ready;
+    const gy = (/** @type {number} */ x, /** @type {number} */ z) => area.ground.y(x, z);
+    const aim = new THREE.Vector3(p.x, gy(p.x, p.z) + (p.y ?? 0) * 0.6 + 0.7, p.z);
+    // the side to look from: starting toward the start, turn until nothing (a tree, a wall) stands between camera and plaything
+    const a0 = Math.atan2(home.x - p.x, home.z - p.z);
+    const ray = new THREE.Raycaster();
+    cat.visible = false;
+    let dx = Math.sin(a0), dz = Math.cos(a0);
+    for (let i = 0; i < 16; i++) {
+      const a = a0 + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * (Math.PI / 8);
+      const from = new THREE.Vector3(p.x + Math.sin(a) * 4.6, 0, p.z + Math.cos(a) * 4.6);
+      from.y = gy(from.x, from.z) + 2.8;
+      const far = from.distanceTo(aim);
+      ray.set(from, aim.clone().sub(from).normalize());
+      ray.far = far - 1.2;
+      if (!ray.intersectObjects(scene.children, true).some((h) => h.object.visible)) { dx = Math.sin(a); dz = Math.cos(a); break; }
+    }
+    cat.visible = true;
+    const c = { x: p.x + dx * 1.8 - dz * 1.1, z: p.z + dz * 1.8 + dx * 1.1, speed: 0 };
+    cat.position.set(c.x, gy(c.x, c.z), c.z);
+    cat.rotation.y = Math.atan2(p.x - c.x, p.z - c.z);
+    const step = (/** @type {number} */ n) => { for (let i = 0; i < n; i++) { session.walkTime += 1 / 30; life?.update(1 / 30, session.walkTime, cat.position, camera, session); } };
+    step(40);
+    const press = () => { life?.promptAt?.(c); life?.interact?.(); };
+    if (mode === 'press') { press(); step(18); }
+    if (mode === 'third') { press(); step(25); press(); step(25); press(); step(18); }
+    // camera on the clear side, above the cat's shoulder, looking at the plaything
+    const cx = p.x + dx * 4.6, cz = p.z + dz * 4.6;
+    camera.position.set(cx, gy(cx, cz) + 2.8, cz);
+    camera.lookAt(aim);
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles });
+  window.__ready = true;
+</script>

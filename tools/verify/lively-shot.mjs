@@ -10,7 +10,7 @@ import { launchChrome, openTab, evalIn } from '../../scripts/soak/chrome.mjs';
 import { pickChrome } from '../../scripts/chromepath.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-const [out = 'tools/verify/lively-pics/souk-after', world = 'souk', dims = '1280x800'] = process.argv.slice(2);
+const [out = 'tools/verify/lively-pics/souk-after', world = 'souk', dims = '1280x800', page = 'verify-lively'] = process.argv.slice(2);
 const [w, h] = dims.split('x').map(Number);
 const size = { w, h };
 const sleep = (/** @type {number} */ ms) => new Promise((r) => setTimeout(r, ms));
@@ -19,7 +19,7 @@ mkdirSync(out, { recursive: true });
 const server = await createServer({ root: ROOT, server: { port: 0, host: '127.0.0.1' }, logLevel: 'error' });
 await server.listen();
 const query = `?world=${world}${/before\/?$/.test(out) ? '&before=1' : ''}`;
-const url = `${server.resolvedUrls?.local[0]}tools/verify/verify-lively.html${query}`;
+const url = `${server.resolvedUrls?.local[0]}tools/verify/${page}.html${query}`;
 const chrome = await launchChrome({ chrome: pickChrome(), headed: false, gpu: undefined, angle: null, audio: 'off', plant: null, ...size });
 try {
   const tab = await openTab(chrome.port, url);
