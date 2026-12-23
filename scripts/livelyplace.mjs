@@ -27,10 +27,15 @@ const WORLDS = {
   kettle: { stages: ['kettlestages', 'loadKettleStages'], plan: 'kettleplan', water: 'inWater', ceiling: 3410, was: 13 },
   kettlequay: { stages: ['kettlequaystages', 'loadKettlequayStages'], plan: 'istanbulcatsplan', water: 'inWater', ceiling: 6000, was: 13 },
   lavender: { stages: ['lavenderstages', 'loadLavenderStages'], plan: 'lavendervalleyplan', water: 'inWater', ceiling: 6000, was: 12 },
+  granite: { stages: ['granitestages', 'loadGraniteStages'], plan: 'graniteplan', water: 'granite', ceiling: 2617, was: 10 },
+  terraces: { stages: ['terracesstages', 'loadTerracesStages'], plan: 'terracesplan', water: 'terraces', ceiling: 3276, was: 13 },
+  wattle: { stages: ['wattlestages', 'loadWattleStages'], plan: 'wattleplan', water: 'inWater', ceiling: 3116, was: 15 },
+  windisle: { stages: ['windislestages', 'loadWindisleStages'], plan: 'windisleplan', water: 'inWater', ceiling: 2228, was: 12 },
 };
 const id =process.argv[2], dry = process.argv.includes('--dry');
 const w = WORLDS[id];
 if (!w) { console.error(`usage: node scripts/livelyplace.mjs <${Object.keys(WORLDS).join('|')}> [--dry] [--tris N]`); process.exit(2); }
+const mi = process.argv.indexOf('--min'), minPieces = mi > 0 ? Number(process.argv[mi + 1]) : 3;
 const ti = process.argv.indexOf('--tris'), ceiling = ti > 0 ? Number(process.argv[ti + 1]) : w.ceiling;
 
 const ctx = () => new Proxy({}, { get: (_t, k) => k === 'getImageData' ? (_x, _y, ww, h) => ({ data: new Uint8ClampedArray(ww * h * 4) }) : (k === 'createLinearGradient' || k === 'createRadialGradient') ? () => ({ addColorStop() {} }) : () => {} });
@@ -55,8 +60,13 @@ try {
   const { SOLID_R } = await load('/src/world/lively/pieces.js');
   const { anchorSpots, composeCluster } = await load('/src/world/lively/anchor.js');
 
-  const water = w.water === 'brook' ? (x, z) => wp.brookGap(x, z) < 0.4 : w.water ? wp.inWater : () => false;
-  const pathGap = wp.pathGap;
+  const inSlab = (x, z, m) => wp.SLABS.some((k) => x > k.x0 + m && x < k.x1 - m && z > k.z0 + m && z < k.z1 - m);
+  const stairGap = (x, z) => Math.min(...wp.STAIRS.map((k) => Math.max(Math.abs(x - k.x0) - k.w / 2, Math.min(k.z0, k.z1) - z, z - Math.max(k.z0, k.z1))));
+  const water = w.water === 'brook' ? (x, z) => wp.brookGap(x, z) < 0.4
+    : w.water === 'granite' ? (x, z) => wp.riverGap(x, z) < 0.3 || Math.hypot(x - wp.POOL.x, z - wp.POOL.z) < wp.POOL.r // the shallow river and the falls pool
+    : w.water === 'terraces' ? (x, z) => !inSlab(x, z, 1.8) || Math.hypot(x - wp.POOL.x, z - wp.POOL.z) < wp.POOL.r + 0.5 || (x > wp.GAP.x0 - 1 && x < wp.GAP.x1 + 1 && z > wp.GAP.z0 - 1 && z < wp.GAP.z1 + 1) // the terraces' edges, the pool and the pit are not ground to dress
+    : w.water ? wp.inWater : () => false;
+  const pathGap = wp.pathGap ?? stairGap; // the terraces have no paths, only the four flights of stairs
   const gy = (x, z) => area.ground?.y?.(x, z) ?? 0;
   const B = area.bounds;
   const stacks = PLAN.stacks ?? [];
@@ -65,7 +75,8 @@ try {
   const isStack = (c) => stacks.some((s) => s.x === c.x && s.z === c.z);
   const theirs = area.colliders.filter((c) => c.r != null && !isStack(c) && !mineOld.some((k) => k.x === c.x && k.z === c.z));
   const kept = old.filter((cl) => cl.y != null); // a cluster up on a roof stays where its plan put it
-  const N = Math.max(8, Math.round(((w.was ?? old.length) * 2) / 3)) - kept.length; // `was`: the count before the first bake, so a re-bake does not cut again
+  const ni = process.argv.indexOf('--n');
+  const N = ni > 0 ? Number(process.argv[ni + 1]) : Math.max(8, Math.round(((w.was ?? old.length) * 2) / 3)) - kept.length; // `--n` sets the count by hand (a world whose area budget cannot hold the usual one) // `was`: the count before the first bake, so a re-bake does not cut again
 
   // The things a cluster keeps its distance from, each [x, z, gap].
   const avoid = [
@@ -84,7 +95,7 @@ try {
   const blocked = new Uint8Array(nx * nz);
   for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
     const x = cx(i), z = cz(j);
-    if (water === wp.inWater && water(x, z)) blocked[i * nz + j] = 1; // (bonebrook's brook is waded, so it blocks no walk)
+    if (w.water !== 'brook' && water(x, z)) blocked[i * nz + j] = 1; // (bonebrook's brook is waded, so it blocks no walk)
     else if (fixed.some((c) => Math.hypot(x - c.x, z - c.z) < c.r + CAT_R)) blocked[i * nz + j] = 1;
   }
   const H = new Float32Array(nx * nz);
@@ -176,12 +187,24 @@ try {
   const clean = (cl) => { const { anchor, ...rest } = cl; void anchor; return rest; };
   const planOf = () => ({ ...PLAN, clusters: [...kept, ...accepted.map(clean)] });
   const count = () => tris(drawPlan(planOf(), { y: gy })) + extra;
+  const pieceTrisOf = (cl) => tris(drawPlan({ ...PLAN, clusters: [clean(cl)], stacks: [], boxes: [], walls: [], roofs: [] }, { y: gy }));
   let t = count(), guard = 0;
   while (t > ceiling && guard++ < 200) {
     const pieceTris = (cl) => tris(drawPlan({ ...PLAN, clusters: [clean(cl)], stacks: [], boxes: [], walls: [], roofs: [] }, { y: gy }));
-    const heavy = accepted.filter((cl) => cl.pieces.length > 4).sort((a, b) => pieceTris(b) - pieceTris(a))[0];
+    const heavy = accepted.filter((cl) => cl.pieces.length > minPieces).sort((a, b) => pieceTris(b) - pieceTris(a))[0];
     if (!heavy) break;
-    heavy.pieces.splice(heavy.pieces.length - 1, 1);
+    const one = (i) => pieceTris({ ...heavy, pieces: [heavy.pieces[i]] });
+    let at = heavy.pieces.length - 1; for (let i = 1; i < heavy.pieces.length; i++) if (one(i) > one(at)) at = i; // the dearest piece goes, never the first (the big one that holds the picture)
+    heavy.pieces.splice(Math.max(at, 1), 1);
+    t = count();
+  }
+  // Still over with the fewest pieces: the dearest piece after the first becomes a small stone (never a piece twice but stones).
+  for (let g = 0; t > ceiling && g < 100; g++) {
+    const costOf = (cl, i) => pieceTrisOf({ ...cl, pieces: [cl.pieces[i]] });
+    let best = null;
+    for (const cl of accepted) for (let i = 0; i < cl.pieces.length; i++) if (!(i === 0 ? ['stone'] : ['stone', 'stick', 'branch']).includes(cl.pieces[i][0]) && (!best || costOf(cl, i) > best.c)) best = { cl, i, c: costOf(cl, i) };
+    if (!best) break;
+    const p = best.cl.pieces[best.i], has = (k) => best.cl.pieces.some((q) => q[0] === k); best.cl.pieces[best.i] = [best.i === 0 ? (p[0] === 'mossrock' ? 'stone' : 'mossrock') : !has('branch') ? 'branch' : !has('stick') ? 'stick' : 'stone', p[1], p[2]];
     t = count();
   }
   console.log(`${id}: lively triangles ${Math.round(livelyNow)} before, ${Math.round(t)} now (ceiling ${ceiling}); pieces ${accepted.map((c) => c.pieces.length).join(' ')}`);
