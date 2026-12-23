@@ -107,10 +107,10 @@ describe("Castle Hill: the layout, on the walk's ground", async () => {
   it("is a dev-switch place with the plan's ground, colliders and points of interest, and no life", () => {
     expect(DEV_WORLD_IDS).toContain('castlehill');
     expect(area.ground.flat).toBe(false);
-    expect(area.colliders).toEqual(P.castleHillColliders());
+    expect(area.colliders.slice(0, P.castleHillColliders().length)).toEqual(P.castleHillColliders()); // the lively plan only adds colliders after the hill's own
     expect(area.pois).toEqual(P.CASTLEHILL_POIS);
-    expect(area.collectibles).toEqual([]);
-    expect(area.critterSpawns).toEqual([]);
+    expect(area.collectibles.length).toBeGreaterThan(0); // the lively plan's finds (lively/plans/castlehill.js)
+    expect(area.critterSpawns.length).toBeGreaterThan(0);
   });
   it('lays every stair, flight and slope at 1 in 3 or gentler, and every number is finite', () => {
     expect(validateGround(P.castleHillGroundSpec())).toEqual([]);
@@ -163,7 +163,7 @@ describe("Castle Hill: the layout, on the walk's ground", async () => {
     expect(y(-8, -0.87)).toBeGreaterThan(y(-8, 0) + 0.5); // the stair's rail
     expect(y(1.44, 9.5)).toBeGreaterThan(P.DRAWBRIDGE.y + 0.9);
     expect(y(2, 2)).toBe(P.GATE_BLOCK.top);
-    expect(area.colliders).toEqual(P.castleHillColliders()); // no circle grew to do it
+    expect(area.colliders.slice(0, P.castleHillColliders().length)).toEqual(P.castleHillColliders()); // no circle grew to do it
   });
   it("stands her at the plan's heights: the spawn on the meadow, the courtyard and bridge at 6, the walk at 9, the nooks, the tower, the stump, the ledge", () => {
     const y = (x, z) => ground.y(x, z);
@@ -849,7 +849,7 @@ describe('Castle Hill: big plants', async () => {
   it('gives every new trunk a collider (the area hands them out)', () => {
     const { area } = live({});
     for (const g of T.groupColliders()) expect(area.colliders.some((c) => c.x === g.x && c.z === g.z && c.r === g.r)).toBe(true);
-    expect(area.colliders.length).toBe(P.castleHillColliders().length);
+    expect(area.colliders.length).toBeGreaterThanOrEqual(P.castleHillColliders().length); // the lively plan adds its own after
   });
   it('draws the kit in at most 2 meshes: HIGH all, LOW at most half (plus one tree), LITE none, and takes them away twice over', () => {
     const hi = live({}), lo = live({ tier: { name: 'low' } }), lite = live({ tier: { bare: true } });
@@ -1410,7 +1410,7 @@ describe('Castle Hill: the undergrowth (beauty pass)', async () => {
     expect(JSON.stringify(mesh(a.scene).children.map((c) => Array.from(c.instanceMatrix?.array ?? [])))).toBe(before);
     let lights = 0; mesh(a.scene).traverse((o) => { if (o.isLight) lights++; });
     expect(lights).toBe(0);
-    expect(build(new THREE.Scene()).colliders).toEqual(P.castleHillColliders());
+    expect(build(new THREE.Scene()).colliders.slice(0, P.castleHillColliders().length)).toEqual(P.castleHillColliders());
     a.life.dispose();
   });
 });

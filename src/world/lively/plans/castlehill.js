@@ -1,0 +1,80 @@
+// LIVELY PLAN: CASTLE HILL (a sunny meadow, a garden ruin on a hill, a courtyard, a wall walk). Pure data, read by ../plan.js and ../draw.js; see docs/new-world.md.
+// The place's rulings (docs/superpowers/specs/2026-12-10-castle-hill-design.md): a garden ruin, nothing warlike or spooky (no weapon, soldier, cannon, cell or ghost), no fall,
+// jackdaws are life and never harmed, the bell is the story's later slice. So the small things are a gardener's and a picnicker's: baskets, pots, sacks of bulbs, a barrow wheel,
+// apples, buttons, a jackdaw's feather. Clear of the winding path, the bench, the well, the gate pillars, the hay and leaf hop-downs and the nooks (castlehillplan.js).
+
+/** @type {import('../plan.js').Plan} */
+export const PLAN = {
+  id: 'castlehill',
+  clusters: [
+    { x: -8, z: 37, yaw: 0.2, pieces: [['basket', 0, 0], ['sack', 0.9, 0.2], ['bucket', -0.7, 0.3]] },
+    { x: 8, z: 38, pieces: [['crate', 0, 0], ['jar', 0.8, 0.3], ['rope', -0.6, 0.4]] },
+    { x: 24, z: 34, yaw: -0.3, pieces: [['bale', 0, 0], ['tool', 0.9, 0.2], ['basket', -0.8, 0.3]] },
+    { x: -22, z: 27, yaw: 0.4, pieces: [['barrel', 0, 0], ['plank', 0.9, 0.2, { yaw: 0.5 }], ['rope', -0.7, 0.3], ['sack', 0.2, -0.8]] },
+    { x: 30, z: 14, pieces: [['crate', 0, 0], ['sack', 0.8, 0.2], ['pot', -0.7, 0.3]] },
+    { x: -36, z: 8, yaw: 0.2, pieces: [['stool', 0, 0], ['pot', 0.8, 0.2], ['jar', -0.6, 0.4], ['broom', 0.1, -0.8]] },
+    { x: -40, z: -24, pieces: [['logs', 0, 0], ['tool', 0.9, 0.3], ['bucket', -0.8, 0.1]] },
+    { x: 38, z: -16, yaw: -0.2, pieces: [['basket', 0, 0], ['barrel', 0.9, 0.1], ['rope', -0.7, 0.4]] },
+    { x: -8, z: -20, yaw: 0.3, pieces: [['pot', 0, 0], ['jar', 0.7, 0.2], ['broom', -0.6, 0.3]] },
+    { x: 12, z: -6, pieces: [['basket', 0, 0], ['sack', 0.8, 0.2], ['tool', -0.7, 0.4]] },
+    { x: -14, z: -2, yaw: -0.3, pieces: [['crate', 0, 0], ['bucket', 0.8, 0.2], ['pot', -0.6, 0.5]] },
+    { x: 10, z: -22, pieces: [['wheel', 0, 0], ['sack', 0.9, 0.2], ['jar', -0.7, 0.4]] },
+    { x: 38, z: 30, yaw: 0.5, pieces: [['bale', 0, 0], ['basket', 0.9, 0.2], ['bucket', -0.7, 0.3]] },
+  ],
+  walls: [
+    { x0: -19, z0: -26, x1: -19, z1: -4, nx: 1, nz: 0, y0: 0.4, y1: 2.4, every: 2.2, kinds: ['crack', 'patch', 'hook', 'peg'] },
+    { x0: 19, z0: -26, x1: 19, z1: -4, nx: -1, nz: 0, y0: 0.4, y1: 2.4, every: 2.2, kinds: ['crack', 'patch', 'hook', 'peg'] },
+  ],
+  stacks: [
+    { id: 'castle-bales-s', x: -30, z: 33, kind: 'bales' },
+    { id: 'castle-low-w', x: -36, z: 20, kind: 'low' },
+    { id: 'castle-high-w', x: -37.6, z: 20.8, kind: 'high', label: 'the garden crates', vantage: true },
+    { id: 'castle-barrel-e', x: 36, z: 22, kind: 'barrel' },
+    { id: 'castle-logs-e', x: 38, z: 8, kind: 'logs' },
+    { id: 'castle-low-e', x: 34, z: -10, kind: 'low' },
+    { id: 'castle-high-e', x: 35.6, z: -10.8, kind: 'high', label: 'the orchard crates', vantage: true },
+    { id: 'castle-bales-n', x: -34, z: -20, kind: 'bales' },
+    { id: 'castle-court-low', x: -12, z: -14, kind: 'low' },
+    { id: 'castle-court-high', x: -13.6, z: -14.8, kind: 'high', label: 'the courtyard crates', vantage: true },
+    { id: 'castle-barrel-court', x: 12, z: -16, kind: 'barrel' },
+  ],
+  finds: [
+    { id: 'castle-ring', x: 0, z: 0, on: 'castle-high-w', label: 'a silver ring' },
+    { id: 'castle-key', x: 0, z: 0, on: 'castle-court-high', label: 'an old brass key' },
+    { id: 'castle-bead', x: 0, z: 0, on: 'castle-high-e', label: 'a blue bead' },
+    { id: 'castle-apple', x: -11, z: -3.5, label: 'a windfall apple' },
+    { id: 'castle-feather', x: -20, z: 33, label: 'a jackdaw feather' },
+    { id: 'castle-button', x: 22, z: 20, label: 'a bright button' },
+    { id: 'castle-marble', x: -38, z: -4, label: 'a clay marble' },
+  ],
+  scenics: [
+    { id: 'castle-view', x: 8, z: 33, label: 'the castle on its hill' },
+    { id: 'castle-bridge', x: 0, z: 9.5, label: 'the old drawbridge' },
+    { id: 'castle-meadow', x: -36, z: 0, label: 'the long meadow' },
+    { id: 'castle-flowers', x: 30, z: 18, label: 'the wild flowers' },
+    { id: 'castle-oak', x: -30, z: 26, label: 'the old oak' },
+    { id: 'castle-tower', x: -14, z: -22, label: 'the bell tower' },
+  ],
+  animals: [
+    { type: 'rabbit', x: -32, z: 24 }, { type: 'rabbit', x: 34, z: 16 }, { type: 'rabbit', x: -38, z: -14 },
+    { type: 'bird', x: -8, z: -18 }, { type: 'bird', x: 16, z: -24 }, { type: 'bird', x: 40, z: -6 }, { type: 'bird', x: 6, z: 31 },
+    { type: 'butterfly', x: 24, z: 22 }, { type: 'butterfly', x: -22, z: 19 },
+    { type: 'mouse', x: -6, z: -14 },
+    { type: 'squirrel', x: -20, z: 15.5 }, { type: 'squirrel', x: 12, z: 18 },
+  ],
+  moments: [
+    { id: 'castle-rabbit-hedge', label: 'a rabbit in the long grass', x: -34, z: 10, from: { x: -30, z: 14 }, type: 'rabbit' },
+    { id: 'castle-jackdaw-yard', label: 'a jackdaw on the well', x: 8, z: -12, from: { x: 12, z: -9 }, type: 'bird' },
+  ],
+  tips: [
+    { x: -14, z: 30, piece: 'bucket', prompt: 'Tip the bucket' },
+    { x: 26, z: 12, piece: 'basket', prompt: 'Push the basket' },
+    { x: -4, z: -18, piece: 'jar', prompt: 'Tip the jar' },
+    { x: -36, z: -8, piece: 'pot', prompt: 'Tip the pot' },
+  ],
+  boxes: [{ x: 30, z: 6 }, { x: 10, z: -24 }],
+  yarn: [{ x: -14, z: 34 }, { x: 18, z: 4 }],
+  strayCap: 4,
+  strayHomes: [{ x: -14, z: 32, roam: 4 }, { x: 22, z: 22, roam: 4 }, { x: -34, z: 12, roam: 4 }, { x: 4, z: -16, roam: 4 }],
+};
+Object.freeze(PLAN);

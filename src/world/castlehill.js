@@ -21,7 +21,7 @@ export function build(/** @type {import('three').Scene} */ scene, { water = {} }
     fog.far = P.LOOK.fogFar;
     scene.add(b.ground(320, P.LOOK.grass, { surface: 'grass' })); // the meadow (y 0); the hill and its bank are drawn over it by the stage
     ST.b?.draw?.(scene, water);
-    return {
+    const area = {
       name: P.CASTLEHILL_NAME,
       bounds: { ...P.CASTLEHILL_BOUNDS },
       spawn: { ...P.CASTLEHILL_SPAWN },
@@ -44,5 +44,6 @@ export function build(/** @type {import('three').Scene} */ scene, { water = {} }
       groundBounce: P.LOOK.grass,
       skyDusk: { top: 0x2b3a5c, horizon: 0x8a6a70 },
     };
+    return ST.b?.lively?.(scene, area) ?? area; // the lively plan (lively/plans/castlehill.js), added by the stage that draws it
   });
 }

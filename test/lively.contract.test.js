@@ -49,6 +49,15 @@ const WORLDS = {
     },
     water: async () => (await import('../src/world/piratecoveplan.js')).inWater,
   },
+  castlehill: {
+    build: async () => {
+      const { loadCastlehillStages } = await import('../src/world/castlehillstages.js');
+      await loadCastlehillStages();
+      const { build } = await import('../src/world/castlehill.js');
+      return build(new THREE.Scene());
+    },
+    water: async () => (await import('../src/world/castlehillplan.js')).inWater,
+  },
 };
 
 const files = readdirSync(new URL('../src/world/lively/plans/', import.meta.url)).filter((f) => f.endsWith('.js'));
