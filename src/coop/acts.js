@@ -14,6 +14,9 @@
 //             nearest its open target. So a step counts from either cat, in any mix, and once.
 import { coop } from '../coopseam.js';
 import { stickTakesOff } from '../climbing.js';
+import { moveAbilities } from '../traversal.js';
+import { createTraversalLive, traversalEventEffects } from '../traversallive.js';
+import { bus } from '../events.js';
 import { createMouth } from '../carry.js';
 import { padText } from './finds.js';
 import { SECOND_ID } from './second.js';
@@ -31,13 +34,13 @@ const VILLAGER_AWAY = 4; // metres: the walk's own rule for when a person may sc
 const REST_S = 3; // a drink or a nibble; a nap lasts until the cat moves (game/avatar.js)
 
 // What a prompt needs of cat one herself: a walk to another place (the household goes together), the yarn (one toy, one mouth), and the games of
-// the Fairground and the Market's treats, whose steps follow cat one's body. Never a story's kind.
-export const ONE_ONLY = new Set(['gate', 'gate-buy', 'border', 'yarn-pick', 'fair', 'market', 'move']);
+// the Fairground and the Market's treats, whose steps follow cat one's body. Never a story's kind, and never a crossing, a leap or a climb (cat two has its own: `cross`).
+export const ONE_ONLY = new Set(['gate', 'gate-buy', 'border', 'yarn-pick', 'fair', 'market']);
 // An area's own vehicle, by its line: the place moves cat one's body in it. (The places with a seat for two answer first: src/coop/seats.js.)
 const VEHICLE = /^(climb into|hop in\b|glide|push off|step in\b|hop ashore|hop out)/i;
 export const oneOnly = (/** @type {string} */ kind, /** @type {string} */ text) => ONE_ONLY.has(kind) || (kind === 'area-life' && VEHICLE.test(text.replace(/^E\s*[—-]\s*/, '')));
 
-const still = Object.freeze({ busy: false, speed: 0, jump: () => false, pressKind: () => null, update() {}, late() {} }); // cat two on no crossing
+const still = /** @type {Loose} */ (Object.freeze({ busy: false, looking: null, pose: null, speed: null, jump: () => false, pressKind: () => null, update() {}, late() {}, dispose() {} })); // cat two on no crossing
 const quiet = { setObjective() {}, setPrompt() {} };
 
 /** Cat two's own values for the session's slots, exchanged for cat one's while it acts. */
@@ -163,8 +166,20 @@ export function createActs(/** @type {import('../types/coop.js').CoopKit} */ kit
     if (offer) offer.line = offer.blocked ? phrase('coop.onecan', nameOne()) : /^E\s*[—-]/.test(offer.text) ? /** @type {string} */ (padText(offer.text)) : offer.text;
   }
 
+  // The place's crossings, leaps, drops and climbs (traversallive.js): cat two's own run of them, so each cat can be on one of its own at the same time.
+  // A place that hangs a move of its own on the walk's (Skyreach's glide, the Moon's bound) keeps it for cat one.
+  const ctxMove = () => ({ cat: s.cat, player: ctx.player, session: s });
+  function cross() {
+    if (!s.areaData.traversal || !s.traversal?.pressKind) return still;
+    const run = createTraversalLive(s.areaData.traversal, { ground: s.ground, reducedMotion: !!s.reducedMotion, abilities: () => moveAbilities(/** @type {Loose} */ (ctx.progression).state),
+      onEvent: (/** @type {Parameters<typeof traversalEventEffects>[0]} */ e) => traversalEventEffects(e, { audio: ctx.audio, fx: s.fx, cat: s.cat, bus, tally: (/** @type {string} */ type) => /** @type {Loose} */ (ctx.progression)?.recordFeat?.(type) }) });
+    return run;
+  }
+  const moves = () => own.traversal;
+
   function attach(/** @type {Loose} */ session) {
     s = session; own = freshSlots(); keys = Object.keys(own); offer = null; sinceScan = SCAN_EVERY; spareMouth = createMouth(); scratched.clear();
+    own.traversal = cross();
     views();
     const two = /** @type {NonNullable<typeof w.mover>} */ (w.mover).player;
     unlend = lendPlayer(ctx.player, two, () => on);
@@ -173,6 +188,7 @@ export function createActs(/** @type {import('../types/coop.js').CoopKit} */ kit
     unwrap = () => { if (hold) items.hold = hold; lead.detach(); unhear?.(); };
   }
   function detach() {
+    own.traversal.dispose(); own.traversal = still;
     unwrap?.(); unwrap = null; unlend?.(); unlend = null;
     s = null; offer = null; on = false; coop.goalTwo = null;
   }
@@ -189,6 +205,8 @@ export function createActs(/** @type {import('../types/coop.js').CoopKit} */ kit
     pl.speedFactor = own.perched || own.freezeTime > 0 || s.glimpseHold ? 0 : 1;
     if (s.carry) { tidy(s.carry.mouth); tidy(mouth()); }
     lead.frame();
+    if (moves() !== still) as(() => moves().update(dt, w.clock, ctxMove())); // (before cat two's own step, as the walk does it for cat one)
+    if (moves().busy) w.idle = 0;
   }
 
   /** After the walk's own prompt scan. */
@@ -199,6 +217,7 @@ export function createActs(/** @type {import('../types/coop.js').CoopKit} */ kit
       const at = c.group?.position;
       if (!at || Math.hypot(at.x - b.x, at.z - b.z) > VILLAGER_AWAY) scratched.delete(c); else c.scratched = true;
     }
+    if (moves().busy || moves().looking) moves().late(dt, w.clock, { cat: drawn() }); // how it looks doing it
     if (s.prompt?.kind === 'story') lead.hear(s.prompt.data);
     if (s.prompt?.kind === 'area-life') hearLife(s.prompt.data); // (so that a press of either cat's says whose it is)
     if ((sinceScan += dt) < SCAN_EVERY) return;
@@ -221,6 +240,7 @@ export function createActs(/** @type {import('../types/coop.js').CoopKit} */ kit
     if (!s) return false;
     scan(); // (as things are now: cat one may have done it a moment ago)
     if (!offer) {
+      if (own.pounceCooldown <= 0 && climbs()) return true; // nothing to do but something to get up on, or across: the button does it, as cat one's does
       if (!s.job?.active) return false;
       as(() => s.job.ask()); // as cat one's E in a job: it answers for its step
       return true;
@@ -251,14 +271,17 @@ export function createActs(/** @type {import('../types/coop.js').CoopKit} */ kit
   /** Cat two's Cross: a story's own use of it, or a perch to get up on or down from. False: an ordinary hop. */
   function jump() {
     if (!s || !coop.hands) return false;
+    if (moves().busy) return true;
     const was = own.perched;
     hopped = false; own.pounceCooldown = 1; // (the ordinary hop is moves.js's)
     as(() => /** @type {Loose} */ (coop.hands).jump());
     own.pounceCooldown = 0;
-    if (hopped || own.perched !== was) return true;
+    if (hopped || own.perched !== was || moves().busy || moves().looking) return true;
     own.pounceTime = 0.3; // (a story or a job that asks for a pounce hears this one)
     return false;
   }
+
+  const climbs = () => { hopped = false; return !!as(() => /** @type {Loose} */ (coop.hands).hop()); };
 
   /** Cat two's Circle: it asks the open step for help, and a story hears it. */
   function meow() { if (s) as(() => { s.cueAsk?.(); s.story?.meow?.(s.cat.position); }); }
@@ -269,7 +292,13 @@ export function createActs(/** @type {import('../types/coop.js').CoopKit} */ kit
     get offer() { return offer; },
     get perched() { return own.perched; },
     set perched(v) { own.perched = v; if (!v && w.mover) w.mover.player.perchY = 0; },
-    get pose() { return own.rest ? (own.rest.kind === 'nap' ? 'nap' : 'groom') : own.perched ? own.perched.pose ?? 'perch' : null; },
+    /** On a crossing or in a leap: nothing else moves it. */
+    get busy() { return moves().busy; },
+    /** ... or up on a perch: it is not called away. */
+    get stays() { return moves().busy || !!own.perched; },
+    /** Its pace along a crossing, or null. */
+    get pace() { return moves().speed; },
+    get pose() { return moves().pose ?? (own.rest ? (own.rest.kind === 'nap' ? 'nap' : 'groom') : own.perched ? own.perched.pose ?? 'perch' : null); },
     get slots() { return own; },
   };
 }

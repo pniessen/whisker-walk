@@ -287,7 +287,7 @@ export function start(/** @type {import('../types/coop.js').CoopContext} */ ctx)
     coop.shared = !split; // the skateboard leaves a shared camera alone (src/skate/boardlive.js)
     const limit = split ? 1e6 : w.tight ? Math.min(wide, Math.max(state.apart, 2)) : wide;
     state.leash = limit;
-    const ride = rides.busy || w.carried || s.fair?.riding || s.fair?.hopping || s.traversal?.busy; // a ride runs or cat one is on a crossing: the ride or the move carries the cat, so no leash holds it
+    const ride = rides.busy || w.carried || s.fair?.riding || s.fair?.hopping || s.traversal?.busy || w.acts?.busy; // a ride runs or a cat is on a crossing: the ride or the move carries the cat, so no leash holds it
     if (!fightAny && !ride) { // a fight puts the fighter where it stands and the other cat sits: no leash then
       stop(cat.position, prev.a, prev.b, limit);
       stop(body.position, prev.b, prev.a, limit);
@@ -315,7 +315,7 @@ export function start(/** @type {import('../types/coop.js').CoopContext} */ ctx)
 
     // Cat two, drawn: where its walker stands, how it stands.
     const gy = s.ground.y(body.position.x, body.position.z);
-    const speed = towed ? Math.max(w.mover.player.speed, vel.b.length()) : w.mover.player.speed; // (towed, it is drawn running)
+    const speed = towed ? Math.max(w.mover.player.speed, vel.b.length()) : w.acts?.pace ?? w.mover.player.speed; // (towed, it is drawn running)
     if (fightAny && !fightTwo) w.idle = SIT_AT + 0.5; // cat two sits and cheers
     else if (rides.busy || w.carried || speed > 0.3 || w.mover.player.inputActive || w.mover.player.hopY > 0.01) w.idle = 0; else w.idle += dt;
     msg.pos[0] = body.position.x; msg.pos[1] = body.position.z;
