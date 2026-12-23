@@ -68,7 +68,7 @@ export const PLAN = {
     { x: -4, z: -14, piece: 'basket', prompt: 'Push the basket' },
     { x: 14, z: 30, piece: 'bucket', prompt: 'Tip the bucket' },
   ],
-  boxes: [{ x: -30, z: 40 }, { x: 30, z: -16 }],
+  boxes: [{ x: -24, z: 36 }, { x: 30, z: -16 }],
   yarn: [{ x: -16, z: -4 }, { x: 36, z: 24 }],
   strayCap: 4,
   strayHomes: [{ x: -34, z: -28, roam: 4 }, { x: 36, z: -30, roam: 4 }, { x: 38, z: 34, roam: 4 }, { x: -38, z: 28, roam: 4 }],
