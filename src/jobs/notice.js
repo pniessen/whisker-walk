@@ -216,7 +216,7 @@ export function createJobSet(/** @type {SetCtx} */ ctx, /** @type {readonly Reci
     // E by the rings of a job not yet started begins it (nobody has to know to stand still there); a running job answers for its own step.
     lift(/** @type {Pt} */ cat) {
       if (cur) return cur.lift?.(cat) ?? null;
-      const t = troubles.find((x) => dist2d(cat, x.cue.anchor ?? troubleAnchor(x.recipe) ?? cat) <= START_R);
+      const t = troubles.find((x) => dist2d(cat, x.cue.anchor ?? troubleAnchor(x.recipe) ?? cat) <= START_R || (x.recipe.noticeAt && dist2d(cat, x.recipe.noticeAt) <= START_R)); // (or where she must stand to notice it)
       return t && !jobBusy(session) ? { line: 'E — help here', ans: 'help', then: () => { begin(t.recipe); } } : null;
     },
     // a running job answers for itself; else any trouble waiting close by
