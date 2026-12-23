@@ -37,6 +37,35 @@ export function place(/** @type {THREE.BufferGeometry} */ geo, /** @type {number
 /** The haycock's body: a bell, widest low, drawn in on a rounded top (a lathe of 6 rings, 12 sides). */
 const hayBell = () => new THREE.LatheGeometry([[1.28, 0], [1.25, 0.28], [1.1, 0.7], [0.82, 1.15], [0.45, 1.55], [0.12, 1.8], [0, 1.84]].map(([r, y]) => new THREE.Vector2(r, y)), 12);
 
+/** The gate's wood: square posts on the colliders' spots (scentmeadowplan.js), the five-bar leaf standing open outside the east post (every bar 0.5 m up or more: a cat slips under, never into it), a two-rail wing west to the hedge. */
+function gateWood() {
+  const out = [], GX = P.GATE.x, GZ = P.GATE.z, half = P.GATE.w / 2, back = P.BOUNDARY.line - 0.15, OLD = 0x7a6448, GREY = 0x8c8070;
+  /** A post: a square hewn shaft and a four-sided cap. */
+  const post = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ h, /** @type {number} */ w, /** @type {number} */ j) => {
+    out.push(paint(place(new THREE.BoxGeometry(w, h, w), x, h / 2, z, { yaw: j * 0.04 }), WOOD, j));
+    out.push(paint(place(new THREE.ConeGeometry(w * 0.78, 0.12, 4), x, h + 0.06, z, { yaw: Math.PI / 4 + j * 0.04 }), GREY));
+  };
+  /** A bar or rail between two points (x, y, z), a squared length of timber. */
+  const bar = (/** @type {number[]} */ a, /** @type {number[]} */ b, /** @type {number} */ t, /** @type {number} */ c, /** @type {number} */ j) => {
+    const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], len = Math.hypot(dx, dy, dz);
+    const g = new THREE.BoxGeometry(t, t * 1.3, len);
+    g.rotateX(-Math.atan2(dy, Math.hypot(dx, dz)));
+    g.rotateY(Math.atan2(dx, dz));
+    out.push(paint(place(g, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2), c, j));
+  };
+  post(GX - half, GZ, 1.45, 0.26, -1); post(GX + half, GZ, 1.45, 0.26, 1);
+  // the five-bar leaf: hung on the east post and swung right back, so it stands open along the lane's east side
+  const lx = GX + half + 0.24, z0 = GZ + 0.2, z1 = back - 0.35;
+  for (const z of [z0, z1]) out.push(paint(place(new THREE.BoxGeometry(0.09, 0.9, 0.1), lx, 0.5 + 0.45, z), OLD, z === z0 ? 1 : -1)); // the hanging and the latch stiles (narrow: a cat goes by them)
+  for (let k = 0; k < 5; k++) bar([lx, 0.55 + k * 0.19, z0], [lx, 0.55 + k * 0.19, z1], 0.07, OLD, (k % 3) - 1);
+  bar([lx, 0.56, z0 + 0.05], [lx, 1.3, z1 - 0.05], 0.065, OLD, 0); // the brace
+  post(lx + 0.02, back, 1.1, 0.16, 0);
+  // the wing: from the west post back to the hedge, two rails the stile's steps climb toward
+  post(GX - half, back, 1.15, 0.18, 1);
+  for (const y of [0.62, 1.0]) bar([GX - half, y, GZ + 0.12], [GX - half, y, back - 0.08], 0.08, WOOD, y > 0.8 ? 1 : 0);
+  return out;
+}
+
 /** Every plain thing as { paint, hay, hedge, rug } geometry lists (the caller merges and adds the meshes). @param {{ hedge?: boolean }} [o] */
 export function propGeometry({ hedge = true } = {}) {
   /** @type {Record<'paint' | 'hay' | 'hedge' | 'rug', THREE.BufferGeometry[]>} */
@@ -68,12 +97,8 @@ export function propGeometry({ hedge = true } = {}) {
   const H = P.HAWTHORN, nx = H.x + 0.3;
   G.paint.push(paint(place(new THREE.SphereGeometry(0.8, 9, 5), nx, 0.04, H.z, { sy: 0.18 }), 0x7a5a36, 1));
   for (let k = 0; k < 9; k++) G.paint.push(paint(place(new THREE.CircleGeometry(0.11, 5), nx + (hash01(k, 1, 4) - 0.5) * 1.5, 0.15 + k * 0.001, H.z + (hash01(k, 2, 4) - 0.5) * 1.2, { pitch: -Math.PI / 2, yaw: k * 1.7 }), k % 2 ? 0xa97c3a : 0x8a6a30));
-  // the gate: two tall posts with caps (the way between them stays open) and a stone stile step beside the west post
-  for (const s of [-1, 1]) {
-    const x = P.GATE.x + s * P.GATE.w / 2;
-    G.paint.push(paint(place(new THREE.CylinderGeometry(0.14, 0.18, 1.5, 7), x, 0.75, P.GATE.z), WOOD, s));
-    G.paint.push(paint(place(new THREE.ConeGeometry(0.2, 0.16, 7), x, 1.58, P.GATE.z), 0x8a6a48));
-  }
+  // the gate: two square hewn posts with weathered caps (the way between them stays open), the five-bar gate swung wide back toward the hedge, a post-and-rail wing by the stile
+  G.paint.push(...gateWood());
   G.paint.push(paint(place(new THREE.BoxGeometry(0.9, 0.18, 0.6), P.GATE.x - 3.2, 0.09, P.GATE.z + 0.9, { yaw: 0.2 }), 0x9a958a));
   G.paint.push(paint(place(new THREE.BoxGeometry(0.6, 0.27, 0.5), P.GATE.x - 3.7, 0.135, P.GATE.z + 0.55, { yaw: -0.1 }), 0x8c877d));
   G.paint.push(...oakWood(paint)); // the great oak's broad trunk, roots and low limbs (its leaves are the kit's)
@@ -89,8 +114,8 @@ export function propGeometry({ hedge = true } = {}) {
   // the hedge's body: green lumps along the boundary (the kit's shrubs stand on it here and there)
   if (hedge) {
     const X = P.BOUNDARY.lineX, Z = P.BOUNDARY.line, step = 1.6, put = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ i) => {
-      const j = hash01(x, z, 5), c = [0x3f6a38, 0x4a7640, 0x406c3a][i % 3], r = 0.85 + j * 0.35;
-      G.hedge.push(paint(place(new THREE.IcosahedronGeometry(r, 1), x, 0.9 + j * 0.3, z, { sx: 1.2, sy: 1.25 + j * 0.3, sz: 1, yaw: j * 6 }), c, (i % 3) - 1));
+      const j = hash01(x, z, 5), c = [0x3f6a38, 0x4a7640, 0x355e32, 0x527c44][i % 4], r = 0.85 + j * 0.35, swell = Math.sin(x * 0.31 + z * 0.27) * 0.28; // a slow rise and fall along the hedge, not one even wall
+      G.hedge.push(paint(place(new THREE.IcosahedronGeometry(r, 1), x, 0.9 + j * 0.3 + swell * 0.6, z, { sx: 1.2, sy: 1.15 + j * 0.45 + swell, sz: 1, yaw: j * 6 }), c, (i % 3) - 1));
     };
     let i = 0;
     for (let x = -X; x <= X + 0.01; x += step) { put(x, -Z - 0.1, i++); if (Math.abs(x) > P.GATE.w / 2 + 1.2) put(x, Z + 0.1, i++); }

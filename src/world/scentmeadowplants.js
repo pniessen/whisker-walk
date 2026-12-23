@@ -70,6 +70,13 @@ export function hedgeShrubs() {
   return out.map((p, i) => ({ ...p, x: +(p.x + ((i * 7) % 5 - 2) * 0.12).toFixed(2), scale: (p.scale ?? 1) * (0.85 + ((i * 3) % 5) * 0.08) }));
 }
 
+/** Hedgerow trees standing just outside the hedge, a few to a side (none behind the gate's lane), so the meadow's rim is not one flat green wall. */
+export function hedgeTrees() {
+  const L = P.BOUNDARY.line + 3.5, X = P.BOUNDARY.lineX + 3.5;
+  const spots = [[-27, -L], [-9, -L - 1.5], [9, -L], [27, -L - 1], [X, -18], [X + 1, 4], [X, 22], [-X, -6], [-X - 1, 15], [-22, L], [21, L + 1]];
+  return spots.map(([x, z], i) => ({ x, z, yaw: i * 1.9, scale: +(1.7 + ((i * 5) % 7) * 0.12).toFixed(2) }));
+}
+
 /** The kit's pieces in the scene; `update(t, cat)` and `dispose()`. `quality` is a tier name or quality.js's tier object. */
 export function drawPlants(/** @type {import('three').Scene} */ scene, { quality = /** @type {unknown} */ ('high'), reducedMotion = false } = {}) {
   const tier = /** @type {'high' | 'low' | 'lite'} */ (tierName(/** @type {never} */ (quality))), base = { tier, reducedMotion };
@@ -83,8 +90,9 @@ export function drawPlants(/** @type {import('three').Scene} */ scene, { quality
     makeShrub({ ...base, seed: 4, colours: OAK_GREENS, placements: oakLeafMasses(), keep: 'all', shadow: true }),
     makeShrub({ ...base, seed: 5, blossom: true, colours: HAW_GREENS, placements: hawthornShrubs(), keep: 'all', shadow: true }),
     makeShrub({ ...base, seed: 9, colours: HEDGE_GREENS, placements: hedgeShrubs(), keep: 'all' }),
+    makeTreeCrown({ ...base, seed: 14, kind: 'broadleaf', placements: hedgeTrees(), colours: [0x4e7440, 0x5d8248, 0x43683a], trunk: 0x56442f, keep: 'all' }),
   ];
-  const LABELS = ['meadow', 'daisy', 'poppy', 'corn', 'oak', 'oakleaves', 'hawthorn', 'hedgeshrub'];
+  const LABELS = ['meadow', 'daisy', 'poppy', 'corn', 'oak', 'oakleaves', 'hawthorn', 'hedgeshrub', 'hedgetree'];
   parts.forEach((p, i) => { // each kit mesh is named for this place (the solid-props check reads the names; the instanced geometry sits at the origin, the plants are matrices)
     p.object.name = 'scentmeadow:plants' + i;
     for (const c of p.object.children) if (c.name.startsWith('natureplant:')) c.name = 'scentmeadow:' + LABELS[i] + (c.name.endsWith(':shadow') ? 'shade' : '');
