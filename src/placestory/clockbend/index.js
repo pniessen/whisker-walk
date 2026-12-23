@@ -6,7 +6,7 @@
 import { storyAnswers } from '../../answers/index.js';
 import { phrase } from '../../clanphrases.js';
 import './words.js';
-import { BEAT, NUDGE_S, FLY_S, SWEEP_S, CHIME_GAP, RAINBOW_S, HELLO_REACH, RAVEN_REACH, HOOK_REACH, FIND_REACH, beatAfter, ramp, handAngles, flightAt } from './beats.js';
+import { BEAT, NUDGE_S, FLY_S, SWEEP_S, CHIME_GAP, RAINBOW_S, HELLO_REACH, RAVEN_REACH, HOOK_REACH, FIND_REACH, KEY_REACH, beatAfter, ramp, handAngles, flightAt } from './beats.js';
 import { TUPPENCE_AT, RAVEN_AT, PERCH, FINDS, HOOK, HOOK_POST_R, HOOK_TOP, TOWER_FACE_Y } from './spots.js';
 import { brassKey, chinaChip, button, keyHook, storyRaven, bubble, towerHands, rainbow } from './props.js';
 import { clockbendCue } from './cue.js';
@@ -141,6 +141,7 @@ export function start(host) {
   function act(/** @type {Pt} */ p) {
     if (beat === BEAT.HELLO && dist(p, whereOf('tuppence', TUPPENCE_AT)) <= HELLO_REACH) return { text: phrase('clockbend.prompt.hello'), run: hello };
     if (beat === BEAT.RAVEN && flyT < 0 && dist(p, RAVEN_AT) <= RAVEN_REACH) return { text: phrase('clockbend.prompt.raven'), run: sendRaven };
+    if (beat === BEAT.KEY && lying.has('key') && !host.holding() && dist(p, FINDS.key) <= KEY_REACH) return { text: phrase('clockbend.prompt.key'), run: () => { host.hold('key'); } };
     if (beat === BEAT.HOOK && host.holding() === 'key' && dist(p, HOOK) <= HOOK_REACH) return { text: phrase('clockbend.prompt.hook'), run: hang };
     return null;
   }
