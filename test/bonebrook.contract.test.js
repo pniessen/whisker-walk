@@ -1158,6 +1158,18 @@ describe('Bonebrook Valley: the undergrowth (meadow drifts and fern groups, bone
 });
 
 const BA = await import('../src/world/bonebrookanimals.js');
+describe('Bonebrook Valley: the story words (play-test 2026-12-22: say the action, the thing and where)', () => {
+  const base = { holding: null, boneLying: false, prints: 0 };
+  it('the dig step leads up the dig path by way-points and says which way', () => {
+    const c = bonebrookCue({ ...base, beat: BEAT.SNIFF });
+    expect(Array.isArray(c?.via) ? c.via.length : 0).toBe(2);
+    expect(c?.cueText).toMatch(/dig path/);
+  });
+  it('the waiting step says to go to the tree, stand still and press E', () => {
+    expect(bonebrookCue({ ...base, beat: BEAT.WAIT })?.cueText).toMatch(/Go to the big tree.*stand still.*press E/);
+  });
+});
+
 describe('Bonebrook Valley: the beauty pass, wild animals (the nature kit: two frogs and a pond turtle on the brook banks)', () => {
   const make = (ctx = {}) => { const scene = new THREE.Scene(); const life = build(scene).life({ reducedMotion: false, ...ctx }); return { scene, life }; };
   const meshes = (scene) => { const out = []; scene.traverse((o) => { if (o.isMesh && /^bonebrook:animals/.test(o.name)) out.push(o); }); return out; };

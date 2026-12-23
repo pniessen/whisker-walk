@@ -11,12 +11,12 @@ import { MAT, MISHMISH, NEST, REEDS_AT, HOME, LOOKOUT, NEST_MICE } from './layou
 export function sunreedCue(st, now) {
   const stage = stageOf(st.step);
   if (!stage) return null;
-  if (stage === 1) return { key: '1.sit', goal: MAT, caller: MISHMISH, cueText: 'Mishmish keeps the watch on the mat' };
-  if (stage === 2) return { key: '2.grain', goal: NEST, caller: NEST_MICE[0], cueText: 'The trail of grain leads to a wet nest' };
+  if (stage === 1) return { key: '1.sit', goal: MAT, caller: MISHMISH, cueText: 'Walk onto the mat in the grain yard and sit down beside Mishmish' };
+  if (stage === 2) return { key: '2.grain', goal: NEST, caller: NEST_MICE[0], cueText: 'Follow the spilled grain along the path to the wet reed nest by the Reed Bank' };
   if (stage === 3) {
-    if (now.holding === 'reeds') return { key: '3.corner', goal: HOME, caller: NEST_MICE[0], cueText: 'A dry corner in the grain yard' };
-    return { key: '3.reeds', goal: REEDS_AT, caller: NEST_MICE[0], take: [{ x: REEDS_AT.x, z: REEDS_AT.z, id: 'reeds' }], cueText: 'Dry reeds on the jetty' };
+    if (now.holding === 'reeds') return { key: '3.corner', goal: HOME, caller: NEST_MICE[0], cueText: 'Carry the reeds to the dry corner of the grain yard and put them down' };
+    return { key: '3.reeds', goal: REEDS_AT, caller: NEST_MICE[0], take: [{ x: REEDS_AT.x, z: REEDS_AT.z, id: 'reeds' }], cueText: 'Walk out along the jetty and pick up the bundle of dry reeds' };
   }
-  if (!st.home) return now.leading ? { key: '4.home', goal: HOME, caller: HOME, cueText: 'The mice follow you to the dry corner' } : { key: '4.call', goal: NEST, caller: NEST_MICE[0], cueText: 'The mice are waiting by the nest' };
-  return { key: '4.lookout', goal: LOOKOUT, caller: MISHMISH, cueText: 'Mishmish waits at the lookout' };
+  if (!st.home) return now.leading ? { key: '4.home', goal: HOME, caller: HOME, cueText: 'Walk to the dry corner of the grain yard, and the mice follow you' } : { key: '4.call', goal: NEST, caller: NEST_MICE[0], cueText: 'Go to the mice by the wet nest, then walk away slowly so they follow' };
+  return { key: '4.lookout', goal: LOOKOUT, caller: MISHMISH, cueText: 'Walk up to the lookout and sit down beside Mishmish' };
 }

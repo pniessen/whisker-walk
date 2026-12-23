@@ -8,7 +8,8 @@
 // dog sooner and finds the dark lighter. A lazy file (the errands chunk).
 import { isBrave } from '../catstats/effects.js';
 import { createMarkErrand, flat } from './markerrand.js';
-import { floater, glint, pawMark, shroud } from './errandprops.js';
+import { floater, glint, shroud } from './errandprops.js';
+import { pawMark } from './startmarks.js';
 import { drop } from './lendprops.js';
 import { cuesOn } from '../cues.js';
 import { phrase } from '../clanphrases.js';

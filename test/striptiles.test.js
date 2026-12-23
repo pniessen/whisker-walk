@@ -415,7 +415,7 @@ describe('the budget, switch on: the most the River puts on screen at once', () 
 
   it('everything there is, drawn at once, is what it is with nothing streamed: nothing lost, nothing twice', () => {
     if (process.env.BUDGET_LOG) console.log('stream budget', JSON.stringify({ fixed: m.fixed, always: m.always, all, worst }));
-    expect(m.fixed.triangles + m.always + all).toBe(96534); // 2026-12-22, merging main into the shared trees: 84,696 -> 96,534 (the shared trees' leafy crowns and trunks); // 84,405 -> 84,696: the landmark-and-walls pass's layered tall rock (+291, riverrocks.js); 84,365 -> 84,405: the thicker west reedbed (+40); 84,393 before RIV-2's bank clumps (-28); 84,017 -> 84,393: the River beauty round (foam collars, ripple slivers; the stones' hidden caps dropped), +376
+    expect(m.fixed.triangles + m.always + all).toBe(95512); // 2026-12-22, River corners (as main counts the River): 96,534 -> 95,512; merging main into the shared trees: 84,696 -> 96,534 (the shared trees' leafy crowns and trunks); // 84,405 -> 84,696: the landmark-and-walls pass's layered tall rock (+291, riverrocks.js); 84,365 -> 84,405: the thicker west reedbed (+40); 84,393 before RIV-2's bank clumps (-28); 84,017 -> 84,393: the River beauty round (foam collars, ripple slivers; the stones' hidden caps dropped), +376
     // and it is the whole scene's own count, every tile built, but for the stand-ins
     expect(m.fixed.triangles + m.always + all).toBe(budgetOf(built.scene.children.filter((c) => c !== tiles.standIns.mesh), rig).triangles);
   });
