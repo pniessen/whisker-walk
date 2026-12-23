@@ -38,7 +38,7 @@ export function build(/** @type {import('three').Scene} */ scene, { water = /** 
     }
     scene.add(b.horizonBand({ kind: 'skyline', inner: 50, outer: 112, height: 11, wavelength: 46, blocks: 52, color: 0x8d969b, salt: 29 }));
     ST.b?.draw?.(scene, water.quality, water.reducedMotion);
-    return {
+    const area = {
       name: P.CLOCKBEND_NAME,
       bounds: { ...P.CLOCKBEND_BOUNDS },
       spawn: { ...P.CLOCKBEND_SPAWN },
@@ -59,5 +59,6 @@ export function build(/** @type {import('three').Scene} */ scene, { water = /** 
       groundBounce: P.LOOK.lawn,
       skyDusk: { ...DUSK },
     };
+    return ST.b?.lively?.(scene, area) ?? area; // the lively plan (lively/plans/clockbend.js), added by the stage that draws it
   });
 }

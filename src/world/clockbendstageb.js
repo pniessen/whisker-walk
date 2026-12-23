@@ -13,6 +13,8 @@ import { drawTower, drawKeep, drawHall, drawTerrace, drawHedges, drawFarBridge }
 import { drawRock, rockLevel } from './clockbendrock.js'; import { drawLandmark } from './clockbendlandmark.js'; import { drawLight } from './clockbendlight.js';
 import { drawCrowns, crowned } from './clockbendtrees.js'; import { drawCorners } from './clockbendcorners.js'; import { drawWind } from './clockbendwind.js'; import { drawFirst } from './clockbendfirst.js'; import { drawUndergrowth } from './clockbendundergrowth.js';
 import { paintClockbendGround, withGround } from './clockbendground.js';
+import { livelyStage } from './lively/plan.js';
+import { PLAN as LIVELY } from './lively/plans/clockbend.js';
 
 /** @typedef {import('./clockbenddraw.js').Ink} Ink */
 
@@ -150,5 +152,6 @@ ST.b = Object.freeze({
     for (const m of kit.meshes()) scene.add(m);
   },
   colliders: () => [],
+  lively: livelyStage(LIVELY),
   life: (/** @type {Parameters<typeof createClockbendLife>[0]} */ ctx) => withGround(createClockbendLife(ctx), ctx, painted.get(ctx.scene) ?? null),
 });
