@@ -51,6 +51,11 @@ export const LINES = Object.freeze({
   'coop.seat.pillion.off': 'hop off',
   'coop.seat.pillion.tip': 'Hold on!',
   'coop.seat.pillion.end': 'The ride is over. Hop down!',
+  'coop.ride.on': '⟦jump⟧ hop on the ride', // what cat two's jump does at a fair ride (src/coop/rides.js reach), said before it is pressed
+  'coop.ride.off': '⟦jump⟧ hop off the ride',
+  'coop.ride.up': '⟦jump⟧ hop up',
+  'coop.ride.slide': '⟦jump⟧ slide down the helter-skelter',
+  'coop.ride.wait': 'The slide is busy: wait a moment',
   'coop.fightstart': (/** @type {string} */ name, /** @type {string} */ other) => `${name} takes the fight, and ${other} sits and cheers!`,
 });
 

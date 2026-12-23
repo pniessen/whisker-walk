@@ -5,13 +5,14 @@ import { addPhrases } from '../../clanphrases.js';
 
 export const REDWOODFOG_LINES = Object.freeze({
   'redwoodfog.story.look': 'A little blue jay hops on a fern. It looks up the trail, then at you, and flutters ahead. Follow it, at your own pace.',
+  'redwoodfog.story.jaycall': 'The jay flies back to you and sings a little call, then hops on up the trail again.',
   'redwoodfog.story.meadow': 'The jay lands in the fern meadow and points with its beak. Yellow banana slugs are sliding in the ferns.',
   'redwoodfog.story.slug': 'A banana slug lifts its eye stalks at you. Another one is close by.',
   'redwoodfog.story.slugs': 'All five slugs have said hello. Something shiny glints in the roots nearby.',
   'redwoodfog.story.slugnudge': 'A banana slug slides right up to you and lifts its eye stalks.',
   'redwoodfog.story.jaynudge': 'The jay hops ahead, all the way up to the fern meadow, and waits there.',
   'redwoodfog.story.lanternnudge': 'The jay nudges the lantern out of the roots, and you pick it up.',
-  'redwoodfog.story.carry': 'You have the lantern. The cabin is far along the trail, over the footbridge. The jay flies ahead to wait.',
+  'redwoodfog.story.carry': 'You have the lantern. The cabin is on the far side of the creek: go over the footbridge, then follow the trail on to the cabin and its empty hook. The jay flies ahead to wait.',
   'redwoodfog.story.hung': 'The lantern hangs on its hook and glows. The fog turns golden, and the jay sings.',
   'redwoodfog.story.gust': 'The jay hops down, takes the lantern in its beak, and hangs it on the hook.',
   'redwoodfog.story.door': 'The jay lands by a big old tree. Look: a little round green door, low on the trunk.',
