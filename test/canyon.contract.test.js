@@ -730,4 +730,13 @@ describe('Rock Canyon: the story (The Canyon Lamp)', () => {
     const rig = storyRig();
     expect(() => { rig.story.dispose(); rig.story.dispose(); rig.story.update(0.1, 0, rig.cat.position); }).not.toThrow();
   });
+  it('cues: the rim and the jar carried up lead by the foot of the carved stair (play-test batch 5)', async () => {
+    const { canyonCue } = await import('../src/placestory/canyon/cue.js');
+    const { BEAT } = await import('../src/placestory/canyon/rules.js');
+    const foot = { x: R.STAIR.x, z: R.STAIR.fromZ };
+    const base = { kit: { x: 0, z: 0 }, holding: null, woken: [true, true, true, true, true, true, true, true], got: 0, next: 0, jarOut: false };
+    expect(canyonCue({ ...base, beat: BEAT.WATER })?.via).toEqual(foot);
+    expect(canyonCue({ ...base, beat: BEAT.JAR, holding: 'jar' })?.via).toEqual(foot);
+    expect(canyonCue({ ...base, beat: BEAT.LAMP })?.cueText).toMatch(/lamp/);
+  });
 });

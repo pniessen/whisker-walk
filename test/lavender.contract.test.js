@@ -1067,6 +1067,15 @@ describe('Lavender Valley: the wild animals (beauty pass)', () => {
     expect(readSource('src/world/lavender.js')).not.toMatch(/natureanimals|lavenderwild/);
     expect(readSource('src/world/lavenderstagec.js')).toMatch(/natureanimals/);
   });
+  it('cues: the bench goal leads by the ramp to the top terrace (play-test batch 5)', async () => {
+    const { lavenderCue } = await import('../src/placestory/lavender/cue.js');
+    const base = { apprentice: { x: 0, z: 0 }, bee: { x: 0, z: 0, i: 0 }, holding: null, bunchAt: null, sitting: false, stops: 4 };
+    const cues = [0, 1, 2, 3, 4].map((beat) => lavenderCue({ ...base, beat })).filter(Boolean);
+    const bench = cues.find((c) => c && c.key === '4.bench');
+    expect(bench && bench.via).toEqual({ x: 8, z: -12 });
+    expect(bench && bench.cueText).toMatch(/ramp/);
+    for (const c of cues) expect(c && c.cueText).toMatch(/^(Pick|Carry|Follow|Walk|Go|Climb)/);
+  });
 });
 
 describe('Lavender Valley: the clumps look pass (2026-12-22): the rows are bushy clumps with flower spikes on dry earth, warm stone, layered blue hills', async () => {

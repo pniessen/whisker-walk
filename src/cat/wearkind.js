@@ -10,7 +10,7 @@
 import { BACK_ITEM_IDS } from './backitems.js';
 import { FOUND_BODY } from './foundbody.js';
 import { FOUND_COLLARS } from './foundneck.js';
-import { suitPiece, suitKit } from '../suithook.js';
+import { suitPiece, suitKit } from '../suithook.js'; import { shopEntry } from '../shophook.js';
 
 // True when `id` is one of `table`'s own entries (never one it inherits:
 // '__proto__' and 'toString' are no outfit).
@@ -28,17 +28,17 @@ import { suitPiece, suitKit } from '../suithook.js';
 export function bodyKind(/** @type {string | null | undefined} */ id) {
   if (SHELLS.has(id) || (suitKit() && suitPiece(id)?.piece === 'body')) return 'shell';
   if (CAPES.has(id)) return 'cape';
-  return hasEntry(FOUND_BODY, id) ? FOUND_BODY[/** @type {keyof typeof FOUND_BODY} */ (id)].kind : null;
+  return hasEntry(FOUND_BODY, id) ? FOUND_BODY[/** @type {keyof typeof FOUND_BODY} */ (id)].kind : (shopEntry('BODY', id)?.kind ?? null);
 }
 
 // True for a back item built on the torso by backitems.js (the backpack, the
 // jetpack, the wings, and a found pack): the hood tucks under it and the fur
 // mane gives way to it.
 export function isPack(/** @type {string | null | undefined} */ id) {
-  return BACK_ITEM_IDS.includes(/** @type {string} */ (id)) || !!(suitKit() && suitPiece(id)?.piece === 'pack');
+  return BACK_ITEM_IDS.includes(/** @type {string} */ (id)) || !!(suitKit() && suitPiece(id)?.piece === 'pack') || !!shopEntry('PACKS', id);
 }
 
 // True for a collar style with a charm hanging at the throat.
 export function isCharmed(/** @type {string | null | undefined} */ style) {
-  return CHARMED.has(style) || (hasEntry(FOUND_COLLARS, style) && FOUND_COLLARS[/** @type {keyof typeof FOUND_COLLARS} */ (style)].charmed === true);
+  return CHARMED.has(style) || (hasEntry(FOUND_COLLARS, style) && FOUND_COLLARS[/** @type {keyof typeof FOUND_COLLARS} */ (style)].charmed === true) || shopEntry('COLLARS', style)?.charmed === true;
 }
