@@ -3,7 +3,8 @@
 // and the falls pool, needles and litter under the giants and the pines, trodden earth round the camp, and the paths' own calm, dry strip. Then one merged mesh of tufts, half-sunk granite stones and pebbles
 // (thicker at the path edges, the wall foot and the tree feet) in the life. Seeded, no light, no collider, nothing moves. Lazy: only the stages import it.
 import * as P from './graniteplan.js';
-import { makePaintedGround, makeGroundDressing, dressingPlacements } from './natureground.js';
+import { makePaintedGround } from './naturegroundmat.js';
+import { makeGroundDressing, dressingPlacements } from './naturegrounddress.js';
 
 /** @typedef {import('./naturegroundpaint.js').Zone} Zone */
 const TREES = [...P.pines().map((t) => ({ x: t.x, z: t.z, r: Math.round(30 * t.s) / 100 })), ...P.GROVE.map((g) => ({ x: g.x, z: g.z, r: g.r * 1.2 }))];
