@@ -45,7 +45,7 @@ export async function open({ w = 1280, h = 800, touch = false, query = '', save 
     focus: () => run("(()=>{const a=document.activeElement;return a?a.tagName+'#'+a.id+' ['+(a.getAttribute('aria-label')||a.textContent||'').trim().slice(0,40)+']':'none'})()"),
     async key(k, hold = 80) {
       const [code, key, vk] = KEYS[k] ?? [k, k, k.toUpperCase().charCodeAt(0)];
-      await tab.send('Input.dispatchKeyEvent', { type: 'keyDown', code, key, windowsVirtualKeyCode: vk });
+      await tab.send('Input.dispatchKeyEvent', { type: 'keyDown', code, key, windowsVirtualKeyCode: vk, ...(k === 'Enter' ? { text: '\r' } : {}) });
       await sleep(hold);
       await tab.send('Input.dispatchKeyEvent', { type: 'keyUp', code, key, windowsVirtualKeyCode: vk });
       await sleep(250);
