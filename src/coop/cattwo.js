@@ -24,6 +24,7 @@ export function createCatTwo(/** @type {CoopKit} */ kit, /** @type {{ release: (
     if (!keep) w.carry = false;
     if (!state.joined) return;
     const s = w.cur;
+    w.acts?.detach();
     release();
     if (w.finds && w.mover && s) w.finds.letGo(s, w.mover.body);
     if (w.mover) w.seat?.release(w.mover.body, w.mover.player); // a seal or Dot's seat given back, nothing left held
@@ -61,6 +62,7 @@ export function createCatTwo(/** @type {CoopKit} */ kit, /** @type {{ release: (
     fights.detach(); w.fightSaid = false;
     groom.cancel(); tagGame.reset(); air[0] = air[1] = false; own[0] = null;
     if (state.joined) { // its scene is being thrown away: nothing of the old walk is touched
+      w.acts?.detach();
       rides.detach(null);
       w.seat = null; w.areaOffer = false; w.carried = false;
       w.finds = null; w.offBus?.(); w.offBus = null; own[1] = null;
@@ -116,11 +118,12 @@ export function createCatTwo(/** @type {CoopKit} */ kit, /** @type {{ release: (
     } : null);
     const SEATED = SEAT_AREAS.has(s.areaId) || (!!s.areaLife && 'skate' in s.areaLife) ? s : null; // a place with a seat for cat two: fetched now, in no solo walk
     if (SEATED) import('./seats.js').then((m) => m.loadSeat(s.areaId, { life: s.areaLife, session: () => w.cur, log: ctx.log, progression: ctx.progression, say: (/** @type {string} */ t) => ctx.toast?.(t) })).then((x) => { if (x && w.cur === SEATED && state.joined) w.seat = x; else x?.release(null, null); }).catch(() => {});
-    fights.attach(s, { drawn: () => w.cur?.remotes?.list.find((e) => e.playerId === SECOND_ID)?.group, key: () => w.pick?.key, joined: () => state.joined && !!w.mover, onBoard: () => !!w.seat?.onBoard });
+    fights.attach(s, { drawn: () => w.cur?.remotes?.list.find((e) => e.playerId === SECOND_ID)?.group ?? null, key: () => w.pick?.key, joined: () => state.joined && !!w.mover, onBoard: () => !!w.seat?.onBoard });
     cards?.hideTally(); w.tallyLeft = 0;
     w.idle = 0; w.level = ctx.player.cameraZoomLevel ?? 1; w.pull = 1;
     prev.a.set(p.x, p.z); prev.b.set(at.x, at.z);
     state.joined = true;
+    w.acts?.attach(s);
     w.carry = true;
     state.second = { key: w.pick.key, name: w.pick.name };
     toasts.push({ slot: 1, one: phrase('coop.joined', nameTwo()), found: false });

@@ -243,6 +243,12 @@ export const STORY_CARDS = {
     preview: 'A young yak calls from high up. A flask of warm tea waits by the gateway, and the rope bridge sways.',
     done: ['Tufty crossed the bridge, the tea is warm and the wool is back on the line.'],
   },
+  // Where Did the Herd Go? (the Steppe, ?steppe=1): walk-scoped, so the card is the same at every start.
+  steppe: {
+    title: 'Where Did the Herd Go?',
+    preview: 'The horses have their heads up. Felt, the cat at the tent, points at a little dust far out in the grass.',
+    done: ['The herd was found, the cranes showed the way to the spring, and the evening sun showed the way home.'],
+  },
   // Three Hellos (Geyser Basin, ?kettle=1): walk-scoped, so the card is the same at every start.
   kettle: {
     title: 'Three Hellos',

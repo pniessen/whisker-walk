@@ -332,6 +332,11 @@ export const PLACE_STORIES = {
     module: 'src/placestory/himalayantrail/index.js',
     load: () => import('./himalayantrail/index.js'),
   },
+  // Where Did the Herd Go? (the Steppe, a dev-switch world: ?steppe=1). Walk-scoped: nothing is saved (the reserved id's record is never written). No journal page, no keepsake.
+  steppe: {
+    module: 'src/placestory/steppe/index.js',
+    load: () => import('./steppe/index.js'),
+  },
   woods: {
     ...longDry('woods', () => import('./longdry/woods.js')),
     // (the one page of the five: how many clans trust her, and after the ceremony the title and stick)

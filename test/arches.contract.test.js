@@ -782,6 +782,63 @@ describe('Arches beauty pass: the painted ground (the nature kit; archesgroundki
   it('draws no random number and reads no clock', () => {
     expect(readSource('src/world/archesgroundkit.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
   });
+  it('lays bare slickrock pads beside the lines and cracks them with joints that stay on the pads, the same every time', async () => {
+    const again = await import('../src/world/archesgroundkit.js?again');
+    expect(JSON.stringify(again.SLABS)).toBe(JSON.stringify(G.SLABS));
+    expect(JSON.stringify(again.JOINTS)).toBe(JSON.stringify(G.JOINTS));
+    expect(G.SLABS.length).toBeGreaterThan(10);
+    const segs = G.JOINTS[0].segs;
+    expect(segs.length).toBeGreaterThan(20);
+    expect(G.JOINTS[0].w).toBeLessThanOrEqual(0.2); // thin lines, never a smear
+    const onPad = (/** @type {number} */ x, /** @type {number} */ z) => G.SLABS.some((s) => Math.hypot((x - s.x) / s.rx, (z - s.z) / s.rz) < 1)
+      || Math.hypot(x - P.LANDING.x, z - P.LANDING.z) < 6 || Math.hypot(x - P.BOWL.x, z - P.BOWL.z) < P.BOWL.across / 2 + 1; // the pads, the landing shelf and the bowl floor
+    for (const [x0, z0, x1, z1] of segs) for (const [x, z] of [[x0, z0], [x1, z1]]) { expect(Math.abs(x)).toBeLessThan(60); expect(Math.abs(z)).toBeLessThan(60); expect(onPad(x, z)).toBe(true); }
+  });
+});
+
+describe('Arches beauty pass: the far skyline (three rings of banded mesas, buttes and fins in haze; one static draw, walkable nowhere)', async () => {
+  const SK = await import('../src/world/archesskyline.js');
+  const pieces = SK.skylinePieces();
+  const tris = pieces.reduce((n, g) => n + g.getAttribute('position').count / 3, 0);
+  it('is the same every time and fits in a small share of the budget', () => {
+    const again = SK.skylinePieces();
+    expect(again.length).toBe(pieces.length);
+    again.forEach((g, i) => expect(Array.from(g.getAttribute('position').array)).toEqual(Array.from(pieces[i].getAttribute('position').array)));
+    expect(tris).toBeGreaterThan(1000);
+    expect(tris).toBeLessThanOrEqual(2700);
+    expect(readSource('src/world/archesskyline.js')).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(/);
+  });
+  it('stands wholly outside the walk, in three rings that grow paler outward', () => {
+    const box = new THREE.Box3();
+    for (const g of pieces) {
+      const pos = g.getAttribute('position');
+      for (let v = 0; v < pos.count; v++) expect(inside(pos.getX(v), pos.getZ(v))).toBe(false);
+      box.expandByObject(new THREE.Mesh(g));
+    }
+    expect(box.max.y).toBeLessThan(60);
+    expect(SK.SKY_RINGS.length).toBe(3);
+    for (let i = 1; i < 3; i++) {
+      expect(SK.SKY_RINGS[i].haze).toBeGreaterThan(SK.SKY_RINGS[i - 1].haze);
+      expect(SK.SKY_RINGS[i].rx).toBeGreaterThan(SK.SKY_RINGS[i - 1].rx);
+    }
+  });
+  it('is banded red rock, never white or grey (no snow, no flat pale cards)', () => {
+    const c = new THREE.Color(), hsl = { h: 0, s: 0, l: 0 };
+    for (const g of pieces) {
+      const col = g.getAttribute('color');
+      for (let v = 0; v < col.count; v += 3) {
+        c.setRGB(col.getX(v), col.getY(v), col.getZ(v)).getHSL(hsl);
+        expect(hsl.s).toBeGreaterThan(0.2);
+        expect(hsl.l).toBeLessThan(0.9);
+        expect(hsl.h < 0.13 || hsl.h > 0.95).toBe(true); // reds, oranges and tans
+      }
+    }
+  });
+  it('puts the skyline under a blue sky with a warm horizon', () => {
+    const top = new THREE.Color(P.LOOK.top), hor = new THREE.Color(P.LOOK.horizon);
+    expect(top.b).toBeGreaterThan(top.r);
+    expect(hor.r).toBeGreaterThan(hor.b);
+  });
 });
 
 describe('Arches: birds and insects (beauty pass)', () => {
