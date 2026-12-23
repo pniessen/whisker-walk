@@ -33,7 +33,7 @@ export function build(/** @type {import('three').Scene} */ scene, { water = /** 
     const fx = createWater(POND_WATER, { y: 0.04, color: P.LOOK.water, quality: water.quality ?? 'high', reducedMotion: water.reducedMotion ?? false, waters: [POND_WATER], glare: 0.12, specCap: 0.25, foam: 0 }); // still: a calm pond that mirrors the stars, not a glittering one
     scene.add(fx.mesh);
     ST.b?.draw?.(scene);
-    return {
+    const area = {
       name: P.STAROBSERVATORY_NAME,
       bounds: { ...P.STAROBSERVATORY_BOUNDS },
       spawn: { ...P.STAROBSERVATORY_SPAWN },
@@ -58,5 +58,6 @@ export function build(/** @type {import('three').Scene} */ scene, { water = /** 
       strayCap: 0,
       life: (/** @type {Record<string, unknown>} */ ctx) => ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, audio: ctx?.audio, tier: ctx?.tier }) ?? { update() {}, dispose() {} }, // slice 2: Quill, fireflies, moths, hedgehog, shooting star, cloud, sound spots (starobservatorylife.js, lazy)
     };
+    return ST.b?.lively?.(scene, area) ?? area;
   });
 }
