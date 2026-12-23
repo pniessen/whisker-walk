@@ -10,6 +10,7 @@ import * as LP from '../src/world/tinytownlifeplan.js';
 import * as Q from '../src/world/tinytownlifepose.js';
 import { MAX_PATH_GRADE } from '../src/ground.js';
 import { BASE_CLIMB_BUDGET } from '../src/climbing.js';
+import { PLAN as LIVELY } from '../src/world/lively/plans/tinytown.js';
 
 stubCanvasDocument();
 const { loadTinytownStages } = await import('../src/world/tinytownstages.js');
@@ -152,13 +153,13 @@ describe('Tinytown: the built place', () => {
     expect(area.name).toBe(P.TINYTOWN_NAME);
     expect(area.bounds).toEqual(P.TINYTOWN_BOUNDS);
     expect(area.spawn).toEqual(P.TINYTOWN_SPAWN);
-    expect(area.colliders).toEqual(P.tinytownColliders());
+    expect(area.colliders.slice(0, P.tinytownColliders().length)).toEqual(P.tinytownColliders()); // (the lively plan's stacks follow)
     expect(area.waters).toHaveLength(1);
     expect(area.waters[0]).toMatchObject({ id: 'pond', kind: 'rect', minX: P.POND.minX, maxX: P.POND.maxX, minZ: P.POND.minZ, maxZ: P.POND.maxZ });
     expect(area.waterFx).toHaveLength(1);
     expect(area.pois).toHaveLength(P.TINYTOWN_POIS.length);
     expect(area.evening).toBe(true);
-    expect(area.strayCap).toBe(0);
+    expect(area.strayCap).toBe(LIVELY.strayCap);
     const life = area.life({});
     expect(life.update).toBeTypeOf('function');
     life.dispose(); // (it adds its group to the scene: take it out again)
@@ -170,9 +171,9 @@ describe('Tinytown: the built place', () => {
     scene.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh) tris += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; });
     expect(tris).toBeLessThan(40000);
     expect(scene.children.length).toBeLessThan(40);
-    expect(area.collectibles).toEqual([]);
-    expect(area.critterSpawns).toEqual([]);
-    expect(area.scenics).toEqual([]);
+    expect(area.collectibles.length).toBeGreaterThan(0); // the lively plan's finds
+    expect(area.critterSpawns.length).toBe(LIVELY.animals.length);
+    expect(area.scenics.length).toBe(LIVELY.scenics.length);
   });
   it('starts a fresh walk looking east down the table, not into the Depot hall, and dresses every hall with boards, windows and a painted sign', () => {
     expect(area.spawnFace).toBe(P.TINYTOWN_SPAWN_YAW);
@@ -265,7 +266,10 @@ describe('Tinytown: the life (slice 2)', () => {
     expect(still.p).toBe(0);
     expect(moving.p).not.toBe(0);
     expect(still.c).not.toBeCloseTo(Math.PI / 2, 2); // Clack turned to look at the near cat
-    expect(build(new THREE.Scene()).colliders.length).toBe(P.tinytownColliders().length);
+    const solid = build(new THREE.Scene()), before = solid.colliders.length;
+    solid.life({}).dispose();
+    expect(solid.colliders.length).toBe(before); // the life adds none (the lively plan's stacks come after the plan's own)
+    expect(before).toBeGreaterThanOrEqual(P.tinytownColliders().length);
   });
   it('rings each station bell once a beat while the cat is near, and is silent far away', () => {
     const rung = [], audio = { rideBell: (v) => rung.push(['bell', v]), creak: (v) => rung.push(['creak', v]) };

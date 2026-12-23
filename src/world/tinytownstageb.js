@@ -11,9 +11,12 @@ import { paintTinytownTurf, withTurf, drawTurfDressing, drawStaticGrass } from '
 
 /** @type {WeakMap<THREE.Scene, NonNullable<ReturnType<typeof paintTinytownTurf>>>} */ const turfs = new WeakMap(); // each build's flock turf, tiered and disposed by that scene's life
 
+import { livelyStage } from './lively/plan.js';
+import { PLAN as LIVELY } from './lively/plans/tinytown.js';
 import { drawRoom } from './tinytownroom.js'; // the ceiling lamp and the soft child's room round the table
 
 ST.b = Object.freeze({
+  lively: livelyStage(LIVELY),
   /** Draws the table and returns the pond's water (the walk updates it as a waterFx). */
   draw(/** @type {THREE.Scene} */ scene, /** @type {{ quality?: string, reducedMotion?: boolean }} */ water = {}) {
     const turf = paintTinytownTurf(scene);

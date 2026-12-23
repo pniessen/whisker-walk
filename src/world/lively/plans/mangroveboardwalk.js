@@ -1,0 +1,81 @@
+// LIVELY PLAN: MANGROVE BOARDWALK (about 8,600 m², but only the planks, the Landing, the platforms and the upper loop are ground: the rest is water and mud).
+// Pure data, read by ../plan.js and ../draw.js; see docs/new-world.md. Everything stands on the planks, the Landing's sand or a platform (never over the drop),
+// and off the low spur and the mud-flat ribbon, which only open at low tide. Weathered boardwalk things only: crates, rope, floats, lanterns. No swimming, no catching.
+
+/** @type {import('../plan.js').Plan} */
+export const PLAN = {
+  id: 'mangroveboardwalk',
+  family: 'harbour',
+  clusters: [ // placed by search onto the landing and the hut deck (the baker only knows paths): each leans on an anchor (docs/lively.md)
+    { x: -56.5, z: -4, yaw: 0, pieces: [['barrel', -0.3, -0.05, { s: 0.92, yaw: 0.22 }], ['net', 0.55, 0.05, { s: 0.87, yaw: 0.68 }], ['sack', -0.9, 0.45, { s: 0.78, yaw: -0.27 }], ['float', 0.2, 0.75, { s: 0.86, yaw: 0.09 }], ['stone', 0.9, 0.6, { s: 0.88, yaw: -0.29 }]] },
+    { x: -56.25, z: 4, yaw: -3.14, pieces: [['barrel', -0.3, -0.05, { s: 1.03, yaw: 0.63 }], ['bollard', 0.55, 0.05, { s: 0.89, yaw: 0.49 }], ['net', -0.9, 0.45, { s: 0.81, yaw: 0.07 }], ['float', 0.2, 0.75, { s: 0.93, yaw: -0.08 }]] },
+    { x: -54.25, z: -6, yaw: 0, pieces: [['crate', -0.3, -0.05, { s: 0.94, yaw: 0.52 }], ['bollard', 0.55, 0.05, { s: 0.84, yaw: -0.65 }], ['sack', -0.9, 0.45, { s: 0.92, yaw: 0.25 }], ['float', 0.2, 0.75, { s: 0.81, yaw: 0.03 }]] },
+    { x: -53.25, z: 5, yaw: 0.79, pieces: [['crate', -0.3, -0.05, { s: 0.98, yaw: 0.62 }], ['bollard', 0.55, 0.05, { s: 0.95, yaw: 0.4 }], ['net', -0.9, 0.45, { s: 0.82, yaw: -0.57 }], ['stone', 0.2, 0.75, { s: 0.85, yaw: 0.75 }], ['stone', 0.9, 0.6, { s: 0.85, yaw: -0.6 }], ['stone', -0.3, 1, { s: 0.8, yaw: 0.04 }], ['tool', 0.6, -0.35, { yaw: -0.66 }]] },
+    { x: 46, z: -10.25, yaw: 0.79, pieces: [['crate', -0.3, -0.05, { s: 1.01, yaw: -0.47 }], ['bollard', 0.55, 0.05, { s: 0.83, yaw: -0.27 }], ['net', -0.9, 0.45, { s: 0.77, yaw: 0.57 }], ['stone', 0.2, 0.75, { s: 0.88, yaw: 0.29 }], ['stone', 0.9, 0.6, { s: 0.7, yaw: 0.35 }], ['rope', -0.3, 1, { s: 0.81, yaw: 0.64 }], ['tool', 0.6, -0.35, { yaw: -0.58 }]] },
+    { x: 46.75, z: -5.25, yaw: 0.79, pieces: [['crate', -0.3, -0.05, { s: 1.04, yaw: 0.36 }], ['net', 0.55, 0.05, { s: 0.83, yaw: 0.54 }], ['bollard', -0.9, 0.45, { s: 0.77, yaw: -0.66 }], ['rope', 0.2, 0.75, { s: 0.7, yaw: 0.37 }], ['stone', 0.9, 0.6, { s: 0.87, yaw: -0.76 }], ['float', -0.3, 1, { s: 0.7, yaw: -0.42 }], ['tool', 0.6, -0.35, { yaw: 0.2 }]] },
+    { x: 49.75, z: -6.5, yaw: -2.36, pieces: [['crate', -0.3, -0.05, { s: 1.08, yaw: -0.03 }], ['sack', 0.55, 0.05, { s: 0.94, yaw: -0.46 }], ['net', -0.9, 0.45, { s: 0.87, yaw: -0.53 }], ['rope', 0.2, 0.75, { s: 0.85, yaw: -0.8 }], ['float', 0.9, 0.6, { s: 0.82, yaw: -0.21 }]] },
+    { x: 50.75, z: -9.5, yaw: -2.36, pieces: [['crate', -0.3, -0.05, { s: 1.04, yaw: 0.29 }], ['sack', 0.55, 0.05, { s: 0.89, yaw: -0.69 }], ['bollard', -0.9, 0.45, { s: 0.89, yaw: -0.61 }], ['float', 0.2, 0.75, { s: 0.97, yaw: 0.8 }]] },
+  ],
+  stacks: [
+    { id: 'mg-lnd-low', x: -48.5, z: -4.5, kind: 'low' },
+    { id: 'mg-lnd-barrel', x: -55, z: -4.5, kind: 'barrel' },
+    { id: 'mg-lnd-bales', x: -55, z: 6.2, kind: 'bales' },
+    { id: 'mg-lnd-high', x: -54.5, z: 4.5, kind: 'high', label: 'the landing pile', vantage: true },
+    { id: 'mg-hb-logs', x: -19.2, z: -2.2, kind: 'logs' },
+    { id: 'mg-hb-barrel', x: -12.8, z: 2.3, kind: 'barrel' },
+    { id: 'mg-fk-low', x: 14.5, z: 1.8, kind: 'low' },
+    { id: 'mg-hut-high', x: 45, z: -11, kind: 'high', label: 'the hut roof edge', vantage: true },
+    { id: 'mg-hut-bales', x: 51, z: -5.2, kind: 'bales' },
+    { id: 'mg-hut-logs', x: 44.5, z: -9.5, kind: 'logs' },
+    { id: 'mg-loop-barrel', x: 23, z: 10.6, kind: 'barrel' },
+    { id: 'mg-loop-low', x: 30, z: 3, kind: 'low' },
+  ],
+  finds: [
+    { id: 'mg-feather', x: 0, z: 0, on: 'mg-lnd-high', label: 'a heron feather' },
+    { id: 'mg-button', x: 0, z: 0, on: 'mg-hb-barrel', label: 'a brass button' },
+    { id: 'mg-pearl', x: 0, z: 0, on: 'mg-hut-high', label: 'a pearl shell' },
+    { id: 'mg-shell', x: -50, z: -2.5, label: 'a spiral shell' },
+    { id: 'mg-pod', x: -30, z: 0.6, label: 'a mangrove seed pod' },
+    { id: 'mg-twist', x: -24, z: -0.6, label: 'a driftwood twist' },
+    { id: 'mg-glass', x: 8, z: 0.5, label: 'a bit of blue glass' },
+    { id: 'mg-cork', x: 27, z: 10.2, label: 'a fishing cork' },
+    { id: 'mg-nut', x: 44, z: -5, label: 'a dry seed pod' },
+  ],
+  scenics: [
+    { id: 'mg-mudflat', x: -28, z: 0, label: 'the mud flat below' },
+    { id: 'mg-span', x: -8, z: 0, label: 'the broken span' },
+    { id: 'mg-sea', x: 48, z: -4, label: 'the open sea' },
+    { id: 'mg-stream', x: -46, z: -3.5, label: 'the stream mouth' },
+    { id: 'mg-loop', x: 16, z: 8, label: 'the high loop' },
+  ],
+  animals: [
+    { type: 'bird', x: -55, z: -2 }, { type: 'bird', x: -30, z: 0.5 }, { type: 'bird', x: 28, z: 10 },
+    { type: 'seagull', x: -46, z: 3.5 }, { type: 'seagull', x: -17, z: -2.4 }, { type: 'seagull', x: 50, z: -5 },
+    { type: 'crab', x: 46, z: -10.5 }, { type: 'crab', x: -52, z: -5.5 },
+    { type: 'frog', x: -10, z: 0.5 }, { type: 'frog', x: 30, z: 6 },
+    { type: 'butterfly', x: -24, z: 0.5 }, { type: 'butterfly', x: 36, z: -5 },
+  ],
+  moments: [
+    { id: 'mg-gull-rail', label: 'a gull on the rail', x: -26, z: 0.9, from: { x: -28, z: 0 }, type: 'seagull' },
+    { id: 'mg-crab-hut', label: 'a crab at the hut', x: 44.8, z: -10.5, from: { x: 45.5, z: -9 }, type: 'crab' },
+  ],
+  tips: [
+    { x: -46.5, z: -2.2, piece: 'bucket', prompt: 'Tip the bucket' },
+    { x: -22, z: 0.8, piece: 'basket', prompt: 'Push the basket' },
+    { x: 4, z: 0.8, piece: 'float', prompt: 'Roll the float' },
+    { x: 44, z: -6.5, piece: 'jar', prompt: 'Nudge the jar' },
+  ],
+  boxes: [{ x: -48, z: 2.5 }, { x: 19, z: 10.2 }, { x: 40, z: -6.4 }],
+  yarn: [{ x: -39.5, z: 0.3 }, { x: 12.5, z: 0.4 }],
+  playthings: [ // a bell at the Landing, shell chimes, a fisher's pulley, a lamp, a kite on the sea wind, a telescope to the open sea
+    { id: 'mg-bell', kind: 'bell', x: -53.5, z: -7 },
+    { id: 'mg-chimes', kind: 'chimes', x: -29.5, z: 2, y: 1.4 },
+    { id: 'mg-pulley', kind: 'pulley', x: -14.5, z: 11 },
+    { id: 'mg-lamp', kind: 'lamp', x: -1, z: 9.5 },
+    { id: 'mg-kite', kind: 'kite', x: 18.5, z: 8 },
+    { id: 'mg-telescope', kind: 'telescope', x: 38, z: -8.5, looks: ['mg-sea', 'mg-loop'] },
+  ],
+  strayCap: 3,
+  strayHomes: [{ x: -45.5, z: -3, roam: 2 }, { x: -18.5, z: 0.5, roam: 2 }, { x: 44.5, z: -7.5, roam: 2 }],
+};
+Object.freeze(PLAN);

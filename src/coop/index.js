@@ -242,6 +242,7 @@ export function start(/** @type {import('../types/coop.js').CoopContext} */ ctx)
     if (owner) w.padKindNow = padKind(owner.id);
     if (p0) kinds[0] = padKind(p0.id);
     if (p1) kinds[1] = padKind(p1.id);
+    coop.oneOwn = state.joined && !state.seats[0];
     coop.mate = state.joined && !!p0 && !!p1; // both pads there: the tag-team has a partner
     if (state.joined && live2) w.acts?.mate.step(s?.clanFight, fights.fighter, (i) => (i ? p1 : p0)); // the ?flow=1 tag-team
     lostCard();
@@ -370,7 +371,7 @@ export function start(/** @type {import('../types/coop.js').CoopContext} */ ctx)
       leave(false);
       cards?.dispose();
       hud?.dispose();
-      coop.poll = null; coop.two = false; coop.mate = false; coop.shared = false; coop.pad = null; coop.frame = null; coop.late = null; delete coop.second; delete coop.secondPos; delete coop.fightHalf; delete coop.splitInfo; delete coop.splitRes;
+      coop.poll = null; coop.two = false; coop.mate = false; coop.oneOwn = false; coop.shared = false; coop.pad = null; coop.frame = null; coop.late = null; delete coop.second; delete coop.secondPos; delete coop.fightHalf; delete coop.splitInfo; delete coop.splitRes;
     },
   };
   if (import.meta.env?.DEV) /** @type {{ __coop?: unknown }} */ (globalThis).__coop = handle; // the browser pane's handle (development server only; not in a build)
