@@ -5,16 +5,17 @@
 /** @type {import('../plan.js').Plan} */
 export const PLAN = {
   id: 'tumbleford',
+  family: 'village',
   noCast: true, // small things cast no shadow, so the town keeps its five casters (the card's ceiling)
-  clusters: [
-    { x: -36, z: 12, pieces: [['basket', 0, 0], ['jar', 0.6, 0.1, { s: 0.8 }], ['stool', -0.7, 0.2, { s: 0.8 }]] },
-    { x: -18, z: -11, yaw: 0.2, pieces: [['crate', 0, 0], ['tool', 0.8, 0], ['bucket', -0.7, 0.2]] },
-    { x: 2, z: -11, pieces: [['barrel', 0, 0], ['sack', 0.9, 0.2], ['broom', -0.8, 0]] },
-    { x: 24, z: -11, yaw: -0.3, pieces: [['sack', 0, 0], ['crate', 0.7, 0, { s: 0.7 }], ['rope', -0.7, 0.2]] },
-    { x: -14, z: 24, pieces: [['crate', 0, 0, { s: 0.8 }], ['tool', 0.8, 0.1], ['bucket', -0.7, 0.2]] },
-    { x: 22, z: 28, pieces: [['basket', 0, 0], ['jar', 0.6, 0.1, { s: 0.8 }], ['pot', -0.7, 0.2, { s: 0.8 }]] },
-    { x: -8, z: 4, pieces: [['sign', 0, 0, { s: 0.8 }], ['bucket', 0.8, 0.1], ['rope', -0.6, 0.5]] },
-    { x: 40, z: -24, pieces: [['barrel', 0, 0], ['crate', 0.9, 0, { s: 0.7 }], ['sack', -0.7, 0.3]] },
+  clusters: [ // baked by scripts/livelyplace.mjs: each leans on an anchor (docs/lively.md)
+    { x: -35.64, z: 19.07, yaw: 3.02, pieces: [['crate', -0.3, -0.05, { s: 0.95, yaw: -0.64 }], ['jar', 0.55, 0.05, { s: 0.89, yaw: -0.05 }], ['sack', -0.9, 0.45, { s: 0.87, yaw: 0.56 }], ['pot', 0.2, 0.75, { s: 0.89, yaw: 0.69 }]] },
+    { x: -9.83, z: -2.86, yaw: 0.15, pieces: [['barrel', -0.3, -0.05, { s: 0.94, yaw: 0.54 }], ['jar', 0.55, 0.05, { s: 0.93, yaw: 0.61 }], ['sack', -0.9, 0.45, { s: 0.92, yaw: 0.43 }], ['rope', 0.2, 0.75, { s: 0.76, yaw: -0.06 }]] },
+    { x: -1.02, z: -17.87, yaw: 2, pieces: [['crate', -0.3, -0.05, { s: 0.98, yaw: -0.36 }], ['jar', 0.55, 0.05, { s: 0.75, yaw: -0.03 }], ['sack', -0.9, 0.45, { s: 0.93, yaw: -0.7 }], ['rope', 0.2, 0.75, { s: 0.83, yaw: -0.24 }]] },
+    { x: -21.49, z: -17.81, yaw: 1.97, pieces: [['crate', -0.3, -0.05, { s: 0.91, yaw: 0.66 }], ['jar', 0.55, 0.05, { s: 0.85, yaw: 0.07 }], ['sack', -0.9, 0.45, { s: 0.86, yaw: 0.12 }], ['rope', 0.2, 0.75, { s: 0.94, yaw: 0.26 }]] },
+    { x: 19.64, z: -17.53, yaw: 1.67, pieces: [['barrel', -0.3, -0.05, { s: 1, yaw: -0.38 }], ['basket', 0.55, 0.05, { s: 0.92, yaw: 0.06 }], ['jar', -0.9, 0.45, { s: 0.85, yaw: -0.2 }], ['pot', 0.2, 0.75, { s: 0.94, yaw: -0.61 }]] },
+    { x: -11.08, z: -17.6, yaw: -1.85, pieces: [['crate', -0.3, -0.05, { s: 1.07, yaw: -0.48 }], ['sack', 0.55, 0.05, { s: 0.86, yaw: 0.23 }], ['basket', -0.9, 0.45, { s: 0.9, yaw: 0.33 }], ['bucket', 0.2, 0.75, { s: 0.78, yaw: -0.59 }]] },
+    { x: -18.28, z: 5.34, yaw: -0.21, pieces: [['crate', -0.3, -0.05, { s: 0.93, yaw: -0.21 }], ['basket', 0.55, 0.05, { s: 0.76, yaw: -0.57 }], ['jar', -0.9, 0.45, { s: 0.77, yaw: -0.26 }], ['rope', 0.2, 0.75, { s: 0.99, yaw: 0.36 }]] },
+    { x: 29.34, z: 19.22, yaw: -0.66, pieces: [['crate', -0.3, -0.05, { s: 0.91, yaw: 0.08 }], ['sack', 0.55, 0.05, { s: 0.93, yaw: -0.79 }], ['basket', -0.9, 0.45, { s: 0.86, yaw: 0.54 }], ['bucket', 0.2, 0.75, { s: 0.96, yaw: 0.5 }]] },
   ],
   walls: [
     { x0: -30.1, z0: -21.2, x1: -30.1, z1: -17, nx: -1, nz: 0, y0: 0.9, y1: 2.8, kinds: ['hook', 'peg', 'bracket', 'plate', 'handle'] },

@@ -15,6 +15,10 @@ const WORLDS = {
   cenote: { stages: ['cenotestages', 'loadCenoteStages'], plan: 'cenotepuebloplan', water: 'inWater', ceiling: 8540, was: 19 },
   fjord: { stages: ['fjordstages', 'loadFjordStages'], plan: 'fjordharbourplan', water: 'inWater', ceiling: 6300, was: 12 },
   souk: { stages: ['soukstages', 'loadSoukStages'], plan: 'marrakechsoukplan', water: 'inWater', ceiling: 9850, was: 12 },
+  redwoodfog: { stages: ['redwoodfogstages', 'loadRedwoodfogStages'], plan: 'redwoodfogplan', water: 'inWater', ceiling: 2950, was: 8 },
+  tumbleford: { stages: ['tumblefordstages', 'loadTumblefordStages'], plan: 'tumblefordplan', water: 'inWater', ceiling: 4700, was: 8 },
+  templegarden: { stages: ['templegardenstages', 'loadTemplegardenStages'], plan: 'templegardenplan', water: 'inWater', ceiling: 4130, was: 8 },
+  himalayantrail: { stages: ['himalayantrailstages', 'loadHimalayantrailStages'], plan: 'himalayantrailplan', water: 'inWater', ceiling: 2650, was: 8 },
 };
 const id = process.argv[2], dry = process.argv.includes('--dry');
 const w = WORLDS[id];
