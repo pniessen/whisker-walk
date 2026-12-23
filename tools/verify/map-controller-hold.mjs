@@ -141,7 +141,7 @@ async function run(/** @type {string} */ map) {
     if (map === 'landscape' && L.stops.some((s) => s.id === 'redwoodfog')) {
       // the tester's dead end: at the Redwood Fog's edge, the stick held left for 2 s
       await ev(`(${TRIP})('redwoodfog', 12000)`); await frames(4);
-      await ev(`(() => { const p = window.__pads[0]; p.axes = [-1, 0, 0, 0]; p.timestamp++; window.__path = []; let was = '', n = 0; (function f() { const l = document.querySelector('[data-wwm] .wwm-lit')?.getAttribute('data-wwm-stop') ?? ''; if (l !== was) { window.__path.push(l); was = l; } if (n > 30 && document.querySelector('[data-wwm] .wwm-shake')) window.__shook = true; if (++n < 120) { p.timestamp++; requestAnimationFrame(f); } else { p.axes = [0, 0, 0, 0]; p.timestamp++; window.__left = true; } })(); })()`);
+      await ev(`(() => { const p = window.__pads[0]; p.axes = [-1, 0, 0, 0]; p.timestamp++; window.__path = []; let was = '', n = 0; (function f() { const l = document.querySelector('[data-wwm] .wwm-lit')?.getAttribute('data-wwm-stop') ?? ''; if (l !== was) { window.__path.push(l); was = l; } if (document.querySelector('[data-wwm] .wwm-shake')) window.__shook = true; if (++n < 120) { p.timestamp++; requestAnimationFrame(f); } else { p.axes = [0, 0, 0, 0]; p.timestamp++; window.__left = true; } })(); })()`);
       await until('window.__left', 60000); await frames(4);
       notes.push(`${map}: from redwoodfog, the stick held left 2 s: ${await ev('window.__path.join(" > ")')} | shake: ${await ev('!!window.__shook')}`);
       await shot('3-fog-left');
