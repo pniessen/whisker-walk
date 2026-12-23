@@ -31,18 +31,19 @@
     lakefen: [[4, 33, -3, 33], [-22, 35, -27.6, 30.8], [8, 30, 14, 36], [-22, 22, -28, 16]],
     polder: [[50, 44, 43, 41], [41, 26, 46.6, 20.8], [-16, 34, -21.6, 28.8], [0, -12, -6.4, -18.2]],
   });
-  if (OTHER[world]) {
+  if (Object.hasOwn(OTHER, world)) {
     const [f, , loadName, stagesFile, spots] = OTHER[world];
     const stages = await import(`/src/world/${stagesFile}.js`);
     const { build } = await import(`/src/world/${f}.js`);
-    await stages[loadName]();
+    if (typeof stages[loadName] === 'function') await stages[loadName]();
     area = build(scene, {});
     SPOTS = spots;
-  } else if (BATCH6[world]) {
+  } else if (Object.hasOwn(BATCH6, world)) {
     const cap = world[0].toUpperCase() + world.slice(1);
     const stages = await import(`/src/world/${world}stages.js`);
     const { build } = await import(`/src/world/${world}.js`);
-    await stages[`load${cap}Stages`]();
+    const load = stages[`load${cap}Stages`];
+    if (typeof load === 'function') await load();
     area = build(scene, { water: { quality: 'high' } });
     area.ground ??= { y: () => 0, flat: true };
     SPOTS = Object.fromEntries(BATCH6[world].map(([x, z, tx, tz], i) => [`spot${i + 1}`, [x, z, (Math.atan2(-(tx - x), -(tz - z)) * 180) / Math.PI, 0.12]]));
@@ -96,7 +97,8 @@
     const stages = await import(`/src/world/${world}stages.js`);
     const { build } = await import(`/src/world/${world}.js`);
     const { PLAN } = await import(`/src/world/lively/plans/${world}.js`);
-    await stages[`load${cap}Stages`]();
+    const load = stages[`load${cap}Stages`];
+    if (typeof load === 'function') await load();
     area = build(scene, {});
     // four spots: the cat stands 6 m south of four clusters spread through the plan's list, looking north at them
     const cs = PLAN.clusters ?? [];
