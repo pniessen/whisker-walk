@@ -115,6 +115,32 @@ describe('Scottish Highlands: the layout (slice 1, the built place)', () => {
   });
 });
 
+describe('Scottish Highlands: the look pass (painted moor, shaded hills, dressing and shoreline)', () => {
+  const lawnOf = (/** @type {THREE.Scene} */ s) => /** @type {THREE.Mesh} */ (s.children.find((c) => c.userData.ground && c.name !== 'pathTrail'));
+  it('paints the glen floor as moor (no new meshes) and shades the hills from green foot to grey crag', () => {
+    const scene = new THREE.Scene();
+    build(scene);
+    expect(/** @type {THREE.Material} */ (lawnOf(scene).material).name).toBe('natureground:meadow');
+    const slope = /** @type {THREE.Mesh} */ (scene.children.find((c) => c.name === 'scottishhighlandsb:slope'));
+    const col = slope.geometry.attributes.color, tones = new Set();
+    for (let i = 0; i < col.count; i += 7) tones.add(`${col.getX(i).toFixed(2)},${col.getY(i).toFixed(2)},${col.getZ(i).toFixed(2)}`);
+    expect(tones.size).toBeGreaterThan(40);
+  });
+  it('adds the ground dressing and a soft shoreline with the life, and takes them (and the floor\'s paint) away on dispose', () => {
+    const scene = new THREE.Scene();
+    const area = build(scene);
+    const life = area.life({ reducedMotion: false, tier: null });
+    const names = () => scene.children.map((c) => c.name);
+    expect(names()).toContain('natureground:dressing');
+    expect(names()).toContain('scottishhighlands:shore');
+    life.update(0.016, 0, { x: P.SCOTTISHHIGHLANDS_SPAWN.x, z: P.SCOTTISHHIGHLANDS_SPAWN.z });
+    life.dispose();
+    expect(names()).not.toContain('natureground:dressing');
+    expect(names()).not.toContain('scottishhighlands:shore');
+    expect(/** @type {THREE.Material} */ (lawnOf(scene).material).name).not.toBe('natureground:meadow');
+  });
+});
+
 // ---- Slice 3: the story (the lantern at the bothy, walk-scoped: nothing stored) and the two jobs ------------------------------------------
 describe('Scottish Highlands: the story (the lantern at the bothy)', async () => {
   const { PLACE_STORIES } = await import('../src/placestory/list.js');
