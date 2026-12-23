@@ -135,7 +135,7 @@ export function createSkychuteStage(ctx) {
     two?.release();
   };
   if (typeof window !== 'undefined') window.addEventListener('keydown', onKey);
-  if (typeof document !== 'undefined') document.addEventListener('visibilitychange', onHide);
+  if (typeof document !== 'undefined') document.addEventListener?.('visibilitychange', onHide);
 
   return {
     me, toys, scene, sound,
@@ -189,7 +189,7 @@ export function createSkychuteStage(ctx) {
     },
     dispose() {
       if (typeof window !== 'undefined') window.removeEventListener('keydown', onKey);
-      if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', onHide);
+      if (typeof document !== 'undefined') document.removeEventListener?.('visibilitychange', onHide);
       const st = me.st;
       if (me.riding) me.end(/** @type {XZ[]} */ (twoSpots()));
       if (st && session?.cat) session.cat.position.set(st.x, gy(st.x, st.z), st.z);
