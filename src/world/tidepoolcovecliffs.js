@@ -113,7 +113,7 @@ export function drawHeadlands(kit, M) {
   }
   for (let x = B.minX - 3; x <= B.maxX + 3; x += 5.2) { // the north: a ridge that closes the top of the shingle
     const r = 3.8 + hash01(x, 7, 2) * 2.4;
-    stack(kit, M, x, B.minZ - reach(r) - hash01(x, 7, 3) * 1.2, r, i++, 3, false, 0, 1);
+    stack(kit, M, x, B.minZ - reach(r) - hash01(x, 7, 3) * 1.2 - (Math.abs(x) < 7 ? 4 : 0), r, i++, 3, false, 0, 1);
     stack(kit, M, x + 2, B.minZ - reach(r) - 8, r + 2, i++, 2, false);
   }
   arch(kit, M);

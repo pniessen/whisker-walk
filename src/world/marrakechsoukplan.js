@@ -233,6 +233,7 @@ export function marrakechSoukColliders() {
   out.push({ x: -12.6, z: CLIMB[1].z, r: 0.5 }); // the jar rack beside the second
   out.push({ x: -12.6, z: CLIMB[2].z, r: 0.5 }); // the awning's post beside the third
   for (const j of jars().slice(0, 5)) out.push({ x: j.x, z: j.z, r: round2(j.s) }); // the courtyard's jars (the roof's stand on the roof)
+  for (let x = -3.6; x <= 3.61; x += 1.2) out.push({ x: round2(x), z: 26.4, r: 0.5 }); // the gate's end, now drawn behind the camera (soukwalls.js END_Z): a row of posts keeps her on the lane
   out.push(...wallCircles());
   return out;
 }
