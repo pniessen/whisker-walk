@@ -40,18 +40,18 @@ export const TUMBLEFORD_GROUND_RECIPE = Object.freeze({
   box: Object.freeze({ minX: -H, maxX: H, minZ: -H, maxZ: H }),
   size: 512, // 23 cm a texel: the zones are metres wide; the ripples and the grit are the repeating tile's
   seed: 37,
-  colours: Object.freeze([0xc9a46e, 0xd4b07a, 0xbd9662, 0xdab886]),
+  colours: Object.freeze([0xc19a64, 0xcca670, 0xb48c5a, 0xd2ae7c]),
   angle: 0.6, // the ripple crests lie across the westerly wind
   defaults: false,
   paths: TUMBLEFORD_PATH_GROUPS,
   zones: /** @type {Zone[]} */ ([
-    { near: () => -1, within: 1, colour: 0xcca470, amount: 0, mode: 0.35, wobble: 0 }, // the base: warm sand, the ripples a little turned down
+    { near: () => -1, within: 1, colour: 0xb88d5c, amount: 0, mode: 0.25, wobble: 0 }, // the base: warm sand, the ripples a little turned down
     { near: 'noise', scale: 26, within: 0.45, colour: 0xb38556, amount: 0.35, mode: 0.3, modeAmount: 0.4 }, // broad dust-orange belts
-    { near: 'noise', scale: 12, within: 0.5, colour: 0xdcbf8e, amount: 0.3, mode: 0.55, modeAmount: 0.7, wobble: 2 }, // pale wind-laid drifts, the ripples clearest
+    { near: 'noise', scale: 12, within: 0.5, colour: 0xc9a674, amount: 0.22, mode: 0.45, modeAmount: 0.7, wobble: 2 }, // pale wind-laid drifts, the ripples clearest
     { near: 'noise', scale: 6, within: 0.3, colour: 0xa98a62, amount: 0.25, mode: 0.2, modeAmount: 0.5 }, // small darker crusted patches
     { near: (x, z) => -edgeIn(x, z), from: -10, within: 8, ground: 'straw', colour: 0xa89660, amount: 0.55, modeAmount: 0.6, wobble: 3 }, // dry scrub ground toward the fences
     { near: (x, z) => rectGap(P.CACTUS_GARDEN, x, z), from: 0, within: 3, ground: 'redEarth', colour: 0xa8744c, amount: 0.6, modeAmount: 0.6, wobble: 1.8 }, // the cactus garden's rocky red earth
-    { near: (x, z) => Math.hypot(x - P.LOOKOUT.x, z - P.LOOKOUT.z) - 3.5, from: 0, within: 5, colour: 0xe0c494, amount: 0.5, mode: 0.2, wobble: 1.5 }, // the lookout's pale wind-scoured rise
+    { near: (x, z) => Math.hypot(x - P.LOOKOUT.x, z - P.LOOKOUT.z) - 3.5, from: 0, within: 5, colour: 0xd2b282, amount: 0.5, mode: 0.2, wobble: 1.5 }, // the lookout's pale wind-scoured rise
     { near: (x, z) => rectGap(CORRAL, x, z), from: -1, within: 1.6, ground: 'packedEarth', colour: 0x9e8058, amount: 0.7, modeAmount: 0.7, wobble: 0.8 }, // the corral's hoof-trodden floor
     { near: (x, z) => Math.abs(z - BED_Z) - P.ARROYO.width / 2, from: 0.2, within: 1.4, colour: 0x8f7454, amount: 0.65, mode: 0.3, wobble: 0.6 }, // the arroyo's dark crumbly banks
     { near: (x, z) => Math.abs(z - BED_Z) - P.ARROYO.width / 2, from: -0.2, within: 0.6, ground: 'scree', colour: 0x9a8e78, amount: 0.85, mode: 1, modeAmount: 0.8, wobble: 0.5 }, // the bed: grey gravel and bedded stones
