@@ -40,7 +40,7 @@ export function build(/** @type {import('three').Scene} */ scene, { water = {} }
     const pond = createWater(RAILWAYHALT_WATERS[0], { quality: water.quality ?? 'high', reducedMotion: water.reducedMotion ?? false, waters: RAILWAYHALT_WATERS, ...PARK_POND_LOOK, color: L.water, y: 0.04 });
     scene.add(pond.mesh);
     ST.b?.draw?.(scene, water.quality);
-    return {
+    const area = {
       name: P.RAILWAYHALT_NAME,
       bounds: { ...P.RAILWAYHALT_BOUNDS },
       spawn: { ...P.RAILWAYHALT_SPAWN },
@@ -61,8 +61,9 @@ export function build(/** @type {import('three').Scene} */ scene, { water = {} }
       puddles: [],
       groundBounce: L.grass,
       skyDusk: { top: 0x2b3a5c, horizon: 0x8a6a70 },
-      strayCap: 0,
+      strayCap: 0, // the lively plan sets its own
       life: (/** @type {Record<string, unknown>} */ ctx) => ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, audio: ctx?.audio, tier: ctx?.tier }) ?? { update() {}, dispose() {} },
     };
+    return ST.b?.lively?.(scene, area) ?? area; // the lively plan (lively/plans/railwayhalt.js), added by the stage that draws it
   });
 }

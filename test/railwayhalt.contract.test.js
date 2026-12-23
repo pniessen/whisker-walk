@@ -125,13 +125,14 @@ describe('Railway Halt: the layout (slice 1)', () => {
     expect(area.name).toBe(P.RAILWAYHALT_NAME);
     expect(area.bounds).toEqual(B);
     expect(area.spawn).toEqual(S);
-    expect(area.colliders).toEqual(P.railwayhaltColliders());
+    expect(area.colliders.slice(0, P.railwayhaltColliders().length)).toEqual(P.railwayhaltColliders()); // the lively plan adds its own after
     expect(area.pois).toEqual(P.RAILWAYHALT_POIS);
     expect(area.waters).toHaveLength(1);
     expect(area.waters[0].shallow).toBeGreaterThan(P.POND.maxX - P.POND.minX); // the whole pond is the shallow band: no swimming
     expect(area.waterFx).toHaveLength(1);
     expect(area.ground.flat).toBe(false);
-    for (const k of ['perches', 'collectibles', 'critterSpawns', 'scenics', 'tippables', 'boxes', 'moments', 'puddles']) expect(area[k], k).toEqual([]);
+    expect(area.puddles).toEqual([]);
+    for (const k of ['perches', 'collectibles', 'critterSpawns', 'scenics', 'tippables', 'boxes', 'moments']) expect(area[k].length, k).toBeGreaterThan(0); // the lively plan's own (lively/plans/railwayhalt.js)
   });
   it('stands on a finite ground: every strip no steeper than 1 in 3, the platforms and the veranda at the plan\'s heights, the floor at 0', () => {
     expect(validateGround(railwayhaltGroundSpec())).toEqual([]);

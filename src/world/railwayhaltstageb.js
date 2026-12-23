@@ -7,6 +7,8 @@ import * as K from './hollowkit.js';
 import { createRailwayhaltLife } from './railwayhaltlife.js';
 import { paintRailwayhaltGround, stationTrees, hedgerow, farHills, pondBank, pondReeds, drawPlatformWear } from './railwayhaltnature.js';
 import { box, benchAt, drawPlatforms, drawShelter, drawOffice, drawSignalBox, drawBoard, drawCrossing, drawTrain } from './railwayhaltparts.js';
+import { livelyStage } from './lively/plan.js';
+import { PLAN as LIVELY } from './lively/plans/railwayhalt.js';
 
 const L = P.LOOK;
 /** @typedef {K.Kit} Kit */
@@ -70,5 +72,6 @@ ST.b = Object.freeze({
     painted.set(scene, paintRailwayhaltGround(scene, /** @type {import('./naturegroundmat.js').TierLike} */ (tier))); // the lawn and the bank in the nature kit's paint (no new draw)
   },
   colliders: () => P.railwayhaltColliders(),
+  lively: livelyStage(LIVELY),
   life: (/** @type {Parameters<typeof createRailwayhaltLife>[0]} */ ctx) => withPainted(createRailwayhaltLife(ctx), ctx),
 });
