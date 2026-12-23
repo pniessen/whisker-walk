@@ -39,6 +39,7 @@ try {
     writeFileSync(join(out, `${name}-${dims}.png`), Buffer.from(shot.data, 'base64'));
     sheet.push([name, shot.data]);
     console.log(`shot ${name} ${JSON.stringify(await evalIn(tab, 'window.__stats()'))}`);
+    if (process.argv[5] === 'split') console.log(`  ${await evalIn(tab, 'window.__split()')}`);
   }
   // one sheet of them all, labelled, four across (six on a phone's tall pictures)
   const cols = w < 500 ? 6 : 3, cw = w < 500 ? 260 : 520, ch = Math.round((cw * h) / w) + 22, rows = Math.ceil(sheet.length / cols);

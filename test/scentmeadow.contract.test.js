@@ -95,7 +95,7 @@ describe('Scent Meadow: the drawn stage', () => {
     expect(rnd).not.toHaveBeenCalled();
     rnd.mockRestore();
     expect(w.name).toBe('Scent Meadow');
-    expect(w.colliders.length).toBe(P.scentmeadowcolliders().length);
+    expect(w.colliders.length).toBeGreaterThanOrEqual(P.scentmeadowcolliders().length); // the lively plan adds the perch stacks' colliders on top of the place's own
     expect(w.pois.length).toBe(5);
     const names = new Set(); let meshes = 0, tris = 0;
     scene.traverse((o) => { names.add(o.name); if (o.isMesh) { meshes++; tris += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); } });
@@ -254,7 +254,7 @@ describe('Scent Meadow: the three trails (the life)', async () => {
     expect(Math.hypot(m.tl.seed.position.x - m.cat.x, m.tl.seed.position.z - m.cat.z)).toBeLessThan(1.2); // by her paws, to the side where the camera behind her sees it
     m.wait(8);
     expect(m.tl.state.mouse).toBe('in');
-    expect(m.w.critterSpawns).toEqual([]); // a friend, never a target: no critter, no stalk, no pounce
+    expect(m.w.critterSpawns.some((c) => c.type === 'mouse')).toBe(false); // a friend, never a target: the mouse is no critter, no stalk, no pounce (the lively plan's other small animals are the meadow's paw points)
     m.life.dispose();
   });
   it('ends the basket trail: E at the lid lifts it, shows cream with a paw card, plays her eat pose, then her nap', () => {

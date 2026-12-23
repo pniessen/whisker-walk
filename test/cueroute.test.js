@@ -64,13 +64,33 @@ describe('the way round', () => {
     expect(createCueRoute({ area }).aim(0, { x: -20, z: 0 }, goal, 0)).toBe(goal);
   });
 
-  it('builds in slices under 1 ms', () => {
-    const big = { bounds: { minX: -200, maxX: 200, minZ: -200, maxZ: 200 }, colliders: wall, waters: [] };
-    const r = createCueRoute({ area: big });
-    for (let i = 0; i < 5000 && !r.ready; i++) { r.aim(0, { x: -20, z: 0 }, goal, 0); r.work(0.5); }
+  // The slicing is judged by counted work, never by the clock (the build counts its own work: 1000 units per ms asked, about 1 ms of a Mac per ms asked
+  // once warm). A slice may run to what was asked plus a small overshoot (one step or pop); the first one also draws the open cells (dry cells are not
+  // counted against the budget until a wet one), measured 4754 units for this field. Both numbers are fixed.
+  const BIG = { bounds: { minX: -200, maxX: 200, minZ: -200, maxZ: 200 }, colliders: wall, waters: [] };
+  const ASKED_MS = 0.5, OVERSHOOT = 20, FIRST_SLICE_MAX = 6000;
+  /** the work of each slice, with a fake clock so the real one is never read */
+  const sliceWork = (ask = ASKED_MS) => {
+    let tick = 0;
+    const r = createCueRoute({ area: BIG, now: () => (tick += 0.01) });
+    const work = [];
+    for (let i = 0; i < 5000 && !r.ready; i++) { r.aim(0, { x: -20, z: 0 }, goal, 0); r.work(ask); work.push(r.stats.lastWork); }
+    return { r, work };
+  };
+  const slicedWell = (/** @type {number[]} */ work) => work.length > 1 && work[0] <= FIRST_SLICE_MAX && work.slice(1).every((w) => w <= ASKED_MS * 1000 + OVERSHOOT);
+
+  it('builds in slices under 1 ms (counted in work, not timed)', () => {
+    const { r, work } = sliceWork();
     expect(r.ready).toBe(true);
-    expect(r.stats.slices).toBeGreaterThan(1);
-    expect(r.stats.longest).toBeLessThan(5); // (0.5 ms asked; a busy test machine is slow, the iPad figure is in test/cueroute.stories.test.js)
+    expect(r.stats.slices).toBeGreaterThan(20);
+    expect(work[0]).toBeLessThanOrEqual(FIRST_SLICE_MAX);
+    expect(Math.max(...work.slice(1))).toBeLessThanOrEqual(ASKED_MS * 1000 + OVERSHOOT);
+    expect(slicedWell(work)).toBe(true);
+  });
+
+  it('the slicing check fails when slicing is taken out, or a slice does several times the work', () => {
+    expect(slicedWell(sliceWork(1e6).work)).toBe(false); // one slice builds everything (about 29000 units)
+    expect(slicedWell(sliceWork(ASKED_MS * 4).work)).toBe(false); // four times the work in a slice
   });
 
   it('makes the grid again when a door opens (a collider goes)', () => {

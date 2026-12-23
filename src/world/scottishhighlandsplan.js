@@ -20,6 +20,7 @@
 // =============================================================================
 
 import { mulberry32 } from '../rng.js';
+import { SHORE, fitDryDiscs, shoreGap } from './scottishhighlandsshore.js';
 
 export const SCOTTISHHIGHLANDS_NAME = 'The Highland Loch';
 export const SCOTTISHHIGHLANDS_BOUNDS = Object.freeze({ minX: -35, maxX: 35, minZ: -37, maxZ: 37 }); // the spec's ~70 x 74 m glen
@@ -28,29 +29,25 @@ export const SCOTTISHHIGHLANDS_SPAWN = Object.freeze({ x: 0, z: 35 }); // at the
 const freeze = Object.freeze;
 const round2 = (/** @type {number} */ v) => Math.round(v * 100) / 100;
 
-// ---- the water: the loch with its narrow neck, and the burn running south (ankle deep at the edge; no swimming play) --------------------------
-// Each water is a rect with dry discs bitten out of its edges (`islands` that cross the rim): the discs round every corner and push headlands
-// into the loch, so its shore curves in small bays, and they bite the burn from alternate sides, so it winds. No two discs of one water touch.
+// ---- the water: the loch with its narrow neck, and the burn winding south (ankle deep at the edge; no swimming play) --------------------------
+// ONE smooth outline (scottishhighlandsshore.js) is the water: the drawn water, the bank, the shingle and the walk all come from its points, so
+// they never disagree. The walk keeps the shared rect model: three boxes round the loch, the neck and the burn, each with dry discs fitted just
+// inside the land (`islands`), so the cat stops about a third of a metre short of the drawn edge.
 /** @typedef {{ minX: number, maxX: number, minZ: number, maxZ: number, islands: readonly { x: number, z: number, r: number }[] }} WaterRect */
-const D = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ r) => freeze({ x, z, r });
-export const LOCH = freeze({ minX: -25, maxX: 19, minZ: -32, maxZ: -6, islands: freeze([D(-25, -6, 5), D(-25, -32, 6), D(-28.5, -18.5, 5), D(-8, -3, 4.2), D(-6, -35.5, 5), D(19.5, -32.5, 3), D(19, -6, 4), D(21.5, -19, 4), D(9, -3, 4)]) }); // the long still loch, about 44 x 26 m, its shore curving round headlands
-export const NECK = freeze({ minX: 12, maxX: 16, minZ: -36, maxZ: -30, islands: freeze([D(11.6, -36.4, 1.3), D(16.4, -36.4, 1.3)]) }); // the loch's narrow north neck, where the footbridge crosses
-export const BURN = freeze({ minX: -1, maxX: 4, minZ: -7, maxZ: 18, islands: freeze([D(7, 15.5, 4.2), D(-2, 18.5, 2), D(-3.4, 10.5, 3.6), D(5.8, 6, 2.2), D(-3.4, 1, 3.4), D(6.4, -1.5, 3.4)]) }); // the shallow burn, winding out of the loch to the south
-/** Where two waters meet in an inside corner (the burn's mouth, the neck's): bank stones are heaped there. */
-export const WATER_CORNERS = freeze([[-1, -6], [4, -6], [12, -32], [16.6, -32]].map((c) => freeze(c)));
+const boxOf = (/** @type {(p: readonly number[]) => boolean} */ keep) => { const p = SHORE.filter(keep); return freeze({ minX: round2(Math.min(...p.map((q) => q[0])) - 0.1), maxX: round2(Math.max(...p.map((q) => q[0])) + 0.1), minZ: round2(Math.min(...p.map((q) => q[1])) - 0.1), maxZ: round2(Math.max(...p.map((q) => q[1])) + 0.1) }); };
+const BOXES = [boxOf((p) => (p[0] <= 11 || p[1] >= -31) && p[1] <= -5.5), boxOf((p) => p[0] > 10 && p[1] < -29), boxOf((p) => p[1] >= -7 && p[0] > -3 && p[0] < 6)];
+const FITTED = fitDryDiscs(BOXES);
+export const LOCH = freeze({ ...BOXES[0], islands: FITTED[0] }); // the long still loch, about 44 x 26 m, its shore curving round headlands
+export const NECK = freeze({ ...BOXES[1], islands: FITTED[1] }); // the loch's narrow north neck, where the footbridge crosses
+export const BURN = freeze({ ...BOXES[2], islands: FITTED[2] }); // the shallow burn, winding out of the loch to the south
+/** Where two waters meet (the burn's mouth, the neck's): the land tips there, where bank stones are heaped. */
+export const WATER_CORNERS = freeze([[-1.7, -5.7], [4.3, -5.5], [11.3, -31.8], [16.9, -30.4]].map((c) => freeze(c)));
 export const STONE_DECKS = freeze(/** @type {{ minX: number, maxX: number, minZ: number, maxZ: number }[]} */ ([-3, -1.5, 0, 1.5, 3].map((cx) => freeze({ minX: cx - 0.8, maxX: cx + 0.8, minZ: 5.3, maxZ: 6.7 })))); // five broad flat stones, walk-over, each deck no wider than its visible stone
 export const BRIDGE_DECK = freeze({ minX: 10, maxX: 18, minZ: -34.4, maxZ: -32.8 }); // the short plank footbridge: 1.6 m wide over the neck
 const rectWater = (/** @type {string} */ id, /** @type {WaterRect} */ w) => freeze({ id, kind: /** @type {const} */ ('rect'), minX: w.minX, maxX: w.maxX, minZ: w.minZ, maxZ: w.maxZ, islands: w.islands });
 export const WATERS = freeze([rectWater('loch', LOCH), rectWater('neck', NECK), rectWater('burn', BURN)]);
-/** How far (x, z) is outside one water (negative: inside it): its rect, less its bitten discs. */
-export const gapTo = (/** @type {WaterRect} */ w, /** @type {number} */ x, /** @type {number} */ z) => {
-  const dx = Math.max(w.minX - x, x - w.maxX), dz = Math.max(w.minZ - z, z - w.maxZ);
-  let gap = dx > 0 || dz > 0 ? Math.hypot(Math.max(dx, 0), Math.max(dz, 0)) : Math.max(dx, dz);
-  for (const i of w.islands) gap = Math.max(gap, i.r - Math.hypot(x - i.x, z - i.z));
-  return gap;
-};
-/** How far (x, z) is from the nearest water's edge (negative: in it). */
-export const waterGap = (/** @type {number} */ x, /** @type {number} */ z) => Math.min(gapTo(LOCH, x, z), gapTo(NECK, x, z), gapTo(BURN, x, z));
+/** How far (x, z) is from the water's drawn edge (negative: in it): the shore's distance field. */
+export const waterGap = (/** @type {number} */ x, /** @type {number} */ z) => shoreGap(x, z);
 /** The waters as the walk and the water drawing want them: each footprint carries the decks that stand over it (the stones over the burn, the footbridge over the neck). */
 export function scottishhighlandsWaters() {
   const over = (/** @type {{ minX: number, maxX: number, minZ: number, maxZ: number }} */ d, /** @type {{ minX: number, maxX: number, minZ: number, maxZ: number }} */ w) => d.maxX > w.minX && d.minX < w.maxX && d.maxZ > w.minZ && d.minZ < w.maxZ;

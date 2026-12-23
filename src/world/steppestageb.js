@@ -7,6 +7,8 @@ import * as P from './steppeplan.js';
 import * as K from './hollowkit.js';
 import { steppeY } from './steppeground.js';
 import { createSteppeLife } from './steppelife.js';
+import { livelyStage } from './lively/plan.js';
+import { PLAN as LIVELY } from './lively/plans/steppe.js';
 import { paintSteppe, withSteppeMeadow } from './steppemeadow.js';
 
 const FELT = 0xece6d6, HEM = 0xb8ad94, ROOF = 0xe2d9c2, ROPE = 0x8a6a48, DOOR = 0x5e4430, RED = 0xa8402c, WOOD = 0x6b4a2e;
@@ -128,6 +130,7 @@ function drawCairn(kit, M) {
 
 const painted = new WeakMap(); // the painted grass per scene, handed to that scene's life (which owns its tier and its dispose)
 ST.b = Object.freeze({
+  lively: livelyStage(LIVELY),
   draw(/** @type {THREE.Scene} */ scene) {
     const pg = paintSteppe(scene);
     if (pg) painted.set(scene, pg);

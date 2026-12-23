@@ -29,7 +29,7 @@ export function build(/** @type {import('three').Scene} */ scene, /** @type {{ w
     if (scene.fog instanceof THREE.Fog) { scene.fog.near = SUN_LIGHT.fogNear; scene.fog.far = SUN_LIGHT.fogFar; } // a clear bright haze: the islands and the far ridge melt into it
     drawGround(scene);
     ST.b?.draw?.(scene, ctx);
-    return {
+    const area = {
       name: P.SILVERLEAF_NAME,
       bounds: { ...P.SILVERLEAF_BOUNDS },
       spawn: { ...P.SILVERLEAF_SPAWN },
@@ -53,6 +53,6 @@ export function build(/** @type {import('three').Scene} */ scene, /** @type {{ w
       duskLight: { ...SUN_LIGHT },
       evening: true, // the walk's one switch for "no weather": a dry coast
       strayCap: 0,
-    };
+    }; return ST.b?.lively?.(scene, area) ?? area;
   });
 }

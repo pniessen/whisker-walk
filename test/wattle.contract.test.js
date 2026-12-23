@@ -436,6 +436,19 @@ describe('Wattle Creek: the story (The Creek Runs, slice 3)', () => {
     rig.play();
     expect(rig.story.cue()).toBeNull();
   });
+  it('leads the thread step by the creek\'s still bends to the billabong, and the card says the thread waits (play-test 16)', () => {
+    const rig = storyRig();
+    rig.at({ x: rig.story.dusty.x + 1, z: rig.story.dusty.z + 1 }); rig.press();
+    for (let i = 0; i < 400 && rig.story.beat === SR.BEAT.FOLLOW; i++) rig.at({ x: rig.story.dusty.x + 1.5, z: rig.story.dusty.z + 1.5 });
+    rig.at({ x: SR.POOL_AT.x, z: SR.POOL_AT.z + 3 }); rig.press(); rig.frame();
+    const c = rig.story.cue(), end = SR.THREAD_ROUTE[SR.THREAD_ROUTE.length - 1];
+    expect(c.key).toBe('4.run');
+    expect(c.goal).toEqual({ x: end.x, z: end.z });
+    expect(c.via).toEqual(SR.THREAD_ROUTE.slice(1, -1).map((p) => ({ x: p.x, z: p.z })));
+    expect(c.cueText).toMatch(/waits/);
+    rig.at({ x: SR.THREAD_ROUTE[1].x, z: SR.THREAD_ROUTE[1].z }); rig.frame();
+    expect(rig.story.cue().goal).toEqual({ x: end.x, z: end.z }); // (she walked: the pin's goal did not move with the water)
+  });
   it('plays the same under full motion (the pools fill over seconds, not at once)', () => {
     const rig = storyRig({ reducedMotion: false });
     rig.play();

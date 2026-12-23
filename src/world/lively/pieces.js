@@ -16,8 +16,8 @@ export const HUE = Object.freeze({ wood: 0x8a5a32, dark: 0x5e3b20, iron: 0x4d505
 const PI = Math.PI;
 const box = (/** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ d, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {Turn} */ o = {}) => place(new THREE.BoxGeometry(w, h, d), x, y, z, o);
 const cyl = (/** @type {number} */ rt, /** @type {number} */ rb, /** @type {number} */ h, /** @type {number} */ seg, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {Turn} */ o = {}) => place(new THREE.CylinderGeometry(rt, rb, h, seg), x, y, z, o);
-const ball = (/** @type {number} */ r, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {Turn} */ o = {}) => place(new THREE.IcosahedronGeometry(r, r < 0.12 ? 0 : 1), x, y, z, o);
-const ring = (/** @type {number} */ R, /** @type {number} */ t, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {Turn} */ o = {}) => place(new THREE.TorusGeometry(R, t, 3, R < 0.12 ? 6 : 10), x, y, z, o);
+const ball = (/** @type {number} */ r, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {Turn} */ o = {}) => place(new THREE.IcosahedronGeometry(r, r < 0.25 ? 0 : 1), x, y, z, o);
+const ring = (/** @type {number} */ R, /** @type {number} */ t, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {Turn} */ o = {}) => place(new THREE.TorusGeometry(R, t, 3, R < 0.12 ? 6 : 8), x, y, z, o);
 const cone = (/** @type {number} */ r, /** @type {number} */ h, /** @type {number} */ seg, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {Turn} */ o = {}) => place(new THREE.ConeGeometry(r, h, seg), x, y, z, o);
 /** Leans a part already in place back about its own foot (the piece's origin): a ladder, a spade or a broom against a wall at -z. */
 const lean = (/** @type {THREE.BufferGeometry} */ g, /** @type {number} */ a) => g.rotateX(-a);
@@ -26,11 +26,11 @@ const FLAT = { pitch: PI / 2 };
 /** @type {Record<string, PieceFn>} */
 export const PIECES = {
   crate: (c) => [[box(0.72, 0.72, 0.72, 0, 0.36, 0), c], [box(0.76, 0.08, 0.76, 0, 0.1, 0), HUE.dark], [box(0.76, 0.08, 0.76, 0, 0.62, 0), HUE.dark], [box(0.08, 0.72, 0.76, 0, 0.36, 0), HUE.dark]],
-  barrel: (c) => [[cyl(0.29, 0.26, 0.8, 10, 0, 0.4, 0), c], [cyl(0.3, 0.3, 0.05, 10, 0, 0.16, 0), HUE.iron], [cyl(0.3, 0.3, 0.05, 10, 0, 0.64, 0), HUE.iron], [cyl(0.25, 0.25, 0.02, 10, 0, 0.8, 0), HUE.dark]],
+  barrel: (c) => [[cyl(0.29, 0.26, 0.8, 8, 0, 0.4, 0), c], [cyl(0.3, 0.3, 0.05, 8, 0, 0.16, 0), HUE.iron], [cyl(0.3, 0.3, 0.05, 8, 0, 0.64, 0), HUE.iron], [cyl(0.25, 0.25, 0.02, 8, 0, 0.8, 0), HUE.dark]],
   sack: (c) => [[ball(0.28, 0, 0.24, 0, { sy: 0.85, sz: 0.8 }), c], [ball(0.1, 0, 0.5, 0), c], [ring(0.06, 0.02, 0, 0.44, 0, FLAT), HUE.rope]],
-  basket: (c) => [[cyl(0.28, 0.22, 0.26, 10, 0, 0.13, 0), c], [ring(0.27, 0.03, 0, 0.26, 0, FLAT), HUE.dark], [ball(0.21, 0, 0.22, 0, { sy: 0.45 }), 0xe8a13c]],
+  basket: (c) => [[cyl(0.28, 0.22, 0.26, 8, 0, 0.13, 0), c], [ring(0.27, 0.03, 0, 0.26, 0, FLAT), HUE.dark], [ball(0.21, 0, 0.22, 0, { sy: 0.45 }), 0xe8a13c]],
   rope: (c) => [[ring(0.2, 0.05, 0, 0.05, 0, FLAT), c], [ring(0.13, 0.05, 0, 0.13, 0, FLAT), c], [ring(0.07, 0.04, 0, 0.2, 0, FLAT), c]],
-  bucket: (c) => [[cyl(0.17, 0.13, 0.3, 10, 0, 0.15, 0), c], [ring(0.16, 0.012, 0, 0.3, 0), HUE.iron], [cyl(0.15, 0.15, 0.02, 10, 0, 0.27, 0), 0x4f7f96]],
+  bucket: (c) => [[cyl(0.17, 0.13, 0.3, 8, 0, 0.15, 0), c], [ring(0.16, 0.012, 0, 0.3, 0), HUE.iron], [cyl(0.15, 0.15, 0.02, 8, 0, 0.27, 0), 0x4f7f96]],
   ladder: (c) => {
     /** @type {Part[]} */
     const out = [[lean(box(0.05, 2.4, 0.05, -0.22, 1.2, 0), 0.28), c], [lean(box(0.05, 2.4, 0.05, 0.22, 1.2, 0), 0.28), c]];
@@ -62,7 +62,7 @@ export const PIECES = {
   logs: (c) => {
     /** @type {Part[]} */
     const out = [];
-    for (const [x, y] of [[-0.24, 0.13], [0, 0.13], [0.24, 0.13], [-0.12, 0.35], [0.12, 0.35], [0, 0.56]]) out.push([cyl(0.12, 0.12, 0.9, 6, x, y, 0, FLAT), c], [cyl(0.1, 0.1, 0.92, 6, x, y, 0, FLAT), 0xd9b07a]);
+    for (const [x, y] of [[-0.24, 0.13], [0, 0.13], [0.24, 0.13], [-0.12, 0.35], [0.12, 0.35], [0, 0.56]]) out.push([cyl(0.12, 0.12, 0.9, 5, x, y, 0, FLAT), c], [cyl(0.1, 0.1, 0.92, 4, x, y, 0, FLAT), 0xd9b07a]);
     return out;
   },
   float: (c) => [[ball(0.16, 0, 0.16, 0), c], [ring(0.16, 0.02, 0, 0.16, 0, FLAT), 0xf0ece0]],
