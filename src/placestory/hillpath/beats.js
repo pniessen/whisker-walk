@@ -21,7 +21,10 @@ export const TRAY_AT = pt(TEAHOUSE.x + TEAHOUSE.w / 2 + 1.4, TEAHOUSE.z + 3.4); 
 export const TRAY_REACH = 2;
 const k = (/** @type {number} */ t) => pt(SIDE_TRACK.from[0] + (SIDE_TRACK.to[0] - SIDE_TRACK.from[0]) * t, SIDE_TRACK.from[1] + (SIDE_TRACK.to[1] - SIDE_TRACK.from[1]) * t);
 export const LEAF_SPOTS = Object.freeze([k(0.28), k(0.52), k(0.76)]); // fallen leaves along the side track, each in sight of the next
-export const LEAF_REACH = 1.9;
+export const LEAF_REACH = 3.2; // generous: the prompt comes well before she is on the leaf
+export const TRACK_FOOT = k(0.05); // where the side track begins, off the path's bend: the glint (a small drift of leaves) is seen from here
+export const GLINT_EVERY = 2.5; // seconds between glints on the next leaf
+export const GLINT_NEAR = 14; // metres: nearer than this the glint is on the leaf itself, farther it is at the foot of the track
 export const GROVE_AT = pt(HIDDEN_GROVE.x, HIDDEN_GROVE.z);
 export const GROVE_R = 3.4;
 export const DELIVER_REACH = 3.2; // from the old cat, wherever the life has it wander

@@ -5,6 +5,9 @@ import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
 import { readSource } from './helpers/readsrc.js';
 import * as P from '../src/world/hollowplan.js';
+import { PLAN as LIVELY } from '../src/world/lively/plans/hollow.js';
+import { stackPerch, clusterColliders, LIVELY_GOALS } from '../src/world/lively/plan.js';
+const WITH_PLAN = () => [...P.hollowColliders(), ...LIVELY.stacks.map((k) => stackPerch(k).collider), ...clusterColliders(LIVELY)]; // the place's colliders, then the lively plan's stacks and solid pieces
 import * as LP from '../src/world/hollowlifeplan.js';
 
 stubCanvasDocument();
@@ -96,9 +99,9 @@ describe('Harvest Hollow: the built place', () => {
     expect(area.name).toBe('Harvest Hollow');
     expect(area.bounds).toEqual(P.HOLLOW_BOUNDS);
     expect(area.spawn).toEqual(P.HOLLOW_SPAWN);
-    expect(area.colliders).toEqual(P.hollowColliders());
+    expect(area.colliders).toEqual(WITH_PLAN());
     expect(area.evening).toBe(true);
-    expect(area.strayCap).toBe(0);
+    expect(area.strayCap).toBe(LIVELY.strayCap); // (the lively plan's friendly cats)
     expect(area.pois).toHaveLength(P.HOLLOW_POIS.length);
   });
   it('draws the ground, the paths, the ring and the stage\'s pieces, in a handful of meshes under a triangle ceiling', () => {
@@ -107,7 +110,8 @@ describe('Harvest Hollow: the built place', () => {
     for (const k of ['hollow:bark', 'hollow:leaves', 'hollowb:apples', 'hollowb:pumpkins', 'hollowb:mound', 'hollowb:cloth']) expect(names, k).toContain(k);
     let tris = 0;
     scene.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh) tris += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; });
-    expect(tris).toBeLessThan(35500); // 34,000 until the first-view pass added about 1,300 (dry-grass tufts and a leaf skirt), a raise of 4.4%; 30,000 until the rock-and-bark pass added about 2,300; 32,500 until the landmark-and-walls pass added about 1,460 net (the mound skin, plank door, oak limbs and swing), a raise of 4.6%
+    // 2026-12-23 lively plan (lively/plans/hollow.js): one merged mesh and 3 tip meshes, measured +5,000 triangles net
+    expect(tris).toBeLessThan(40700); // 34,000 until the first-view pass added about 1,300 (dry-grass tufts and a leaf skirt), a raise of 4.4%; 30,000 until the rock-and-bark pass added about 2,300; 32,500 until the landmark-and-walls pass added about 1,460 net (the mound skin, plank door, oak limbs and swing), a raise of 4.6%
     expect(scene.children.length).toBeLessThan(40);
   });
   it('has life (slice 2) that disposes cleanly, twice', () => {
@@ -271,9 +275,10 @@ describe('Harvest Hollow: the seams', () => {
 });
 
 describe('Harvest Hollow: today\'s errands', () => {
-  it('offers only errands that can be finished here (no scenics, yarn ball, finds, boxes or villagers yet)', () => {
+  it('offers the errands the lively plan can finish here (finds, scenics, boxes, friends, as in src/world/lively/plan.js)', () => {
     const area = build(new THREE.Scene());
-    expect(GOAL_POOL.filter((g) => goalFits(g, area)).map((g) => g.type).sort()).toEqual(['critter', 'friend', 'photo', 'treasure']);
+    expect(GOAL_POOL.filter((g) => goalFits(g, area)).map((g) => g.type).sort()).toEqual([...LIVELY_GOALS].filter((t) => GOAL_POOL.some((g) => g.type === t && goalFits(g, area))).sort());
+    expect(GOAL_POOL.filter((g) => goalFits(g, area)).map((g) => g.type)).toEqual(expect.arrayContaining(['critter', 'friend', 'photo', 'treasure']));
     for (const r of [0, 0.3, 0.6, 0.99]) expect(createGoals(() => r, area).goals).toHaveLength(3);
   });
 });
@@ -772,7 +777,7 @@ describe('Harvest Hollow: rock and bark (beauty pass)', async () => {
     const tris = sum(ms.map(trisOf));
     expect(tris, `rock and bark triangles ${tris}`).toBeLessThanOrEqual(2500);
     for (const m of ms) expect(/** @type {THREE.Mesh} */ (m).castShadow).toBe(false);
-    expect(a.colliders).toEqual(P.hollowColliders());
+    expect(a.colliders).toEqual(WITH_PLAN());
   });
   it('draws the same stones every time, inside the place, off the paths and the doorstep, against the mound or the oak', () => {
     expect(JSON.stringify(RBK.stonePlan())).toBe(JSON.stringify(RBK.stonePlan()));
@@ -819,7 +824,7 @@ describe('Harvest Hollow: light and colour (beauty pass)', async () => {
     expect(ms).toHaveLength(1);
     expect(trisOf(ms[0])).toBeLessThanOrEqual(500);
     expect(/** @type {THREE.Mesh} */ (ms[0]).castShadow).toBe(false);
-    expect(a.colliders).toEqual(P.hollowColliders());
+    expect(a.colliders).toEqual(WITH_PLAN());
   });
   it('shades trees that stand inside the place, the same every time, and leaves the paths clear of ovals', () => {
     expect(JSON.stringify(LCM.treeShades())).toBe(JSON.stringify(LCM.treeShades()));
@@ -860,7 +865,7 @@ describe('Harvest Hollow: landmark and walls (beauty pass)', async () => {
     const tris = sum(ms.map(trisOf));
     expect(tris, `landmark triangles ${tris}`).toBeLessThanOrEqual(1800);
     for (const m of ms) expect(/** @type {THREE.Mesh} */ (m).castShadow).toBe(false);
-    expect(a.colliders).toEqual(P.hollowColliders());
+    expect(a.colliders).toEqual(WITH_PLAN());
   });
   it('plans the same tufts and toadstools every time, inside the place, off the paths and the doorstep, in capped numbers', () => {
     expect(JSON.stringify(LMK.tuftPlan())).toBe(JSON.stringify(LMK.tuftPlan()));
@@ -913,7 +918,7 @@ describe('Harvest Hollow: first view (beauty pass)', async () => {
     expect(tris, `first-view triangles ${tris}`).toBeLessThanOrEqual(1500);
     expect(tris).toBeGreaterThan(600);
     expect(/** @type {THREE.Mesh} */ (ms[0]).castShadow).toBe(false);
-    expect(a.colliders).toEqual(P.hollowColliders());
+    expect(a.colliders).toEqual(WITH_PLAN());
   });
   it('plans the same tufts and leaves every time, inside the place, off the paths and the colliders, in capped numbers', () => {
     expect(JSON.stringify(FVW.tuftPlan())).toBe(JSON.stringify(FVW.tuftPlan()));
@@ -1056,7 +1061,7 @@ describe('Harvest Hollow: wind and motion', () => {
       expect(live.free, `${name} has free vertices`).toBeGreaterThan(0);
     }
     expect(probe({ tier: { bare: true } }, 'hollow:leaves').amp, 'LITE: no sway').toBe(null);
-    expect(probe({}, 'hollow:leaves').colliders).toBe(JSON.stringify(P.hollowColliders()));
+    expect(probe({}, 'hollow:leaves').colliders).toBe(JSON.stringify(WITH_PLAN()));
     expect(W.crownWeight(P.GREAT_OAK.x, 0.5, P.GREAT_OAK.z), 'the foot of a trunk is fixed').toBe(0);
     expect(W.crownWeight(P.GREAT_OAK.x, 9, P.GREAT_OAK.z), 'the top of the oak moves most').toBeGreaterThan(1);
   });
@@ -1108,7 +1113,7 @@ describe('Harvest Hollow: undergrowth (beauty pass)', async () => {
     expect(lite).toEqual({ t: 0, d: 0, n: 0 });
     const s = new THREE.Scene(), a = build(s), life = a.life({});
     expect(life.group.children.filter((c) => c.name === UGR.UG.name)).toHaveLength(1);
-    expect(a.colliders).toEqual(P.hollowColliders());
+    expect(a.colliders).toEqual(WITH_PLAN());
     life.dispose();
   });
   it('holds one still frame under reduced motion, and the same plants on a second build', () => {
@@ -1143,7 +1148,7 @@ describe('Harvest Hollow: nature corners (beauty pass)', async () => {
     expect(r.tris, `corner triangles ${r.tris}`).toBeLessThanOrEqual(2500);
     expect(r.tris).toBeGreaterThan(1200);
     expect(/** @type {THREE.Mesh} */ (r.g?.children[0]).castShadow).toBe(false);
-    expect(r.a.colliders).toEqual(P.hollowColliders());
+    expect(r.a.colliders).toEqual(WITH_PLAN());
     r.life.dispose(); r.life.dispose();
     expect(r.g?.parent).toBeNull();
   });

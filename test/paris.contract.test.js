@@ -1479,3 +1479,37 @@ describe('The Zinc Quays (Paris) beauty pass: Zinc is a real cat (zinccat.js)', 
     expect(catBody('zinc').attributes.position.count).toBeGreaterThan(catBody('baker').attributes.position.count); // (his neckerchief and card)
   });
 });
+
+describe('The Zinc Quays play-test 14: Zinc waits, the stairs are on the way, the card camera', () => {
+  it('has Zinc stop, turn round and say so when she is far behind on the lamps beat', async () => {
+    const SRb = await import('../src/placestory/paris/beats.js');
+    const src = readSource('src/placestory/paris/index.js');
+    expect(SRb.ZINC_WAIT_FAR).toBeGreaterThanOrEqual(10);
+    expect(SRb.ZINC_WAIT_FAR).toBeLessThanOrEqual(14);
+    expect(src).toMatch(/waiting = beat === BEAT\.LAMPS/);
+    expect(src).toMatch(/!waiting\) walked = /); // (he does not walk on while she is far behind)
+    expect(src).toContain("phrase('paris.story.wait')");
+    expect(readSource('src/placestory/paris/words.js')).toMatch(/'paris\.story\.wait': '[^']*waits[^']*'/);
+  });
+  it('keeps a stair gap a cat fits through, and the way from Zinc to the loaf no longer than half as far again as straight', async () => {
+    const SRb = await import('../src/placestory/paris/beats.js');
+    expect(P.LEVELS.stairW - 0.24, 'clear width between the cheeks').toBeGreaterThanOrEqual(1.4);
+    const cols = P.quaysColliders(), st = 0.25;
+    const free = (x, z) => cols.every((c) => Math.hypot(x - c.x, z - c.z) >= c.r + CAT_R) && !P.inWater(x, z);
+    const key = (i, j) => `${i},${j}`;
+    const s0 = [Math.round(SRb.ZINC_AT.x / st), Math.round(SRb.ZINC_AT.z / st)], goal = key(Math.round(SRb.LOAF_AT.x / st), Math.round(SRb.LOAF_AT.z / st));
+    const dist = new Map([[key(...s0), 0]]); const q = [s0];
+    for (let h = 0; h < q.length && !dist.has(goal); h++) {
+      const [i, j] = q[h];
+      for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const n = [i + a, j + b]; if (Math.abs(n[0]) > 200 || Math.abs(n[1]) > 200 || dist.has(key(...n)) || !free(n[0] * st, n[1] * st)) continue; dist.set(key(...n), dist.get(key(i, j)) + 1); q.push(n); }
+    }
+    expect(dist.has(goal), 'the loaf is reachable from Zinc').toBe(true);
+    const straight = Math.hypot(SRb.ZINC_AT.x - SRb.LOAF_AT.x, SRb.ZINC_AT.z - SRb.LOAF_AT.z);
+    expect(dist.get(goal) * st).toBeLessThan(straight * 1.5);
+  });
+  it('checks the card beat camera spot for something solid over it, not only the line to the card', () => {
+    const src = readSource('src/placestory/cuestory.js');
+    expect(src).toMatch(/const covered = /);
+    expect(src).toMatch(/blocked: \(a, b\) => blocked\(a, b\) \|\| covered\(a\)/);
+  });
+});
