@@ -51,7 +51,7 @@ export const STAND = freeze(FOLK.map((f) => {
 }));
 
 /** How near (metres) the cat must be to a plate to be offered it; how near a person must be to be drawn; the most people drawn at once (spec section 6). */
-export const REACH = 1.5;
+export const REACH = 2.5;
 export const SHOW_WITHIN = 26;
 export const MAX_VISIBLE = 3;
 /** Plates that make a round (any four of the six). D6: no paws. */
