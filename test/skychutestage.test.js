@@ -226,7 +226,13 @@ describe('cat two has her own canopy (skychutesecond.js)', () => {
     c.press(PL.PAD_C); c.ride(); c.press(PL.RACK);
     c.w.press(PL.STEP); c.at(PL.STEP); expect(c.two.press('pounce')).toBe(true);
     let n = 0;
-    do { c.w.frame(1 / 60); c.two.carry(1 / 60, c.body, c.player); } while ((c.w.stage.riding || c.two.riding()) && n++ < 40000);
+    let folded = false;
+    do {
+      c.w.frame(1 / 60); c.two.carry(1 / 60, c.body, c.player);
+      // her prompt button (pad Square) in the drift folds too: the pop line says "E to swoop"
+      if (!folded && c.two.cat.st?.phase === 'drift' && c.two.cat.st.s > CHUTE.popSec) { folded = true; expect(c.two.press('interact')).toBe(true); expect(c.two.cat.st.swoops).toBe(1); }
+    } while ((c.w.stage.riding || c.two.riding()) && n++ < 40000);
+    expect(folded).toBe(true);
     expect(n).toBeGreaterThan(600); // both drifted down, not placed
     expect(onGrass(c.w.cat.position) && onGrass(c.body.position)).toBe(true);
     expect(Math.hypot(c.w.cat.position.x - c.body.position.x, c.w.cat.position.z - c.body.position.z)).toBeGreaterThan(CHUTE.free - 1e-6);

@@ -94,8 +94,8 @@ export function createChuteSecond(host, shared) {
     get over() { return cat.riding; },
     /** Her A: the hop. True when the ride took it. @param {string} action */
     press(action) {
+      if (cat.st?.phase === 'drift' && (action === 'pounce' || action === 'interact')) { if (cat.fold()) sound.play('swoop'); return true; } // the pop line: "E to swoop"
       if (action !== 'pounce') return cat.riding;
-      if (cat.st?.phase === 'drift') { if (cat.fold()) sound.play('swoop'); return true; }
       if (cat.riding) return true;
       const p = who?.body.position;
       if (p && cat.worn && offerAt(p, cat.worn)?.act === 'jump') { pending = 'jump'; return true; }
