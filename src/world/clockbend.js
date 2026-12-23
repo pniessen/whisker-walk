@@ -10,7 +10,6 @@ import * as b from './builder.js';
 import { withLocalUuids } from './localuuids.js';
 import { addTrails } from './pathribbon.js';
 import { solidWalls } from './solidwalls.js';
-import { PLAN as LIVELY } from './lively/plans/clockbend.js';
 import { createWater } from '../render/water.js';
 import { litMaterial } from '../render/materials.js';
 import * as P from './clockbendplan.js';
@@ -60,6 +59,6 @@ export function build(/** @type {import('three').Scene} */ scene, { water = /** 
       groundBounce: P.LOOK.lawn,
       skyDusk: { ...DUSK },
     };
-    return ST.b?.lively?.(scene, area, LIVELY) ?? area; // the lively plan (lively/plans/clockbend.js), added by the stage that draws it
+    return ST.lively?.lively?.(scene, area) ?? area; // the lively plan (lively/plans/clockbend.js), drawn by its lazy stage (clockbendstagelively.js)
   });
 }

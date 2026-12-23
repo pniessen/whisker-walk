@@ -44,6 +44,6 @@ export function build(/** @type {import('three').Scene} */ scene, { water = {} }
       groundBounce: P.LOOK.grass,
       skyDusk: { top: 0x2b3a5c, horizon: 0x8a6a70 },
     };
-    return ST.b?.lively?.(scene, area) ?? area; // the lively plan (lively/plans/castlehill.js), added by the stage that draws it
+    return ST.lively?.lively?.(scene, area) ?? area; // the lively plan (lively/plans/castlehill.js), drawn by its lazy stage (castlehillstagelively.js)
   });
 }
