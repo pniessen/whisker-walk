@@ -1,8 +1,7 @@
 // Tiny Town's model-railway turf: the felt painted as scatter flock (the nature kit's painter, laid onto the felt mesh, so no new draw), and the table's dressing:
 // sponge bushes, tiny white fences and flower dots, merged by bucket in the toy kit. Stage b only (tinytownstageb.js); every spot is seeded, so the table is the same every time.
 import * as THREE from 'three';
-import { makePaintedGround } from './naturegroundmat.js';
-import { makeGroundDressing } from './naturegrounddress.js';
+import { makePaintedGround, makeGroundDressing } from './natureground.js'; // the kit's one door: importing its parts directly left natureground-*.js a 40-byte stub
 import { mulberry32 } from '../rng.js';
 import * as P from './tinytownplan.js';
 import { paint, place, slab } from './tinytownkit.js';
