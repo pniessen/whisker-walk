@@ -44,7 +44,7 @@ export function streamSheet(S, y) {
     }
     grid.push(row); cols.push(crow);
   }
-  /** @type {number[]} */ const pos = [], col = [];
+  /** @type {number[]} */ const pos = []; const col = /** @type {number[]} */ ([]);
   const put = (/** @type {number} */ k, /** @type {number} */ i) => { pos.push(grid[k][i * 3], grid[k][i * 3 + 1], grid[k][i * 3 + 2]); const c = cols[k][i]; col.push(c.r, c.g, c.b); };
   for (let k = 0; k < along; k++) for (let i = 0; i < ACROSS; i++) { put(k, i); put(k + 1, i); put(k, i + 1); put(k, i + 1); put(k + 1, i); put(k + 1, i + 1); }
   const g = new THREE.BufferGeometry();

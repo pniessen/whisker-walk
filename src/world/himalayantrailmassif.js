@@ -30,7 +30,7 @@ export function massif(x, z, r, h, base, salt) {
     }
     grid.push(ring);
   }
-  /** @type {number[]} */ const pos = [], col = [];
+  /** @type {number[]} */ const pos = []; const col = /** @type {number[]} */ ([]);
   const c = new THREE.Color(), e1 = new THREE.Vector3(), e2 = new THREE.Vector3();
   const tri = (/** @type {number[]} */ A, /** @type {number[]} */ B, /** @type {number[]} */ C, /** @type {number} */ n) => {
     e1.set(B[0] - A[0], B[1] - A[1], B[2] - A[2]); e2.set(C[0] - A[0], C[1] - A[1], C[2] - A[2]); e1.cross(e2).normalize();

@@ -5,5 +5,5 @@
   "coop": false,
   "life": true,
   "staged": {"label":"himalayantrail stages","stageCeiling":65,"totalCeiling":150,"stages":[["himalayantrailb","b",["src/world/himalayantrailstageb.js"],"the drawn pieces: out of the landing"]]},
-  "budget": {"meshes":15,"casters":11,"triangles":15600,"note":"slice 1 (the place): 13 meshes, 9 casters, 13,909 triangles measured (8,192 of them the gorge-floor plane), +12%"}
+  "budget": {"meshes":15,"casters":11,"triangles":28200,"note":"slice 1 (the place): 13 meshes, 9 casters, 13,909 triangles measured (8,192 of them the gorge-floor plane), +12%; look pass: 25,160 triangles measured (layered cliff rock, ridged peaks, stream sheet, built houses), +12%"}
 }
