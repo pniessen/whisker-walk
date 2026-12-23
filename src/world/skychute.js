@@ -126,7 +126,7 @@ function spiral(st) {
   const r = CHUTE.upR * Math.sin(Math.PI * u), a = st.a0 + Math.PI * 2 * (up ? CHUTE.upTurns : CHUTE.downTurns) * u;
   const px = st.x, pz = st.z;
   st.x = cx + Math.cos(a) * r; st.z = cz + Math.sin(a) * r;
-  st.y = up ? CHUTE.cloudY * e : CHUTE.cloudY * (1 - e);
+  st.y = CHUTE.cloudY * (up ? smoother(u / 0.8) : 1 - smoother((u - 0.2) / 0.8)); // she is up at the cloud's height before she is over it, and leaves it before she sinks
   head(st, st.x - px, st.z - pz);
   if (u >= 1) { st.x = to.x; st.z = to.z; st.y = up ? CHUTE.cloudY : 0; st.phase = 'done'; }
 }
