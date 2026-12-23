@@ -114,3 +114,149 @@ describe('Scottish Highlands: the layout (slice 1, the built place)', () => {
     expect(scene.children.length).toBeLessThan(40);
   });
 });
+
+// ---- Slice 3: the story (the lantern at the bothy, walk-scoped: nothing stored) and the two jobs ------------------------------------------
+describe('Scottish Highlands: the story (the lantern at the bothy)', async () => {
+  const { PLACE_STORIES } = await import('../src/placestory/list.js');
+  const { STORY_PLACE_IDS } = await import('../src/placestory/save.js');
+  const { phrase } = await import('../src/clanphrases.js');
+  const { start, running } = await import('../src/placestory/scottishhighlands/index.js');
+  const BT = await import('../src/placestory/scottishhighlands/beats.js');
+  const { BEAT } = BT;
+  /** a stand-in for the story host: every way a story could write the save (there must be none), every line said */
+  function rig({ reducedMotion = false } = {}) {
+    const writes = [], said = [], told = [], cat = new THREE.Object3D();
+    let held = null, busy = false, item = null;
+    const never = (name) => (...a) => { writes.push([name, ...a]); return false; };
+    const host = {
+      place: 'scottishhighlands', reducedMotion, cat, ground: { y: () => 0 }, walk: { audio: { chime() {}, findChime() {}, bleat() {} } },
+      session: { fx: { burst() {} }, areaLife: { state: () => ({ lamb: BT.LAMB_AT }), tell: (t) => told.push(t), setLantern() {} },
+        carry: { mouth: { held: null }, items: { placeAt: (id, x, z) => item.position.set(x, 0, z) } } },
+      add: (o) => o, say: (t) => said.push(t), jobBusy: () => busy, holding: () => held, hold: (id) => { held = id; return true; }, removeItem: () => { held = null; },
+      addItem: ({ mesh, x, z }) => { item = mesh; mesh.position.set(x, 0, z); return true; },
+      advance: never('advance'), finish: never('finish'), part: never('part'), rank: never('rank'), setFlags: never('setFlags'), keep: never('keep'), best: never('best'), time: never('time'), setSlot: never('setSlot'),
+    };
+    const story = start(host);
+    const at = (p) => cat.position.set(p.x, 0, p.z);
+    const frames = (s) => { for (let i = 0; i < s * 10; i++) story.update(0.1, 0, cat.position); };
+    const press = () => { const line = story.prompt(cat.position); if (!line) return null; story.interact(); return line; };
+    /** walks there in small steps, as a cat does */
+    const go = (to) => {
+      for (;;) {
+        const dx = to.x - cat.position.x, dz = to.z - cat.position.z, d = Math.hypot(dx, dz);
+        if (d <= 0.3) break;
+        cat.position.x += (dx / d) * 0.3;
+        cat.position.z += (dz / d) * 0.3;
+        story.update(0.1, 0, cat.position);
+      }
+      frames(1);
+    };
+    return { story, cat, writes, said, told, at, frames, press, go, busy: (b) => { busy = b; } };
+  }
+
+  it('is registered lazily on the place story host, with its story record already reserved', () => {
+    expect(PLACE_STORIES.scottishhighlands.module).toBe('src/placestory/scottishhighlands/index.js');
+    expect(STORY_PLACE_IDS).toContain('scottishhighlands');
+  });
+
+  it('plays start to end, says what to press at every press, names a goal at every step, and writes nothing', () => {
+    for (const reducedMotion of [false, true]) {
+      const r = rig({ reducedMotion }), lines = [], press = () => { lines.push(r.press()); };
+      const goal = () => { const c = r.story.cue(); expect(c.goal).toBeTruthy(); expect(c.cueText).toBeTruthy(); };
+      expect(r.said).toEqual([phrase('highlands.story.open')]);
+      goal(); r.at(BT.HOOK); press(); expect(r.story.beat).toBe(BEAT.LIGHT);
+      goal(); r.at(BT.GLOW); press(); expect(r.story.beat).toBe(BEAT.CROSS);
+      goal(); r.at({ x: BT.LAMB_AT.x + 2, z: BT.LAMB_AT.z }); press(); expect(r.story.beat).toBe(BEAT.LEAD);
+      goal(); for (const p of [{ x: -4.6, z: 6 }, { x: 4.8, z: 6 }, { x: 21.5, z: -2 }, BT.PORCH]) r.go(p);
+      r.frames(8); expect(r.story.beat).toBe(BEAT.HANG);
+      goal(); r.at(BT.HOOK); press(); expect(r.story.beat).toBe(BEAT.TOLD);
+      r.frames(20); expect(Math.hypot(r.story.state.ewe.x - BT.EWE_TO.x, r.story.state.ewe.z - BT.EWE_TO.z)).toBeLessThan(0.3); // her mum has come to her
+      expect(lines).toEqual(['take', 'light', 'find', 'hang'].map((k) => phrase('highlands.prompt.' + k)));
+      expect(r.story.cue()).toBeNull();
+      expect(r.writes).toEqual([]);
+      expect(running.now).toBe(r.story);
+      r.story.dispose();
+      expect(running.now).toBeNull();
+      expect(r.told.at(-1)).toBeNull();
+    }
+  });
+
+  it('lets a job have her mouth: the lantern is set down and picked up again, and never offered before she has it', () => {
+    const r = rig();
+    r.busy(true); r.at(BT.HOOK); expect(r.story.prompt(r.cat.position)).toBeNull();
+    r.busy(false); r.press(); r.busy(true); r.at({ x: 10, z: 20 });
+    expect(r.press()).toBe(phrase('highlands.prompt.down'));
+    expect(r.story.state.down).toBe(true);
+    r.busy(false); expect(r.press()).toBe(phrase('highlands.prompt.pickup'));
+    expect(r.story.state.carried).toBe(true);
+    r.story.dispose();
+  });
+
+  it('cannot stall: left alone at the door, the story takes each step itself', () => {
+    const r = rig();
+    r.at(BT.PORCH); r.frames(BT.NUDGE_S + 1); expect(r.story.state.taken).toBe(true);
+    r.at({ x: 10, z: 20 }); r.frames(BT.NUDGE_S + 1); expect(r.story.state.lit).toBe(true);
+    r.story.dispose();
+  });
+});
+
+describe('Scottish Highlands: the two jobs', async () => {
+  const { validateJob } = await import('../src/jobs/recipe.js');
+  const { checkRecipeHooks } = await import('./helpers/recipehooks.js');
+  await import('./helpers/jobtools.js');
+  const { loadPlace, RECIPES_BY_PLACE } = await import('../src/jobs/places/registry.js');
+  const jobflag = await import('../src/jobs/jobflag.js');
+  const { phrase } = await import('../src/clanphrases.js');
+  await loadPlace('scottishhighlands');
+  const recipes = RECIPES_BY_PLACE.scottishhighlands;
+
+  it('are the peat stack and the heron, on a dev-switch job place', () => {
+    expect(jobflag.DEV_JOB_PLACES).toContain('scottishhighlands');
+    expect(jobflag.JOB_PLACES).not.toContain('scottishhighlands');
+    expect(recipes.map((r) => r.id)).toEqual(['scottishhighlands-peat', 'scottishhighlands-heron']);
+    for (const r of recipes) {
+      expect(validateJob(r), r.id).toEqual([]);
+      expect(checkRecipeHooks(r), r.id).toEqual([]);
+      expect(phrase(r.premise).length).toBeLessThanOrEqual(90);
+      expect(phrase(r.finish).length).toBeLessThanOrEqual(90);
+    }
+  });
+
+  it('puts every step on ground she can reach', () => {
+    const { near } = flood();
+    for (const r of recipes) {
+      const spots = [...r.steps.flatMap((s) => [s.where, s.itemAt, ...(s.items ?? []), s.retry, ...(s.mover?.path ?? [])]), ...(r.cast ?? []).map((c) => c.at)];
+      for (const p of spots.filter(Boolean)) expect([r.id, p.x, p.z, inside(p.x, p.z), near(p.x, p.z, 1.2)]).toEqual([r.id, p.x, p.z, true, true]);
+    }
+  });
+
+  it('can each be played to the finish by walking, waiting and carrying', async () => {
+    const { makeDom, makeRig } = await import('./helpers/joblive.js');
+    const { startJob } = await import('../src/jobs/live.js');
+    for (const recipe of recipes) {
+      const dom = makeDom(), scene = new THREE.Scene();
+      const r = makeRig((c) => { c.session.areaData = { colliders: [], jobFlags: {} }; return startJob(c); }, { dom, recipe, scene, ground: { y: () => 0 } });
+      const mouth = r.session.carry.mouth;
+      const stepped = () => r.jobLog.stepEnd.mock.calls.length;
+      const until = (done, each) => { for (let k = 0; k < 900 && !done(); k++) { each?.(k); r.frame(0.1); } };
+      for (const [i, step] of recipe.steps.entries()) {
+        const before = stepped(), done = () => stepped() > before;
+        if (step.kind === 'follow') {
+          const heron = () => scene.children.find((o) => o.name === 'critter-heron') ?? null;
+          until(done, (k) => { const p = heron()?.position ?? step.mover.path[Math.min(step.mover.path.length - 1, Math.floor(k / 60))]; r.at(p.x + 1.5, 0, p.z); });
+        } else {
+          if (step.kind === 'carry') mouth.held = { id: step.item, job: true };
+          r.at(step.where.x, 0, step.where.z);
+          until(done);
+        }
+        expect([recipe.id, i, done()]).toEqual([recipe.id, i, true]);
+        r.frames(3);
+      }
+      until(() => r.jobLog.jobEnd.mock.calls.length > 0);
+      expect(r.jobLog.jobEnd, recipe.id).toHaveBeenCalled();
+      expect(r.note.mock.calls.map((c) => c[1]?.message ?? c[1])).toEqual([]);
+      r.job.dispose();
+      dom.restore();
+    }
+  });
+});

@@ -3,6 +3,7 @@ import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferG
 import { litMaterial } from '../render/materials.js';
 import { TORSO, torsoUnitAt } from './torso.js';
 import { CAPE, CAPE_SIT } from './cape.js';
+import { shopEntry } from '../shophook.js';
 import { SEAT, rgb, mix, shade, smooth, coverLocal, coverScaled, _v3, backAnchor, frameOf, grid, orient, lathe } from './backsurface.js';
 
 export { backAnchor };
@@ -308,14 +309,16 @@ function hayTrims(/** @type {number[]} */ h, /** @type {number} */ lift, /** @ty
   return [...bands, ...strands, ...blooms];
 }
 
+/** @typedef {{ size: number, paint: (h: number[]) => (x: number, y: number, z: number) => Hex, trims: (h: number[], lift: number, simple: boolean) => THREE.BufferGeometry[] }} PackLook */
+// `look`: a shop pack's own body paint and trims (src/cat/shopwear.js)
 // `hay`: HAY (the bale) or BASKET (the Flower Basket), or nothing (the Tiny Backpack)
-function backpack(/** @type {BackOpts} */ { bodyScale, cover, simple, fx }, hay = /** @type {typeof HAY | typeof BASKET | null} */ (null)) {
-  const sz = hay ? hay.size : 1;
+function backpack(/** @type {BackOpts} */ { bodyScale, cover, simple, fx }, hay = /** @type {typeof HAY | typeof BASKET | null} */ (null), look = /** @type {PackLook | null} */ (null)) {
+  const sz = look ? look.size : hay ? hay.size : 1;
   const h = [PACK.size[0] / 2 * fx * sz, PACK.size[1] / 2 * sz, PACK.size[2] / 2 * sz], K = PACK.k;
   const lift = h[1];   // the item frame's origin is on the surface; the pack stands on it
-  const body = roundedBox(h, PACK.r, simple ? (hay ? [5, 2, 4] : [4, 2, 3]) : hay ? [9, 4, 7] : [7, 4, 6], hay ? (hay === HAY ? hayColour : basketColour)(h) : (x, y, z) => (y < -h[1] + 0.012 * K ? shade(PACK_BLUE, 0.85) : PACK_BLUE));
+  const body = roundedBox(h, PACK.r, simple ? (hay ? [5, 2, 4] : [4, 2, 3]) : hay ? [9, 4, 7] : [7, 4, 6], look ? look.paint(h) : hay ? (hay === HAY ? hayColour : basketColour)(h) : (x, y, z) => (y < -h[1] + 0.012 * K ? shade(PACK_BLUE, 0.85) : PACK_BLUE));
   body.translate(0, lift, 0);
-  const parts = hay ? [body, ...hayTrims(h, lift, simple, hay)] : [body, ...packTrims(h, lift, simple, K)];
+  const parts = look ? [body, ...look.trims(h, lift, simple)] : hay ? [body, ...hayTrims(h, lift, simple, hay)] : [body, ...packTrims(h, lift, simple, K)];
   // soft: the top domes up to PACK.puff in the middle and the sides belly out
   // (x × 1 + PACK.belly at mid-height); then the whole pack bends to the back
   const free = (/** @type {number} */ v, /** @type {number} */ hv) => Math.max(0, 1 - (v / hv) ** 2);
@@ -505,6 +508,8 @@ export function buildBackItem(/** @type {unknown} */ id, { bodyScale = TORSO.SCA
   if (id === 'backpack') return backpack(opts).map((g) => mesh(id, g));
   if (id === 'haybalepack' || id === 'flowerbasket') return backpack(opts, id === 'haybalepack' ? HAY : BASKET).map((g) => mesh(id, g));
   if (id === 'jetpack') return jetpack(opts).map((g) => mesh(id, g));
+  const shop = /** @type {((o: BackOpts, kit: typeof BACK_KIT) => THREE.BufferGeometry[]) | undefined} */ (shopEntry('PACKS', id));
+  if (shop) return shop(opts, BACK_KIT).map((g) => mesh(/** @type {string} */ (id), g));
   if (id === 'wings') {
     return [-1, 1].map((side) => {
       const { geo, hinge } = wing(side, opts);
@@ -522,3 +527,6 @@ export function buildBackItem(/** @type {unknown} */ id, { bodyScale = TORSO.SCA
   }
   return [];
 }
+
+// the shop kit's toolbox (src/cat/shopwear.js builds its packs with these)
+export const BACK_KIT = Object.freeze({ backpack, roundedBox, packTrims, paint, rbPoint, grid, shade, mix, rgb, PACK });

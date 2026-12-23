@@ -25,6 +25,15 @@ export const PARIS_LINES = Object.freeze({
   'paris.prompt.loaf': 'E — set the loaf down for the pigeon',
   'paris.prompt.ride': 'E — sit with Zinc by the carousel',
   'paris.prompt.again': 'E — sit with Zinc again',
+  // the iron tower (src/world/paristowerlife.js): what to press at each spot
+  'paris.prompt.towerTelescope': 'E — look through the telescope',
+  'paris.prompt.towerPigeons': 'E — peek at the pigeons',
+  'paris.prompt.towerPaint': 'E — dab some paint',
+  'paris.prompt.towerRivet': 'E — tap the loose rivet',
+  'paris.prompt.towerBird': 'E — send the paper bird',
+  'paris.prompt.towerLook': 'E — sit and look',
+  'paris.prompt.towerLiftUp': 'E — ride the basket up',
+  'paris.prompt.towerLiftDown': 'E — ride the basket down',
   'paris.item.card': 'a postcard',
   'paris.item.loaf': 'a long loaf',
 });
