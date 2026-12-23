@@ -38,14 +38,14 @@ export function createTourBalloon(/** @type {import('./features.js').FeatureCtx}
   label.appendChild(pill);
   for (const type of ['pointerdown', 'pointerup']) label.addEventListener(type, (ev) => ev.stopPropagation()); // a button, not a drag of the map
   label.addEventListener('click', () => tourSeam.open?.());
-  Object.assign(label.dataset, { x: String(at.x), z: String(at.z), h: String(at.h - FLOAT) }); // (where she stands under it: padmap.js)
+  for (const [k, v] of [['x', at.x], ['z', at.z], ['h', at.h - FLOAT]]) label.setAttribute(`data-${k}`, String(v)); // (where she stands under it: padmap.js)
   ctx.view.appendChild(label);
   let clock = 0;
   return {
     tick(dt) {
       if (ctx.reduced() || ctx.lite) return false;
       clock += dt > 0 ? dt : 0;
-      const lit = label.hasAttribute('data-lit'); // (the pad's way is the balloon: it bobs toward her)
+      const lit = label.getAttribute('data-lit') !== null; // (the pad's way is the balloon: it bobs toward her)
       balloon.mesh.position.y = at.h + (lit ? 1.1 : 0.5) * Math.sin(clock * (lit ? 3 : 1.1));
       balloon.mesh.rotation.y = 0.15 * Math.sin(clock * 0.5);
       return true;
