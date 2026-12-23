@@ -85,6 +85,8 @@ export interface StoryItem {
   mesh?: THREE.Object3D;
   x: number;
   z: number;
+  /** how near she must come to be offered it, if further than a carried thing's own reach (metres) */
+  reach?: number;
 }
 
 /** What a story's start(host) is handed (src/placestory/host.js). */
