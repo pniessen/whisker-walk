@@ -39,7 +39,7 @@ export function withPlaythings(life, plan, ctx, mat, colliders) {
   /** @type {Play[]} */
   const all = list.map((p) => {
     const k = KINDS[/** @type {keyof typeof KINDS} */ (p.kind)];
-    if (!k) throw new Error(`lively: ${plan.id}'s plaything ${p.id} is a ${p.kind}, which the kit has no kind called`);
+    if (!k) throw new Error(`lively: ${plan.id}'s plaything ${p.id} is a ${p.kind}, and no such kind is made`);
     const s = p.s ?? 1, y = ground.y(p.x, p.z) + (p.y ?? 0);
     const b = k.build(p.c ?? k.c, mat, { steps: p.steps });
     b.root.position.set(p.x, y, p.z);
@@ -132,6 +132,7 @@ export function withPlaythings(life, plan, ctx, mat, colliders) {
     update(/** @type {number} */ dt, /** @type {number} */ t, /** @type {P3} */ pos, /** @type {unknown} */ camera, /** @type {unknown} */ s) {
       life.update?.(dt, t, pos, camera, s);
       session = /** @type {Walk | null} */ (s) ?? session;
+      if (!pos) return; // a test or a stage may tick it with no cat
       const step = Math.min(0.1, Math.max(0, dt || 0));
       const speed = step > 0 && !first ? Math.hypot(pos.x - cat.x, pos.z - cat.z) / step : 0;
       first = false;
