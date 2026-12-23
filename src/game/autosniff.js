@@ -52,6 +52,6 @@ export function keySniff(session, toast, hop = () => false) {
 }
 
 // The open story step's own words, for a sniff that finds nothing (play-test 15: "Nothing on the breeze" in the Dunes' paw-print step was a dead end), else null.
-function stepWords(session) {
+function stepWords(/** @type {{ story?: { cue?: () => { paused?: boolean, cueText?: string | null } | null } | null }} */ session) {
   try { const c = session.story?.cue?.(); return c && !c.paused && c.cueText ? `Nothing on the breeze. ${c.cueText}.` : null; } catch { return null; }
 }
