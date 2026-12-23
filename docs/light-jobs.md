@@ -35,7 +35,9 @@ thing, and the cat calls.
 
 ## The wiring checklist (the kit import rule, `docs/new-world.md`)
 
-1. `src/jobs/places/<id>.js`: the cats and `RECIPES` (built with the kit). It must **never** import `<id>jobs.js`.
+1. `src/jobs/places/<id>.js`: the cats and `RECIPES` (built with the kit). It must **never** import `<id>jobs.js`. It also
+   calls `registerJobText({...})` with each premise and finish id written out as a literal `phrase('<id>.job.<short>.premise')`
+   (`test/clanphrases.test.js` reads every phrase id as text, so the kit cannot build them).
 2. `src/jobs/places/<id>jobs.js`: `ROWS` (one `R(place, id, short, stats)` each), `WORDS` (premise, finish and `job.name.<place>.<short>`
    for each job), and `registerJobPlace`.
 3. One line each in `src/jobs/allrows.js` and in `PLACE_LOADERS` (`src/jobs/places/registry.js`).
@@ -47,6 +49,8 @@ thing, and the cat calls.
    free of story words, and every point is reachable and clear.
 7. The pin: `JOBPINS_WRITE=1 npx vitest run test/jobskey.test.js` writes `src/jobs/pins/<id>.json`.
    - Where a shell will not take the env prefix: write `"00000000"` into the pin, run the test, and copy in the hash it expects.
+8. The play-test: add the world's id to `WORLDS` in `scripts/playtest/worlds.mjs` if it is not there, then
+   `node scripts/playtest/inventory.mjs` (`test/playtestitems.test.js` wants every job in the inventory).
 
 ## What the kit does not do
 

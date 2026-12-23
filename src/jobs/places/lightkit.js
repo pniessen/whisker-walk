@@ -10,8 +10,7 @@
 // =============================================================================
 import { registerActor, registerStepFx } from '../kindslive.js';
 import { registerEnding } from '../shared.js';
-import { registerJobText } from '../jobtext.js';
-import { THREE, phrase, litMaterial } from '../tools.js';
+import { THREE, litMaterial } from '../tools.js';
 import { ballGeo, boxGeo, prismGeo } from '../itemmeshes.js';
 /** @typedef {import('../../types/jobs.js').PlaceActorOpts} PlaceOpts */
 /** @typedef {import('../../types/jobs.js').JobActorCtx} JobActorCtx */
@@ -108,7 +107,7 @@ export const askerCast = (a) => ({ type: 'cat', who: a.who, name: a.name, coat: 
 function head(/** @type {string} */ place, /** @type {string} */ short, /** @type {XZ} */ endAt) {
   registerKit();
   const id = `${place}-${short}`, premise = `${place}.job.${short}.premise`, finish = `${place}.job.${short}.finish`;
-  registerJobText({ [premise]: () => phrase(premise), [finish]: () => phrase(finish) });
+  // The premise and finish hooks are the world's own (registerJobText in places/<id>.js, ids written out: test/clanphrases.test.js reads them).
   registerEnding(id, ending(id, endAt));
   return { id, place, noticeStill: 0.6, premise, finish, ending: id };
 }

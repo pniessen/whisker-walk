@@ -1,8 +1,8 @@
 # Play-test inventory: every story, job and errand
 
-Written by `node scripts/playtest/inventory.mjs` from `scripts/playtest/items.mjs`, which reads the game's own tables where it has them. 248 items: 244 released, 4 behind a flag. Released ones run first.
+Written by `node scripts/playtest/inventory.mjs` from `scripts/playtest/items.mjs`, which reads the game's own tables where it has them. 259 items: 255 released, 4 behind a flag. Released ones run first.
 
-By kind: story 54, errand of the day 38, finds 12, neighbour quest 4, daily tallies 1, errand 125, job 14.
+By kind: story 56, errand of the day 38, finds 12, neighbour quest 4, daily tallies 1, errand 125, job 23.
 
 ## reef
 
@@ -373,6 +373,9 @@ By kind: story 54, errand of the day 38, finds 12, neighbour quest 4, daily tall
 | Item | Kind | What it is | Released | The judge watches |
 |---|---|---|---|---|
 | `castlehill-story` | story | the story, from arrival | yes | each step the story names (its own cue) and its end |
+| `castlehill-flag` | job | job: flag | yes | every step of the job (the game's own step counter) |
+| `castlehill-apples` | job | job: apples | yes | every step of the job (the game's own step counter) |
+| `castlehill-pads` | job | job: pads | yes | every step of the job (the game's own step counter) |
 
 ## granite
 
@@ -451,6 +454,24 @@ By kind: story 54, errand of the day 38, finds 12, neighbour quest 4, daily tall
 | Item | Kind | What it is | Released | The judge watches |
 |---|---|---|---|---|
 | `arches-story` | story | the story, from arrival | yes | each step the story names (its own cue) and its end |
+
+## piratecove
+
+| Item | Kind | What it is | Released | The judge watches |
+|---|---|---|---|---|
+| `piratecove-story` | story | the story, from arrival | yes | each step the story names (its own cue) and its end |
+| `piratecove-kite` | job | job: kite | yes | every step of the job (the game's own step counter) |
+| `piratecove-shells` | job | job: shells | yes | every step of the job (the game's own step counter) |
+| `piratecove-pads` | job | job: pads | yes | every step of the job (the game's own step counter) |
+
+## nightmarket
+
+| Item | Kind | What it is | Released | The judge watches |
+|---|---|---|---|---|
+| `nightmarket-story` | story | the story, from arrival | yes | each step the story names (its own cue) and its end |
+| `nightmarket-parcel` | job | job: parcel | yes | every step of the job (the game's own step counter) |
+| `nightmarket-beads` | job | job: beads | yes | every step of the job (the game's own step counter) |
+| `nightmarket-pads` | job | job: pads | yes | every step of the job (the game's own step counter) |
 
 ## Not judged
 

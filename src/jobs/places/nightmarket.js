@@ -7,6 +7,8 @@
 // No timer, no way to fail. The words are in nightmarketjobs.js (never imported here: docs/new-world.md).
 // =============================================================================
 import { carryJob, findJob, rhythmJob } from './lightkit.js';
+import { registerJobText } from '../jobtext.js';
+import { phrase } from '../tools.js';
 
 const SESAME = { who: 'sesame', name: 'Sesame', coat: { eyes: 'green', base: 0x2b2b30, belly: 0xf4f0e8, accent: 0x15151a, scale: 1 }, at: { x: 33, z: 7 }, faces: { x: 24, z: 6 } };
 const LYCHEE = { who: 'lychee', name: 'Lychee', coat: { eyes: 'tabby', base: 0xe0a060, belly: 0xfff0dc, accent: 0xb06a2c, scale: 1, stripes: true }, at: { x: -26, z: 6 }, faces: { x: -30, z: 6 } };
@@ -24,6 +26,13 @@ export const BEADS_JOB = findJob({
 export const PADS_JOB = rhythmJob({
   place: 'nightmarket', short: 'pads', icon: '🎵', asker: PLUM, pads: [{ x: -15, z: -21 }, { x: -13, z: -18 }, { x: -15, z: -15 }], mid: { x: -14, z: -18 }, order: [1, 2, 0],
   askSight: 'Plum, a grey cat in the north lane, calls; three coloured pads glow on the stones past the cat',
+});
+
+// The words, ids written out (test/clanphrases.test.js reads every phrase id as a literal).
+registerJobText({
+  'nightmarket.job.parcel.premise': () => phrase('nightmarket.job.parcel.premise'), 'nightmarket.job.parcel.finish': () => phrase('nightmarket.job.parcel.finish'),
+  'nightmarket.job.beads.premise': () => phrase('nightmarket.job.beads.premise'), 'nightmarket.job.beads.finish': () => phrase('nightmarket.job.beads.finish'),
+  'nightmarket.job.pads.premise': () => phrase('nightmarket.job.pads.premise'), 'nightmarket.job.pads.finish': () => phrase('nightmarket.job.pads.finish'),
 });
 
 export const RECIPES = Object.freeze([PARCEL_JOB, BEADS_JOB, PADS_JOB]);
