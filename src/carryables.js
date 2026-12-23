@@ -143,7 +143,7 @@ function collect(/** @type {THREE.Object3D} */ root, /** @type {Set<THREE.Buffer
 // createCarryables(scene, list) — list is [{ id, kind, x, z }] (propsFor's
 // carryables). Items start on the ground at their home.
 // Gorge part 1: items rest on `ground` (FLAT_GROUND: y 0), at home and put down.
-/** @typedef {{ id: string, kind: string, label?: string, mesh: THREE.Object3D, onGround: boolean, holder: THREE.Object3D | null, homeX: number, homeZ: number, lift: number, job?: boolean }} CarryItem */
+/** @typedef {{ id: string, kind: string, label?: string, mesh: THREE.Object3D, onGround: boolean, holder: THREE.Object3D | null, homeX: number, homeZ: number, lift: number, job?: boolean, reach?: number }} CarryItem */
 /** @typedef {{ id: string, kind: string, x: number, z: number, label?: string, mesh?: THREE.Object3D }} CarrySpec */
 export function createCarryables(/** @type {THREE.Object3D} */ scene, /** @type {CarrySpec[] | null | undefined} */ list, { ground = FLAT_GROUND } = /** @type {{ ground?: typeof FLAT_GROUND }} */ ({})) {
   const items = /** @type {CarryItem[]} */ ([]);
@@ -199,11 +199,11 @@ export function createCarryables(/** @type {THREE.Object3D} */ scene, /** @type 
     // The nearest item lying on the ground within maxDist (horizontal), or null; `jobOnly`: a job's or a story's own things alone.
     nearest(/** @type {{ x: number, z: number }} */ pos, /** @type {number} */ maxDist, jobOnly = false) {
       let best = /** @type {CarryItem | null} */ (null);
-      let bestD = maxDist;
+      let bestD = Infinity;
       for (const it of items) {
         if (!it.onGround || (jobOnly && !it.job)) continue;
         const d = Math.hypot(it.mesh.position.x - pos.x, it.mesh.position.z - pos.z);
-        if (d <= bestD) {
+        if (d <= Math.max(maxDist, it.reach ?? 0) && d <= bestD) { // (a story's own thing may reach further, so a running cat is offered it in time)
           bestD = d;
           best = it;
         }

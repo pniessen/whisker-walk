@@ -1,0 +1,201 @@
+#!/usr/bin/env node
+// Bakes a lively plan's clusters onto anchors (docs/lively.md): `node scripts/livelyplace.mjs <world> [--dry]`.
+// It builds the world, takes its trunks, rocks, posts and walls (the colliders of 0.25 to 3 m) and the plan's stacks as anchors, and gives each a spot
+// a cluster may take (src/world/lively/anchor.js). It keeps about two thirds of the old clusters' count, each made of the family's one large, two middle and
+// some small pieces, at least 7 m apart, nearest first to where the old ones stood. A spot is refused when a piece is off the map, in water, on or by a path,
+// in a collider, by the spawn, a prompt, a find, an animal or a scenic, on a slope, or when it cuts her walk off from ground she reached before.
+// Then it trims small pieces until the plan's triangles are under `--tris N` (or the world's ceiling below), and rewrites the plan's `clusters: [` block.
+import { readFileSync, writeFileSync } from 'node:fs';
+import { createServer } from 'vite';
+
+const WORLDS = {
+  hollow: { stages: ['hollowstages', 'loadHollowStages'], plan: 'hollowplan', water: null, ceiling: 5776, was: 12 },
+  bonebrook: { stages: ['bonebrookstages', 'loadBonebrookStages'], plan: 'bonebrookplan', water: 'brook', ceiling: 5720, was: 12 },
+  bamboo: { stages: ['bamboostages', 'loadBambooStages'], plan: 'bamboomistplan', water: 'inWater', ceiling: 7416, was: 16 },
+  cenote: { stages: ['cenotestages', 'loadCenoteStages'], plan: 'cenotepuebloplan', water: 'inWater', ceiling: 8540, was: 19 },
+  fjord: { stages: ['fjordstages', 'loadFjordStages'], plan: 'fjordharbourplan', water: 'inWater', ceiling: 6300, was: 12 },
+  souk: { stages: ['soukstages', 'loadSoukStages'], plan: 'marrakechsoukplan', water: 'inWater', ceiling: 9850, was: 12 },
+  alpine: { stages: ['alpinestages', 'loadAlpineStages'], plan: 'alpinevillageplan', water: 'inWater', ceiling: 6726, was: 14 },
+  aurora: { stages: ['aurorastages', 'loadAuroraStages'], plan: 'auroraplan', water: null, ceiling: 4688, was: 12 },
+  hillpath: { stages: ['hillpathstages', 'loadHillpathStages'], plan: 'hillpathplan', water: 'inWater', ceiling: 4636, was: 8 },
+  silverleaf: { stages: ['silverleafstages', 'loadSilverleafStages'], plan: 'silverleafplan', water: 'inWater', ceiling: 5436, was: 13 },
+  redrockdesert: { stages: ['redrockdesertstages', 'loadRedrockdesertStages'], plan: 'redrockdesertplan', water: 'inWater', ceiling: 5500, was: 9, drop: ['jar', 'pot'] },
+  scentmeadow: { stages: ['scentmeadowstages', 'loadScentmeadowStages'], plan: 'scentmeadowplan', water: null, ceiling: 5500, was: 10, drop: ['logs', 'snag'] },
+  scottishhighlands: { stages: ['scottishhighlandsstages', 'loadScottishhighlandsStages'], plan: 'scottishhighlandsplan', water: 'inWater', ceiling: 5500, was: 11, drop: ['logs', 'snag', 'mushrooms', 'cones', 'fern', 'stick'] },
+  steppe: { stages: ['steppestages', 'loadSteppeStages'], plan: 'steppeplan', water: 'inWater', ceiling: 7000, was: 24, drop: ['logs', 'snag', 'mushrooms', 'cones', 'fern', 'stick'] },
+  arches: { stages: ['archesstages', 'loadArchesStages'], plan: 'archesplan', water: 'inWater', ceiling: 6000, was: 12 },
+  kettle: { stages: ['kettlestages', 'loadKettleStages'], plan: 'kettleplan', water: 'inWater', ceiling: 3410, was: 13 },
+  kettlequay: { stages: ['kettlequaystages', 'loadKettlequayStages'], plan: 'istanbulcatsplan', water: 'inWater', ceiling: 6000, was: 13 },
+  lavender: { stages: ['lavenderstages', 'loadLavenderStages'], plan: 'lavendervalleyplan', water: 'inWater', ceiling: 6000, was: 12 },
+};
+const id =process.argv[2], dry = process.argv.includes('--dry');
+const w = WORLDS[id];
+if (!w) { console.error(`usage: node scripts/livelyplace.mjs <${Object.keys(WORLDS).join('|')}> [--dry] [--tris N]`); process.exit(2); }
+const ti = process.argv.indexOf('--tris'), ceiling = ti > 0 ? Number(process.argv[ti + 1]) : w.ceiling;
+
+const ctx = () => new Proxy({}, { get: (_t, k) => k === 'getImageData' ? (_x, _y, ww, h) => ({ data: new Uint8ClampedArray(ww * h * 4) }) : (k === 'createLinearGradient' || k === 'createRadialGradient') ? () => ({ addColorStop() {} }) : () => {} });
+globalThis.document = { createElement: () => ({ width: 0, height: 0, getContext: ctx, style: {} }) };
+const vite = await createServer({ mode: 'test', server: { middlewareMode: true, hmr: false, watch: null }, appType: 'custom', logLevel: 'error', optimizeDeps: { noDiscovery: true, include: [] } });
+
+const CAT_R = 0.35, STEP = 0.5, GAP = 7, NEAR_STACK = 2;
+const tris = (meshes) => meshes.reduce((n, m) => n + (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3, 0);
+const r2 = (v) => Math.round(v * 100) / 100;
+
+try {
+  const THREE = await vite.ssrLoadModule('three');
+  const load = (p) => vite.ssrLoadModule(p);
+  await (await load(`/src/world/${w.stages[0]}.js`))[w.stages[1]]();
+  const scene = new THREE.Scene();
+  const area = (await load(`/src/world/${id}.js`)).build(scene);
+  const { PLAN } = await load(`/src/world/lively/plans/${id}.js`);
+  const wp = await load(`/src/world/${w.plan}.js`);
+  const { clusterColliders } = await load('/src/world/lively/plan.js');
+  const { drawPlan, STACKS } = await load('/src/world/lively/draw.js');
+  const { familyOf, familyPiece } = await load('/src/world/lively/families.js');
+  const { SOLID_R } = await load('/src/world/lively/pieces.js');
+  const { anchorSpots, composeCluster } = await load('/src/world/lively/anchor.js');
+
+  const water = w.water === 'brook' ? (x, z) => wp.brookGap(x, z) < 0.4 : w.water ? wp.inWater : () => false;
+  const pathGap = wp.pathGap;
+  const gy = (x, z) => area.ground?.y?.(x, z) ?? 0;
+  const B = area.bounds;
+  const stacks = PLAN.stacks ?? [];
+  const old = PLAN.clusters ?? [];
+  const mineOld = clusterColliders(PLAN);
+  const isStack = (c) => stacks.some((s) => s.x === c.x && s.z === c.z);
+  const theirs = area.colliders.filter((c) => c.r != null && !isStack(c) && !mineOld.some((k) => k.x === c.x && k.z === c.z));
+  const kept = old.filter((cl) => cl.y != null); // a cluster up on a roof stays where its plan put it
+  const N = Math.max(8, Math.round(((w.was ?? old.length) * 2) / 3)) - kept.length; // `was`: the count before the first bake, so a re-bake does not cut again
+
+  // The things a cluster keeps its distance from, each [x, z, gap].
+  const avoid = [
+    [area.spawn.x, area.spawn.z, 4],
+    ...[...(PLAN.tips ?? []), ...(PLAN.boxes ?? []), ...(PLAN.yarn ?? []), ...(PLAN.playthings ?? [])].map((p) => [p.x, p.z, 2.5]),
+    ...(PLAN.finds ?? []).filter((f) => !f.on).map((f) => [f.x, f.z, 1.5]),
+    ...[...(PLAN.animals ?? []), ...(PLAN.strayHomes ?? []), ...(PLAN.moments ?? []).map((m) => m.from)].map((p) => [p.x, p.z, 1.2]),
+    ...(PLAN.scenics ?? []).map((s) => [s.x, s.z, 1]),
+    ...(area.tippables ?? []).filter((t) => !(PLAN.tips ?? []).some((p) => p.x === t.x && p.z === t.z)).map((t) => [t.x, t.z, 2.5]),
+  ];
+
+  // The walk: cells free of the world's own colliders and the stacks, then a flood from the spawn.
+  const nx = Math.round((B.maxX - B.minX) / STEP) + 1, nz = Math.round((B.maxZ - B.minZ) / STEP) + 1;
+  const cx = (i) => B.minX + i * STEP, cz = (j) => B.minZ + j * STEP;
+  const fixed = area.colliders.filter((c) => c.r != null && !mineOld.some((k) => k.x === c.x && k.z === c.z));
+  const blocked = new Uint8Array(nx * nz);
+  for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
+    const x = cx(i), z = cz(j);
+    if (water === wp.inWater && water(x, z)) blocked[i * nz + j] = 1; // (bonebrook's brook is waded, so it blocks no walk)
+    else if (fixed.some((c) => Math.hypot(x - c.x, z - c.z) < c.r + CAT_R)) blocked[i * nz + j] = 1;
+  }
+  const H = new Float32Array(nx * nz);
+  for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) H[i * nz + j] = gy(cx(i), cz(j));
+  const stamp = (grid, solids) => {
+    for (const c of solids) {
+      const rr = c.r + CAT_R;
+      for (let i = Math.max(0, Math.floor((c.x - rr - B.minX) / STEP)); i <= Math.min(nx - 1, Math.ceil((c.x + rr - B.minX) / STEP)); i++)
+        for (let j = Math.max(0, Math.floor((c.z - rr - B.minZ) / STEP)); j <= Math.min(nz - 1, Math.ceil((c.z + rr - B.minZ) / STEP)); j++)
+          if (Math.hypot(cx(i) - c.x, cz(j) - c.z) < rr) grid[i * nz + j] = 1;
+    }
+  };
+  const flood = (grid) => {
+    const seen = new Uint8Array(nx * nz);
+    const si = Math.round((area.spawn.x - B.minX) / STEP), sj = Math.round((area.spawn.z - B.minZ) / STEP);
+    const todo = [si * nz + sj];
+    seen[todo[0]] = 1;
+    while (todo.length) {
+      const k = todo.pop(), i = Math.floor(k / nz), j = k % nz;
+      for (const [p, q] of [[i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]]) {
+        if (p < 0 || q < 0 || p >= nx || q >= nz) continue;
+        const m = p * nz + q;
+        if (seen[m] || grid[m] || Math.abs(H[m] - H[k]) > 0.6) continue;
+        seen[m] = 1;
+        todo.push(m);
+      }
+    }
+    return seen;
+  };
+  const base = flood(blocked);
+
+  // The family a cluster at (x, z) is made of: a dig camp's round bonebrook's tent, frame and fragment crates; the world's own elsewhere.
+  const digAt = (x, z) => id === 'bonebrook' && ([[wp.TENT.x, wp.TENT.z, 6.5], [wp.FRAME.x, wp.FRAME.z, 5.5], ...stacks.filter((s) => s.family === 'dig').map((s) => [s.x, s.z, 4])]).some(([ax, az, d]) => Math.hypot(x - ax, z - az) < d);
+  const famName = (x, z) => (digAt(x, z) ? 'dig' : undefined);
+
+  // The anchors: the world's trunks, rocks, posts and wall stones, and the plan's stacks.
+  const anchors = [...theirs.filter((c) => c.r >= 0.25 && c.r <= 3), ...stacks.map((s) => ({ x: s.x, z: s.z, r: STACKS[s.kind].r, stack: s.id }))];
+  const world = (cl, dx, dz) => { const c = Math.cos(cl.yaw), s = Math.sin(cl.yaw); return [cl.x + dx * c + dz * s, cl.z - dx * s + dz * c]; };
+  const solidsOf = (cl) => {
+    const fam = familyOf(PLAN, cl.family);
+    return cl.pieces.map(([k, dx, dz, o = {}]) => { const kind = familyPiece(fam, k).kind; const [x, z] = world(cl, dx, dz); return { kind, x, z, r: (SOLID_R[kind] ?? 0.2) * (o.s ?? 1), solid: !!SOLID_R[kind] }; });
+  };
+  const why = {};
+  const no = (k) => { why[k] = (why[k] ?? 0) + 1; return false; };
+  const accepted = [];
+  const ok = (cl, anchor) => {
+    const ps = solidsOf(cl), R = 1.4;
+    for (const p of ps) {
+      if (p.x < B.minX + 1 || p.x > B.maxX - 1 || p.z < B.minZ + 1 || p.z > B.maxZ - 1) return no('bounds');
+      if (water(p.x, p.z)) return no('water');
+      if (pathGap(p.x, p.z) < p.r + 0.3) return no('path');
+      for (const c of theirs) if (Math.hypot(p.x - c.x, p.z - c.z) < c.r + p.r + 0.02) return no('collider');
+      for (const s of stacks) if (Math.hypot(p.x - s.x, p.z - s.z) < STACKS[s.kind].r + p.r + 0.05) return no('stack');
+    }
+    const hs = ps.map((p) => gy(p.x, p.z));
+    if (Math.max(...hs) - Math.min(...hs) > 0.35) return no('slope');
+    for (const [x, z, g] of avoid) if (Math.hypot(cl.x - x, cl.z - z) < g + R) return no('avoid');
+    for (const s of stacks) if (s.id !== anchor.stack && Math.hypot(cl.x - s.x, cl.z - s.z) < NEAR_STACK + R) return no('other stack');
+    for (const a of accepted) if (Math.hypot(cl.x - a.x, cl.z - a.z) < GAP) return no('gap');
+    // Her walk: the cluster may cover ground, never shut a pocket of free ground off from the spawn.
+    const grid = blocked.slice();
+    stamp(grid, [...accepted, cl].flatMap((a) => solidsOf(a).filter((p) => p.solid)));
+    const seen = flood(grid);
+    let lost = 0;
+    for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
+      const m = i * nz + j;
+      if (base[m] && !seen[m] && !grid[m]) lost++; // a free cell she could reach before and cannot now: a pocket the cluster shut
+    }
+    if (lost > 0) return no('walk');
+    return true;
+  };
+
+  const spots = anchors.flatMap((a) => anchorSpots(a).map((s) => ({ ...s, anchor: a })));
+  const oldNear = (s) => old.length ? Math.min(...old.map((o) => Math.hypot(s.x - o.x, s.z - o.z))) : (Math.abs(Math.sin(s.x * 12.9898 + s.z * 78.233) * 43758.5453) % 1); // (no old clusters: a seeded shuffle, so the anchors are not taken in a row)
+  spots.sort((a, b) => oldNear(a) - oldNear(b));
+  for (const s of spots) {
+    if (accepted.length >= N) break;
+    const family = famName(s.x, s.z);
+    const fpal = familyOf(PLAN, family).palette, dropped = w.drop ?? [];
+    const pal = Object.fromEntries(Object.entries(fpal).map(([k, v]) => [k, v.filter((x) => !dropped.includes(x))])); // (a world's own drop list leaves the palette, so a cluster still has three)
+    const cl = { x: r2(s.x), z: r2(s.z), yaw: r2(s.yaw), ...(family ? { family } : {}), pieces: composeCluster(pal, r2(s.x), r2(s.z)) };
+    if (ok(cl, s.anchor)) { cl.anchor = s.anchor; accepted.push(cl); }
+  }
+  console.log(`${id}: ${old.length} old clusters, ${accepted.length} of ${N} placed on ${anchors.length} anchors (${spots.length} spots); refused`, why);
+
+  // Fewer triangles than the ceiling: drop the last small piece (or the leaner) from the heaviest clusters in turn, keeping four.
+  const livelyNow = (() => { let n = 0; scene.traverse((o) => { if (o.isMesh && o.name.startsWith('lively:')) n += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; }); return n; })();
+  const extra = livelyNow - tris(drawPlan(PLAN, { y: gy }));
+  const clean = (cl) => { const { anchor, ...rest } = cl; void anchor; return rest; };
+  const planOf = () => ({ ...PLAN, clusters: [...kept, ...accepted.map(clean)] });
+  const count = () => tris(drawPlan(planOf(), { y: gy })) + extra;
+  let t = count(), guard = 0;
+  while (t > ceiling && guard++ < 200) {
+    const pieceTris = (cl) => tris(drawPlan({ ...PLAN, clusters: [clean(cl)], stacks: [], boxes: [], walls: [], roofs: [] }, { y: gy }));
+    const heavy = accepted.filter((cl) => cl.pieces.length > 4).sort((a, b) => pieceTris(b) - pieceTris(a))[0];
+    if (!heavy) break;
+    heavy.pieces.splice(heavy.pieces.length - 1, 1);
+    t = count();
+  }
+  console.log(`${id}: lively triangles ${Math.round(livelyNow)} before, ${Math.round(t)} now (ceiling ${ceiling}); pieces ${accepted.map((c) => c.pieces.length).join(' ')}`);
+  for (const cl of accepted) console.log(`  ${cl.x},${cl.z} on ${cl.anchor.stack ?? `${r2(cl.anchor.x)},${r2(cl.anchor.z)} r${r2(cl.anchor.r)}`}${cl.family ? ` (${cl.family})` : ''}: ${cl.pieces.map((p) => p[0]).join(' ')}`);
+  if (accepted.length < N) { console.error(`${id}: only ${accepted.length} of ${N} clusters found a spot; plan left as it was`); process.exitCode = 1; }
+  else if (!dry) {
+    const file = `src/world/lively/plans/${id}.js`;
+    const src = readFileSync(file, 'utf8');
+    const piece = ([k, dx, dz, o]) => `['${k}', ${r2(dx)}, ${r2(dz)}${o && Object.keys(o).length ? `, { ${Object.entries(o).map(([a, b]) => `${a}: ${r2(b)}`).join(', ')} }` : ''}]`;
+    const line = (cl) => `    { x: ${cl.x}, z: ${cl.z}${cl.y != null ? `, y: ${cl.y}` : ''}, yaw: ${r2(cl.yaw ?? 0)}${cl.family ? `, family: '${cl.family}'` : ''}, pieces: [${cl.pieces.map(piece).join(', ')}] },`;
+    const block = `  clusters: [ // baked by scripts/livelyplace.mjs: each leans on an anchor (docs/lively.md)\n${[...kept, ...accepted].map(line).join('\n')}\n  ],\n`;
+    const out = src.replace(/  clusters: \[[^\n]*\n(?:    [^\n]*\n)*?  \],\n/, block);
+    if (out === src) throw new Error('clusters block not found');
+    writeFileSync(file, out);
+    console.log(`${id}: wrote ${file}`);
+  }
+} finally { await vite.close(); }

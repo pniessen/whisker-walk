@@ -100,7 +100,7 @@ function mouseOn(/** @type {HTMLElement} */ stopsEl, /** @type {() => void} */ a
 export function arrange(flags, scene, walker, stopsEl) {
   liftOverCat(flags, scene, walker);
   const card = stopsEl.closest?.('.wwm')?.querySelector('[data-wwm-card]')?.getAttribute('data-wwm-card') ?? null;
-  const pointed = mouseOn(stopsEl, () => arrange(flags, scene, walker, stopsEl)) ?? card;
+  const pointed = mouseOn(stopsEl, () => arrange(flags, scene, walker, stopsEl)) ?? card ?? stopsEl.querySelector?.('.wwm-lit')?.getAttribute?.('data-wwm-stop') ?? null;
   layNames(flags, { view: { w: stopsEl.clientWidth, h: stopsEl.clientHeight }, whole: !!scene.overview, pointed, own: !!scene.style?.declutter });
 }
 

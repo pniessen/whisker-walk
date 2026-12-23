@@ -24,10 +24,14 @@ html.laptop:not(.tv) .wwm-go kbd { display: inline-block; }
 .wwm-btn:hover { background: rgba(28, 36, 49, .95); }
 .wwm-btn:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 .wwm-x { position: absolute; top: 6px; right: 6px; width: 44px; height: 44px; padding: 0; border-radius: 50%; border: 1.5px solid #5b6c88; background: rgba(28, 36, 49, .95); color: #f1e0c2; font: inherit; cursor: pointer; }
-.wwm-list { position: absolute; inset: 0 0 52px; display: flex; flex-direction: column; border-radius: 14px; background: #1c2431; border: 1.5px solid #5b6c88; z-index: 4; overflow: hidden; }
+.wwm-list { position: absolute; inset: 0 0 52px; display: flex; flex-direction: column; border-radius: 14px; background: #1c2431; border: 1.5px solid #5b6c88; z-index: 4; overflow-x: hidden; overflow-y: auto; }
 .wwm-list-head { position: relative; display: flex; align-items: center; min-height: 56px; padding: 0 60px 0 14px; }
 .wwm-list-head h3 { margin: 0; font-size: 1.1rem; }
 .wwm-list ul { flex: 1 1 auto; overflow-y: auto; margin: 0; padding: 0 8px 8px; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px; align-content: start; }
+.wwm-reglist { flex: 0 0 auto; padding: 0 0 6px; }
+.wwm-reglist ul { flex: none; overflow: visible; }
+.wwm-reglist h4 { display: inline-block; margin: 8px 14px 4px; font-size: 1rem; }
+.wwm-region-count { font-size: .75rem; font-weight: 700; color: #f2c230; }
 .wwm-row { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 48px; padding: 6px 12px; border-radius: 12px; border: 1.5px solid #3d4a63; background: rgba(61, 74, 99, .35); color: #f1e0c2; font: inherit; text-align: left; cursor: pointer; }
 .wwm-row.here { border-color: #f2c230; }
 .wwm-row.shut { opacity: .78; }

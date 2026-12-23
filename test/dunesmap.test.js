@@ -139,7 +139,7 @@ describe('Dune Oasis on the maps: on for everyone', () => {
   });
 
   it('behind a gate on its road until the River has been walked twice', async () => {
-    const { CATALOG, model } = await load('');
+    const { CATALOG, model } = await load('?landscape=0');
     const s = { ...save(CATALOG, 1), unlocked: { cats: ['tabby'], accessories: [], areas: ['neighborhood', 'woods', 'river'] } };
     const m = model.walkMapModel(s, CATALOG);
     expect(m.blocked).toContain('dunes');

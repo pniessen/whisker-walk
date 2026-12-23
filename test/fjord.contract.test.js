@@ -114,6 +114,8 @@ describe('Fjord Harbour: the built place', () => {
     expect(area.name).toBe('Fjord Harbour');
     expect(area.bounds).toEqual(P.FJORDHARBOUR_BOUNDS);
     expect(area.spawn).toEqual(P.FJORDHARBOUR_SPAWN);
+    const ahead = { x: -Math.sin(area.spawnFace ?? 0), z: -Math.cos(area.spawnFace ?? 0) }, to = { x: LP.OTTER.spot.x - P.FJORDHARBOUR_SPAWN.x, z: LP.OTTER.spot.z - P.FJORDHARBOUR_SPAWN.z }; // (play-test 15: she starts looking at Tangle, not the sea)
+    expect((ahead.x * to.x + ahead.z * to.z) / Math.hypot(to.x, to.z)).toBeGreaterThan(0.97);
     expect(area.colliders).toEqual(colliders);
     expect(area.ground).toBe(G);
     expect(area.waters).toEqual([]);
@@ -281,7 +283,7 @@ describe('Fjord Harbour: the story (The Drying Day, slice 3)', () => {
       addCollider: () => {},
       addItem: (/** @type {any} */ it) => { items.set(it.id, { x: it.x, z: it.z }); return true; },
       removeItem: (/** @type {string} */ id) => { items.delete(id); if (held.id === id) held.id = null; },
-      holding: () => held.id,
+      holding: () => held.id, hold: (/** @type {string} */ id) => { held.id = id; return true; },
       advance: never('advance'), finish: never('finish'), part: never('part'), rank: never('rank'), setFlags: never('setFlags'), keep: never('keep'), best: never('best'), time: never('time'), setSlot: never('setSlot'),
     };
     let t = 0;
@@ -359,7 +361,9 @@ describe('Fjord Harbour: the story (The Drying Day, slice 3)', () => {
     expect(rig.items.size).toBe(3);
     rig.at(FB.RACK_STAND[0]);
     expect(rig.story.prompt(rig.cat.position)).toBeNull(); // (no fish in her mouth: nothing to hang)
-    rig.pick('fish0'); rig.at(FB.RACK_STAND[0]);
+    rig.at({ x: FB.FISH_SPOTS[0].x - 2.5, z: FB.FISH_SPOTS[0].z }); // (play-test 15: E picks a fish up from a step or two away, not only right beside it)
+    expect(rig.story.prompt(rig.cat.position)).toBe(lines['fjord.prompt.take']);
+    rig.press(); expect(rig.story.cue().key).toBe('2.rack.0');    rig.pick('fish0'); rig.at(FB.RACK_STAND[0]);
     expect(rig.story.prompt(rig.cat.position)).toBe(lines['fjord.prompt.fish']);
     rig.press();
     expect(rig.story.state.hung).toBe(1);

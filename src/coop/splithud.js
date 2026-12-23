@@ -149,8 +149,8 @@ export function createSplitHud(/** @type {{ doc?: Document, deps?: import('../ty
       if (d) d.textContent = two;
       b.job.replaceChildren(...story.shown.map((n) => n.cloneNode(true)));
       b.job.classList.toggle('hidden', !story.shown.length);
-      b.goals.innerHTML = g?.innerHTML ?? '';
-      const open = !story.running && !!g && !g.classList.contains('hidden') && /class="goal [^"]*\bnext\b/.test(b.goals.innerHTML);
+      const fold = !!g?.classList.contains('folded'); if (fold) b.goals.textContent = `${g?.dataset?.head ?? ''} ▾`; else b.goals.innerHTML = g?.innerHTML ?? ''; // (folded: its one line, "Errands: later", src/storyfirst.js)
+      const open = !story.running && !!g && !g.classList.contains('hidden') && (fold || /class="goal [^"]*\bnext\b/.test(b.goals.innerHTML));
       b.goals.classList.toggle('hidden', !open);
       b.badges.innerHTML = bd?.innerHTML ?? '';
       b.badges.classList.toggle('hidden', !bd || bd.classList.contains('hidden') || !bd.children.length);
@@ -218,7 +218,7 @@ export function createSplitHud(/** @type {{ doc?: Document, deps?: import('../ty
       v.cx = /** @type {import('../types/coop.js').XYZ} */ (p[i]).x; v.cz = /** @type {import('../types/coop.js').XYZ} */ (p[i]).z; v.heading = Math.atan2(e[8], e[10]); // the map's heading: atan2(-f.x, -f.z)
       const f = /** @type {NonNullable<typeof b.frame>} */ (b.frame);
       f.race = s.race; f.quest = s.quest; f.scenics = s.areaData.scenics ?? []; f.visitedScenics = s.scenicsVisited ?? f.visitedScenics;
-      f.camp = s.campMarker; f.posts = s.postMarkers; f.ladder = s.areaId === 'reef'; f.cuePin = s.cuePin ?? null; // (the open step's gold pin, on both maps)
+      f.camp = s.campMarker; f.posts = s.postMarkers; f.ladder = s.areaId === 'reef'; f.cuePin = (i === 1 && s.cuePin ? s.cueRoute?.pinFor(/** @type {import('../types/coop.js').XYZ} */ (p[1]), s.cuePin) : null) ?? s.cuePin ?? null; // (the open step's gold pin, on both maps; the second cat's on her own way round, cueroute.js)
       const o = p[1 - i];
       f.remotes[0].x = o?.x ?? 0; f.remotes[0].z = o?.z ?? 0;
       b.mini.update(v, f);
