@@ -50,6 +50,7 @@
     row.forEach(([, make], i) => { const g = make(i * 6.5 - 20); g.traverse((o) => { if (o.isMesh) { o.castShadow = true; } }); scene.add(g); spots.push({ x: i * 6.5 - 20, z: 0 }); });
     row.forEach(([, make], i) => { const g = make(i * 6.5 - 20 + 2.3 + (i % 3) * 0.7); g.position.z += 6; g.traverse((o) => { if (o.isMesh) o.castShadow = true; }); scene.add(g); });
   } else {
+    if (!Object.hasOwn(LOAD, world)) throw new Error(`unknown ?world=${world}`); // only the names listed above are called
     const { build } = await LOAD[world]();
     const area = await build(scene, { wind });
     mergeStaticProps(scene);
