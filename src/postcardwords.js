@@ -38,6 +38,7 @@ export const POSTCARD_ROWS = Object.freeze({
   bonebrook: { look: 'Look for the big tent at the dig.', fact: 'Fossil footprints can show how dinosaurs walked, long, long ago.' },
   clockbend: { look: 'Look for the old bus in the village.', fact: 'Ravens are very clever birds that can work out puzzles.' },
   greatwall: { look: 'Look for the beacon towers on the wall.', fact: 'Baby hares are born with fur and with their eyes already open.' },
+  tumbleford: { look: 'Look for the tall windmill out past the town.' },
   silverleaf: { look: 'Look for the temple among the silver leaves.', fact: 'Olive leaves are silvery underneath.' },
   polder: { look: 'Look for the windmill beside the water.', fact: 'A tulip bulb stores food, ready for the plant to grow again.' },
   castlehill: { look: 'Look for the drawbridge at the castle.', fact: 'A pulley lets you lift something up by pulling down on a rope.' },
