@@ -31,7 +31,8 @@ Species and settings are only a guide: the colours (`colors`, `foam`, `wet`, `co
 ## Five lines each (paste into a lazy stage; `scene`, `waters`, `reducedMotion` and `tier` are the world's own)
 
 ```js
-import { makeShoreline, makeStones, makeWaterPlants, shallowSpots, makeRipples, makeFall, makeDrift, makeMist } from './naturewater.js';
+import { makeShoreline, makeStones, makeWaterPlants, shallowSpots, makeRipples, makeFall, makeDrift } from './naturewater.js';
+import { makeMist } from './naturedriftmist.js'; // the mist is not in the barrel: a place that used it through the barrel pulled it into every water place's shared chunk
 const base = { seed: 7, tier, reducedMotion }, parts = [];            // tier: 'high' | 'low' | 'lite' or the walk's tier object
 const spots = shallowSpots({ waters, count: 60, seed: 7 });           // seeded places in the shallows, from the world's own waters
 parts.push(makeShoreline({ ...base, waters, y: 0.03, water: LOOK.water, light: LOOK.hemiSky }));   // y: the water surface's height; strength 0 (still: no foam) by default, 0.3 calm, 1 a beach

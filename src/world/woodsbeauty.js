@@ -2,6 +2,7 @@ import { hash01 } from './builder.js';
 import { lin, scale3 } from './dressing.js';
 import { tri, sliver } from './forestfloor.js';
 import { segDist } from '../segdist.js';
+import { treesOld } from '../treesflag.js';
 
 // The Woods beauty round (docs/beauty-backlog.md WDS-1 and WDS-3). The sun
 // dapples and the yellower greens are vertex colour on the ground
@@ -160,7 +161,8 @@ export function woodsBeauty(/** @type {{ trees: readonly import('../types/woods.
     twigs, roots, rings, tufts, items,
     draw(/** @type {import('./dressing.js').Tris} */ t) {
       for (const [x, z] of twigs) twig(t, x, z);
-      for (const r of roots) for (const k of r.rs) root(t, r.x, r.z, r.scale, k);
+      // the flat ribs round the foot (the flat brown star) go with the new trees, whose trunks grow real roots (treetrunks.js)
+      if (treesOld()) for (const r of roots) for (const k of r.rs) root(t, r.x, r.z, r.scale, k);
       for (const r of rings) r.pts.forEach(([x, z], i) => toadstool(t, x, z, i));
       for (const [x, z] of tufts) tuft(t, x, z);
     },

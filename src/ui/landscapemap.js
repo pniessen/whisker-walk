@@ -9,8 +9,10 @@ import { COAST, ISLES, RANGES, RIVERS, LAKE, ROADS, FRAME } from '../mapregions.
 import { escapeHtml } from '../escapehtml.js';
 import { ICON, STREET_ICON, CAMP_MARK } from './territorymap.js';
 import { LS_HIT_R, STAR_HIT_R, fitBoard, spotOf, regionAt, LAND_REGIONS } from './landscapeframe.js';
-import { layoutLabels, textWidth, NAME_FONT, HOME_FONT, DOT_R } from './landscapelabels.js';
+import { layoutLabels, textWidth, pickNames, labelRect, NAME_FONT, HOME_FONT, DOT_R } from './landscapelabels.js';
 import { paintLand } from './landscapeland.js';
+import { peaksHtml } from './landscapepeaks.js';
+import { glyphsHtml } from './landscapeglyphs.js';
 import { tourOn } from '../tourflag.js';
 
 const n = (/** @type {number} */ v) => Math.round(v * 10) / 10;
@@ -77,27 +79,6 @@ function coastPath() {
 }
 export const LAND_D = `${coastPath()} ${ISLES.map(islePath).join(' ')}`;
 
-// Peaks along each range, drawn back to front: a lit west face, a shaded east face and snow on the tall ones.
-function peaksHtml() {
-  /** @type {{ x: number, y: number, s: number }[]} */
-  const peaks = [];
-  RANGES.forEach((r, ri) => {
-    for (let i = 0; i + 1 < r.line.length; i++) {
-      const [ax, ay] = r.line[i], [bx, by] = r.line[i + 1];
-      const len = Math.hypot(bx - ax, by - ay), steps = Math.max(1, Math.round(len / 52));
-      for (let k = 0; k < steps; k++) {
-        const t = (k + hash(ri, i, k)) / steps, off = (hash(ri, i, k, 2) - 0.5) * r.width * 1.5;
-        peaks.push({ x: ax + (bx - ax) * t - ((by - ay) / len) * off, y: ay + (by - ay) * t + ((bx - ax) / len) * off, s: (34 + 54 * r.height) * (0.7 + 0.5 * hash(ri, i, k, 3)) });
-      }
-    }
-  });
-  peaks.sort((a, b) => a.y - b.y);
-  return peaks.map(({ x, y, s }) => {
-    const top = [x, y - s], l = [x - s * 0.72, y], r = [x + s * 0.72, y], m = [x + s * 0.08, y];
-    const cap = s > 66 ? `<path class="ls-snowcap" d="M${pt(top)} L${pt([x - s * 0.22, y - s * 0.7])} L${pt([x, y - s * 0.6])} L${pt([x + s * 0.22, y - s * 0.68])} Z"/>` : '';
-    return `<path class="ls-peak-lit" d="M${pt(l)} L${pt(top)} L${pt(m)} Z"/><path class="ls-peak-dark" d="M${pt(top)} L${pt(r)} L${pt(m)} Z"/>${cap}`;
-  }).join('');
-}
 const PEAKS = peaksHtml();
 
 // ---- what this game has ----
@@ -274,7 +255,7 @@ export function renderLandscapeHtml(model) {
     + `<rect class="ls-sea" x="${-BEYOND}" y="${-BEYOND}" width="${F.w + 2 * BEYOND}" height="${F.h + 2 * BEYOND}" fill="url(#ls-sea)"/>${shallow}`
     + `<path class="ls-beach" d="${LAND_D}"/><path class="ls-coast" d="${LAND_D}"/><path class="ls-ground" d="${LAND_D}"/>`
     + `<image class="ls-picture" data-ls-land="" x="${F.x}" y="${F.y}" width="${F.w}" height="${F.h}" preserveAspectRatio="none" clip-path="url(#ls-land)"/>`
-    + `${cloudsHtml()}<g class="ls-peaks" clip-path="url(#ls-land)">${PEAKS}</g>`
+    + `${cloudsHtml()}<g class="ls-peaks" clip-path="url(#ls-land)">${PEAKS}</g>${glyphsHtml([...labels.values()].map(labelRect), roadsFor(shown).filter((r) => r.kind !== 'beam').map(roadPoints))}`
     + `<g class="ls-water">${rivers}<ellipse class="ls-lake" cx="${LAKE.x}" cy="${LAKE.y}" rx="${LAKE.rx}" ry="${LAKE.ry}"/></g>${boardHtml(model)}`
     + `${roadsHtml(shown)}${places.map((p) => placeHtml(p, labels.get(p.areaId))).join('')}${islandHtml(model, labels.get('island'))}${badgesHtml(places)}</svg>`;
 }
@@ -288,43 +269,61 @@ export function paintGround(svg) {
   if (url) /** @type {SVGImageElement} */ (/** @type {unknown} */ (img)).href.baseVal = url; // (our own canvas's picture, a data: address; docs/csp.md allows img-src data:)
 }
 
-// The pan's side: names keep about 15 px on screen as she zooms in (never larger than their layout, so they never grow into
-// each other); from afar, where a name would be under 8 px, the names go and the badges carry the map.
-const NAME_PX = 15;
+// The pan's side: names keep 12 to 15 px on screen at every zoom (never smaller: from afar fewer names, not smaller ones).
+// Each is sized about the point of its plate nearest its dot, so it never slides over its own dot. Where they no longer fit
+// as laid out, the most important stay (home, today's, a door that opens, the built ones, then the rest) and the others step
+// out of sight until there is room; from the furthest out, where a name would be under 7 px drawn, the badges carry the map.
+const NAME_PX = 15, MIN_PX = 12;
+const rankOf = (/** @type {Element | null} */ g) => {
+  const c = g?.classList;
+  return !c ? 6 : c.contains('ls-home-place') ? 0 : c.contains('sel') ? 1 : g?.hasAttribute('data-open') ? 2 : c.contains('ls-isle') ? 3.5 : g?.hasAttribute('data-far') ? 5 : c.contains('locked') ? 4 : 3;
+};
 /** @param {Element} svg @returns {(view: { x: number, y: number, w: number, h: number }, box: { w: number, h: number }, land: number) => void} */
 export function keepLandscapeWords(svg) {
   const words = [.../** @type {Iterable<Element>} */ (svg.querySelectorAll?.('.wm-words') ?? [])];
   const badges = [.../** @type {Iterable<Element>} */ (svg.querySelectorAll?.('[data-ls-px]') ?? [])];
-  const boxes = words.map((el) => { const [x0, y0, x1, y1] = (el.getAttribute('data-box') ?? '').split(' ').map(Number); return { x0, y0, x1, y1, ax: Number(el.getAttribute('data-ax')), ay: Number(el.getAttribute('data-ay')) }; });
+  const boxes = words.map((el) => {
+    const [x0, y0, x1, y1] = (el.getAttribute('data-box') ?? '').split(' ').map(Number), ax = Number(el.getAttribute('data-ax')), ay = Number(el.getAttribute('data-ay'));
+    return { x0, y0, x1, y1, ax, ay, px: Math.min(x1, Math.max(x0, ax)), py: Math.min(y1, Math.max(y0, ay)), rank: rankOf(el.parentElement) };
+  });
   let lastB = -1;
   return (view, box, land) => {
     const s = box.w / view.w;
-    const k = Math.max(0.25, Math.min(1, NAME_PX / (NAME_FONT * s)));
+    const k = Math.max(0.25, Math.min(NAME_PX, Math.max(MIN_PX, NAME_FONT * s)) / (NAME_FONT * s));
     const flag = (/** @type {string} */ a, /** @type {boolean} */ on) => (on ? svg.setAttribute(a, '') : svg.removeAttribute(a));
-    flag('data-names', NAME_FONT * s * k >= 8);
+    flag('data-names', NAME_FONT * s >= 7);
     flag('data-wide', box.w >= 700);
     flag('data-lines', s >= land * 2.2);
-    // shrunk about its place, then a name whose middle is in view is slid in from the side, never cut in half (as ui/mapnames.js does)
+    const names = svg.hasAttribute('data-names');
+    // sized about its own point, then a name whose middle is in view is slid in from the side, never cut in half (as ui/mapnames.js does)
     const pad = 6 / s;
-    words.forEach((el, i) => {
-      const o = boxes[i], x0 = o.ax + (o.x0 - o.ax) * k, x1 = o.ax + (o.x1 - o.ax) * k, mid = (x0 + x1) / 2;
+    const placed = boxes.map((o, i) => {
+      const x0 = o.px + (o.x0 - o.px) * k, x1 = o.px + (o.x1 - o.px) * k, mid = (x0 + x1) / 2;
       const inView = mid > view.x && mid < view.x + view.w;
       const dx = !inView ? 0 : x0 < view.x + pad ? view.x + pad - x0 : x1 > view.x + view.w - pad ? view.x + view.w - pad - x1 : 0;
-      const t = k === 1 && dx === 0 ? '' : `translate(${n(o.ax * (1 - k) + dx)} ${n(o.ay * (1 - k))}) scale(${Math.round(k * 1000) / 1000})`;
-      if (el.getAttribute('transform') !== t) el.setAttribute('transform', t);
+      const t = k === 1 && dx === 0 ? '' : `translate(${n(o.px * (1 - k) + dx)} ${n(o.py * (1 - k))}) scale(${Math.round(k * 1000) / 1000})`;
+      if (words[i].getAttribute('transform') !== t) words[i].setAttribute('transform', t);
+      return { x0: x0 + dx, x1: x1 + dx, y0: o.py + (o.y0 - o.py) * k, y1: o.py + (o.y1 - o.py) * k, x: o.ax, y: o.ay, rank: o.rank };
     });
     const b = 1 / s;
     if (Math.abs(b - lastB) > 1e-4) {
       lastB = b;
       for (const el of badges) el.setAttribute('transform', `translate(${el.getAttribute('data-x')} ${el.getAttribute('data-y')}) scale(${Math.round(b * 1000) / 1000})`);
     }
-    // a region's caption steps aside (hides) wherever it would sit on a place's name at this zoom
-    const names = svg.hasAttribute('data-names');
-    for (const el of badges) {
+    const caption = (/** @type {Element} */ el) => {
       const x = Number(el.getAttribute('data-x')), y = Number(el.getAttribute('data-y'));
       const w = (textWidth((el.querySelector(box.w >= 700 ? '.ls-full' : '.ls-short')?.textContent ?? '').toUpperCase(), 15) * 1.15 + 16) * b;
-      const c = { x0: x - w / 2, x1: x + w / 2, y0: y + 26 * b, y1: y + 50 * b };
-      const hit = names && !el.hasAttribute('data-ls-tour') && boxes.some((o) => !(o.x1 * k + o.ax * (1 - k) < c.x0 || o.x0 * k + o.ax * (1 - k) > c.x1 || o.y1 * k + o.ay * (1 - k) < c.y0 || o.y0 * k + o.ay * (1 - k) > c.y1));
+      return { x0: x - w / 2, x1: x + w / 2, y0: y + 26 * b, y1: y + 50 * b };
+    };
+    const regions = badges.filter((el) => !el.hasAttribute('data-ls-tour'));
+    // from afar (wider than the land tier, or names larger than laid out) the region captions keep their place and the names make room
+    const far = names && (k > 1 + 1e-6 || s < land);
+    const show = far ? pickNames(placed, regions.map(caption), DOT_R + 4, 2 / s) : placed.map(() => true);
+    words.forEach((el, i) => { const v = show[i] ? 'visible' : 'hidden'; if (el.getAttribute('visibility') !== v) el.setAttribute('visibility', v); });
+    // nearer in, a region's caption steps aside (hides) wherever it would sit on a place's name
+    for (const el of badges) {
+      const c = caption(el);
+      const hit = names && !far && !el.hasAttribute('data-ls-tour') && placed.some((o) => !(o.x1 < c.x0 || o.x0 > c.x1 || o.y1 < c.y0 || o.y0 > c.y1));
       el.setAttribute('visibility', hit ? 'hidden' : 'visible');
     }
   };

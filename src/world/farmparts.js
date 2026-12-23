@@ -791,13 +791,13 @@ export function wheat(/** @type {{ x: number, z: number }[]} */ spots) {
 // One small mesh per apple tree, in the tree Group's own unscaled frame (so it
 // sways with it): red apples on the crown's lower half, and two or three
 // windfalls in the grass under it. `canopy` is the tree's userData.canopy.
-export function apples(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ scale, /** @type {{ r: number, y: number }} */ canopy) {
+export function apples(/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ scale, /** @type {{ r: number, y: number, reach?: (a: number, down: number) => number }} */ canopy) {
   const P = /** @type {THREE.BufferGeometry[]} */ ([]);
   const n = 9;
   for (let i = 0; i < n; i++) {
     const a = (i / n) * Math.PI * 2 + hash01(x + i, z, 31) * 0.6;
     const down = 0.15 + 0.5 * hash01(x, z + i, 32); // 0 = the crown's equator, 1 = its underside
-    const r = canopy.r * (0.9 + 0.06 * hash01(x + i, z + i, 33));
+    const r = (canopy.reach ? canopy.reach(a, down) : canopy.r) * (0.9 + 0.06 * hash01(x + i, z + i, 33)); // reach: a leafy crown's own skin (applecrown.js)
     const ring = Math.sqrt(1 - down * down) * r;
     const hex = hash01(x - i, z, 34) < 0.25 ? 0xd9c13a : 0xd23a2e;
     ball(P, 0.1 / scale, Math.cos(a) * ring, canopy.y - down * r, Math.sin(a) * ring, hex);

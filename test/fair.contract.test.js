@@ -521,7 +521,7 @@ describe('fair pass 9', () => {
 describe('fair pass 10', () => {
   // The balloon bunches bob and lean (src/world/fairballoonsway.js): drawn only, in the vertex shader of the meshes that were already there.
   const KNOTS = 6; // the gate's two, the plaza's two, the cart's and the station deck's
-  const BEFORE = { meshes: 180, tris: 71549, draws: 1344 }; // measured on main before this pass
+  const BEFORE = { meshes: 180, tris: 73365, draws: 1344 }; // measured on main before this pass; tris 71,549 -> 73,365 on 2026-12-22 (shared trees: leafy crowns, real trunks, +2.5 percent; meshes and random draws unchanged)
 
   stubCanvasDocument();
   beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date(2026, 7, 10, 12)); setFairSeason(); });

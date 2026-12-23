@@ -161,8 +161,8 @@ describe('with the switch on, the core did not move', () => {
     // MOR-3 (cairns, stone ring, minus the far tors' fallen rocks): 64,870 -> 64,890
     // beauty-moor: 64,120 -> 64,870 (+750: flowers, cotton-grass, wool, hoof prints, bog and moss patches, folded into the two dressing meshes)
       // ground texture (moorground.js): +1 mesh; the far ridges (moorfar.js): +1 mesh, +1,296; undergrowth (moorundergrowth.js): +2 meshes, +128
-    // beauty-moor rock and bark: +1 mesh, +1 caster, +2,471 triangles (the slabs over the tors, moorrock.js)
-      expect(off).toEqual({ meshes: 92, casters: 48, triangles: 68205 });
+    // beauty-moor rock and bark: +1 mesh, +1 caster, +2,471 triangles (the slabs over the tors, moorrock.js); on the shared trees +1,698
+        expect(off).toEqual({ meshes: 92, casters: 48, triangles: 69903 });
     expect(on.meshes).toBe(off.meshes);
     expect(on.casters).toBe(off.casters);
     const reach = (scene) => scene.children.filter((c) => REACHING.includes(c.name)).reduce((n, c) => n + trianglesOf(c), 0);
