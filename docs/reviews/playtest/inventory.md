@@ -482,6 +482,12 @@ By kind: story 59, errand of the day 38, finds 12, neighbour quest 4, daily tall
 |---|---|---|---|---|
 | `canyon-story` | story | the story, from arrival | yes | each step the story names (its own cue) and its end |
 
+## scentmeadow
+
+| Item | Kind | What it is | Released | The judge watches |
+|---|---|---|---|---|
+| `scentmeadow-trails` | story | the three trails and the picnic | yes | the three finds and the family at the rug |
+
 ## Not judged
 
 Listed so that nothing is silently left out.
