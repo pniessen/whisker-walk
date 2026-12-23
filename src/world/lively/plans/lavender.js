@@ -66,6 +66,14 @@ export const PLAN = {
   ],
   boxes: [{ x: 32, z: 38 }, { x: -14, z: 26 }, { x: -14, z: -32 }],
   yarn: [{ x: 22, z: 30 }, { x: -22, z: 2 }],
+  playthings: [ // things that answer (../playkinds.js)
+    { id: 'lavender-windmill', kind: 'windmill', x: 38, z: 34 },
+    { id: 'lavender-swing', kind: 'swing', x: -30, z: 26 },
+    { id: 'lavender-branch', kind: 'branch', x: -36, z: 18 },
+    { id: 'lavender-pile', kind: 'pile', x: 16, z: 10 },
+    { id: 'lavender-kite', kind: 'kite', x: 30, z: -20 },
+    { id: 'lavender-bells', kind: 'bells', x: -8, z: 28 },
+  ],
   strayCap: 3,
   strayHomes: [{ x: 36, z: 30, roam: 4 }, { x: -16, z: 22, roam: 4 }, { x: 14, z: -6, roam: 4 }],
 };

@@ -75,6 +75,14 @@ export const PLAN = {
   ],
   boxes: [{ x: -27, z: 31.8 }, { x: -6.4, z: 4 }, { x: 26, z: -24 }],
   yarn: [{ x: -20, z: 29.6 }, { x: 4, z: -9.2 }],
+  playthings: [ // things that answer (../playkinds.js)
+    { id: 'kettle-bell', kind: 'bell', x: -34, z: 27 },
+    { id: 'kettle-pump', kind: 'pump', x: -14, z: 14 },
+    { id: 'kettle-telescope', kind: 'telescope', x: -30, z: -4, looks: ['kettle-geyser', 'kettle-pools'] },
+    { id: 'kettle-stones', kind: 'stones', x: 10, z: -14 },
+    { id: 'kettle-ball', kind: 'ball', x: -8, z: 30, roam: 3 },
+    { id: 'kettle-lamp', kind: 'lamp', x: 24, z: -20 },
+  ],
   strayCap: 3,
   strayHomes: [{ x: -30, z: 28, roam: 3 }, { x: -10, z: 6, roam: 3 }, { x: 8, z: -8, roam: 3 }],
 };

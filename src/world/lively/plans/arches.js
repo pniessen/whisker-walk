@@ -67,6 +67,13 @@ export const PLAN = {
   ],
   boxes: [{ x: -38, z: 18 }, { x: 36, z: 26 }],
   yarn: [{ x: -26, z: 14 }, { x: 30, z: 16 }],
+  playthings: [ // things that answer (../playkinds.js)
+    { id: 'arches-stones', kind: 'stones', x: -34, z: 22 },
+    { id: 'arches-kite', kind: 'kite', x: 14, z: 20 },
+    { id: 'arches-telescope', kind: 'telescope', x: -16, z: 6, looks: ['arches-fins', 'arches-mesas'] },
+    { id: 'arches-ball', kind: 'ball', x: 30, z: -10, roam: 3 },
+    { id: 'arches-lid', kind: 'lid', x: -24, z: -6 },
+  ],
   strayCap: 3,
   strayHomes: [{ x: -36, z: 28, roam: 4 }, { x: -14, z: -10, roam: 4 }, { x: 44, z: 20, roam: 4 }],
 };

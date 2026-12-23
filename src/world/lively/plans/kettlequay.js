@@ -72,6 +72,14 @@ export const PLAN = {
   ],
   boxes: [{ x: 30, z: 28 }, { x: -30, z: 8 }, { x: 18, z: -26 }],
   yarn: [{ x: 12, z: 31 }, { x: 34, z: 4 }],
+  playthings: [ // things that answer (../playkinds.js)
+    { id: 'quay-bell', kind: 'bell', x: 14, z: 30 },
+    { id: 'quay-pulley', kind: 'pulley', x: -20, z: 24 },
+    { id: 'quay-lamp', kind: 'lamp', x: -10, z: 4 },
+    { id: 'quay-ball', kind: 'ball', x: 30, z: 14, roam: 3 },
+    { id: 'quay-awning', kind: 'awning', x: 4, z: -4 },
+    { id: 'quay-telescope', kind: 'telescope', x: 8, z: 28, looks: ['quay-strait', 'quay-roofs'] },
+  ],
   strayCap: 3,
   strayHomes: [{ x: 8, z: 31, roam: 3 }, { x: -30, z: 12, roam: 3 }, { x: 28, z: 6, roam: 3 }],
 };
