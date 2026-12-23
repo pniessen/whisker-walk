@@ -58,12 +58,12 @@ describe('Long Shadow Flats on the maps: switch off (nothing changes)', () => {
     expect(model.walkMapModel(save(CATALOG, 9), CATALOG).stops.map((s) => s.id)).not.toContain('redrockdesert');
   });
 
-  it('is off with no address bar and with no value, and on only with ?redrockdesert=1 (a forced value wins)', async () => {
+  it('is on in a browser address (no value, =1), off only with ?redrockdesert=0, a forced value wins, off with no address bar', async () => {
     const { redrockdesertOn, setRedrockdesert } = await import('../src/redrockdesertflag.js');
     const at = (/** @type {string} */ q) => { vi.stubGlobal('location', { search: q }); return redrockdesertOn(); };
     try {
-      expect(at('')).toBe(false);
-      expect(at('?other=1')).toBe(false);
+      expect(at('')).toBe(true);
+      expect(at('?other=1')).toBe(true);
       expect(at('?redrockdesert=0')).toBe(false);
       expect(at('?redrockdesert=1')).toBe(true);
       setRedrockdesert(false); expect(at('?redrockdesert=1')).toBe(false);

@@ -78,7 +78,7 @@ describe("Castle Hill: the layout, on the walk's ground", async () => {
   const area = build(new THREE.Scene());
   const ground = area.ground;
   const STEP = 0.5;
-  const standable = (x, z) => isWalkableAt(area, x, z) && ground.y(x, z) > P.PIT + 0.5;
+  const standable = (x, z) => isWalkableAt(area, x, z) && ground.y(x, z) > P.PIT + 0.5 && !P.inCastleSolid(x, z, P.CLEAR + 1e-6); // not on the stone, nor in the lifted band round it
   /** The four-neighbour flood from the spawn across the ground's own step rule (a rim of 0.3 m or more is a wall both ways). */
   function floodGround() {
     const nx = Math.round((B.maxX - B.minX) / STEP) + 1, nz = Math.round((B.maxZ - B.minZ) / STEP) + 1, seen = new Uint8Array(nx * nz);
@@ -99,7 +99,7 @@ describe("Castle Hill: the layout, on the walk's ground", async () => {
       }
     }
     const free = [], lost = [];
-    for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const [x, z] = at(i, j); if (standable(x, z)) { free.push([x, z]); if (!seen[i * nz + j]) lost.push([x, z]); } }
+    for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const [x, z] = at(i, j); if (standable(x, z)) { free.push([x, z]); if (!seen[i * nz + j] && [[STEP, 0], [-STEP, 0], [0, STEP], [0, -STEP]].some(([dx, dz]) => standable(x + dx, z + dz) && Math.abs(ground.y(x + dx, z + dz) - ground.y(x, z)) < 0.3)) lost.push([x, z]); } } // a lone grid point (a sliver between a rail and a drop) is no place
     return { free, lost, reached: (x, z) => seen[Math.round((x - B.minX) / STEP) * nz + Math.round((z - B.minZ) / STEP)] === 1 };
   }
   const flooded = floodGround();
@@ -115,11 +115,55 @@ describe("Castle Hill: the layout, on the walk's ground", async () => {
   it('lays every stair, flight and slope at 1 in 3 or gentler, and every number is finite', () => {
     expect(validateGround(P.castleHillGroundSpec())).toEqual([]);
   });
+  it("keeps the camera out of the gate's arch: its own ground lids the passage under the soffit, and her walk ground has no lid", () => {
+    expect(validateGround({ ...P.castleHillGroundSpec(), ceilings: [...P.GATE_LIDS] })).toEqual([]);
+    const cam = area.cameraGround;
+    for (const x of [-1.05, -0.6, 0, 0.6, 1.05]) for (const z of [1, 2, 3]) {
+      expect(cam.ceil(x, z), `${x},${z}`).toBeLessThan(P.WALL.y - 0.6); // under the rings' soffit and the lintel (y 9..10)
+      expect(cam.ceil(x, z) - ground.y(x, z), `${x},${z}`).toBeGreaterThan(1.5); // still room to look along the passage
+      expect(cam.y(x, z)).toBe(ground.y(x, z));
+      expect(ground.ceil(x, z)).toBe(Infinity);
+    }
+    expect(cam.ceil(0, -10)).toBe(Infinity); // the open courtyard
+  });
   it('every free point is reachable from the spawn by walking (the stairs, the nooks, the Bell Tower, the stump, both ends of the north wall)', () => {
     expect(flooded.free.length).toBeGreaterThan(20000);
     expect(flooded.lost, `unreached: ${flooded.lost.slice(0, 8).join(' | ')}`).toEqual([]);
     for (const p of P.CASTLEHILL_POIS) expect(flooded.reached(p.x, p.z), `${p.x},${p.z}`).toBe(true);
     for (const [x, z] of [[-20, -26], [-20, -15], [20, -28], [-2, -28], [-13, 0], [13, 0]]) expect(flooded.reached(x, z), `${x},${z}`).toBe(true);
+    for (const [x, z] of [[-3, 0], [3, 0], [-4, 2], [4, 2], [-10, 2], [10, 2], [-20, 2], [20, 2], [-20, -10], [20, -10], [-10, -28], [8, -28], [-5, -28], [1, -28], [19, -28], [-20, -28], [-20, -18]]) expect(flooded.reached(x, z), `every stair, landing, nook and the gap: ${x},${z}`).toBe(true);
+  });
+  it('keeps every cat out of the drawn stone: a fine flood over the castle, walking the real ground from the courtyard, never stands within 0.12 m of a parapet, merlon, rail, pier or post', () => {
+    const S = 0.1, x0 = -24, z0 = -32, nx = 481, nz = 451, seen = new Uint8Array(nx * nz), at = (i, j) => [x0 + i * S, z0 + j * S];
+    const ok = (x, z) => isWalkableAt(area, x, z) && ground.y(x, z) > P.PIT + 0.5;
+    const stack = [[240, 220]]; // (0, -10), the courtyard
+    seen[240 * nz + 220] = 1;
+    let n = 0, worst = '';
+    while (stack.length) {
+      const [i, j] = stack.pop(), [x, z] = at(i, j);
+      n++;
+      if (!worst && P.inCastleSolid(x, z, P.CLEAR - 0.12)) worst = `${x.toFixed(2)},${z.toFixed(2)} at ${ground.y(x, z).toFixed(2)}`;
+      for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+        const p = i + di, q = j + dj;
+        if (p < 0 || q < 0 || p >= nx || q >= nz || seen[p * nz + q]) continue;
+        const [px, pz] = at(p, q);
+        if (!ok(px, pz) || !ground.canStep(x, z, px, pz)) continue;
+        seen[p * nz + q] = 1;
+        stack.push([p, q]);
+      }
+    }
+    expect(n).toBeGreaterThan(50000);
+    expect(worst, 'a reachable point inside the stone').toBe('');
+    for (const [x, z] of [[-20, 2], [20, 2], [-20, -28], [20, -28], [-2, -28], [-8, 0], [8, 0], [-10, 2]]) expect(seen[Math.round((x - x0) / S) * nz + Math.round((z - z0) / S)], `${x},${z}`).toBe(1);
+  });
+  it('raises the solids round the walk in the ground itself (not wider circles): a parapet stands 0.8 over the walk, a rail 0.6, the outer merlons higher, the bridge rails a metre', () => {
+    const y = (x, z) => ground.y(x, z);
+    expect(y(-10, 2.87)).toBeCloseTo(P.WALL.y + P.PARAPET.wall + P.PARAPET.merlon, 6); // the south wall's outer side
+    expect(y(-10, 1.13)).toBeCloseTo(P.WALL.y + P.PARAPET.wall, 6); // its inner side
+    expect(y(-8, -0.87)).toBeGreaterThan(y(-8, 0) + 0.5); // the stair's rail
+    expect(y(1.44, 9.5)).toBeGreaterThan(P.DRAWBRIDGE.y + 0.9);
+    expect(y(2, 2)).toBe(P.GATE_BLOCK.top);
+    expect(area.colliders).toEqual(P.castleHillColliders()); // no circle grew to do it
   });
   it("stands her at the plan's heights: the spawn on the meadow, the courtyard and bridge at 6, the walk at 9, the nooks, the tower, the stump, the ledge", () => {
     const y = (x, z) => ground.y(x, z);
@@ -151,6 +195,52 @@ describe("Castle Hill: the layout, on the walk's ground", async () => {
       if (standable(nx, nz) && Math.abs(ground.y(nx, nz) - ground.y(x, z)) > 0.3 && ground.canStep(x, z, nx, nz)) bad++;
     }
     expect(bad).toBe(0);
+  });
+  it('meets the bridge with stone at both ends: the landing fills the corner the slanting path leaves, level with the planks and the path, no rim, no hole', () => {
+    const D = P.DRAWBRIDGE, end = D.z + D.d / 2;
+    for (let x = -1.2; x <= 1.2; x += 0.2) for (let z = end - 0.5; z <= end + 0.3; z += 0.1) expect(ground.y(x, z), `${x.toFixed(1)},${z.toFixed(1)}`).toBeGreaterThan(P.HILL.y - 0.4); // no hole at the meadow end (the path, west of it, already leans down the bank)
+    for (const x of [-0.9, 0, 0.6, 1.0]) expect(ground.canStep(x, end - 0.6, x, end + 0.4), `off the bridge at x ${x}`).toBe(true);
+    expect(ground.canStep(1.0, end + 0.4, -0.4, end + 1.2)).toBe(true); // from the landing onto the path
+    for (let z = 3.2; z < D.z - D.d / 2; z += 0.25) expect(ground.y(0, z)).toBe(P.HILL.y); // the paved way from the gate to the sill is level
+  });
+  it('draws the stone the planks lie on: the sill and the landing flush with them, an abutment and a pier under the beams, the threshold and the hinge irons', async () => {
+    const THREE = await import('three');
+    const { bridgeStone, BRIDGE_STONE: BS } = await import('../src/world/castlehillbridge.js');
+    const got = [];
+    bridgeStone({ put: (bucket, _m, g) => { g.computeBoundingBox(); got.push({ bucket, b: g.boundingBox }); } }, { paint: new THREE.MeshBasicMaterial() });
+    const D = P.DRAWBRIDGE, y = D.y, near = (z0, z1) => got.filter((o) => o.b.max.z > z0 && o.b.min.z < z1 && o.bucket !== 'wood');
+    const top = (list) => Math.max(...list.map((o) => o.b.max.y)), foot = (list) => Math.min(...list.map((o) => o.b.min.y));
+    expect(top(near(BS.sillZ0 + 0.05, BS.sillZ1 - 0.05))).toBeCloseTo(y + 0.025, 2); // the sill: flush with the planks' top (y + 0.02)
+    expect(top(near(BS.paveZ0, BS.paveZ1 - 0.1))).toBeLessThan(y + 0.04); // the paving and threshold: no step
+    const L = P.BRIDGE_LANDING, landing = got.filter((o) => o.b.min.x > 0.2 && o.b.min.z > D.z + D.d / 2 - 0.2);
+    expect(Math.abs(top(landing) - (y + 0.02))).toBeLessThan(0.02); // level with the planks
+    expect(foot(landing)).toBeLessThan(0); // down into the meadow: no see-through edge under it
+    const abut = near(BS.abutZ0 + 0.1, BS.abutZ1 - 0.1).filter((o) => o.b.max.y < y - 0.3);
+    expect(Math.abs(top(abut) - (y - 0.32))).toBeLessThan(0.02); // the beams' underside rests on it
+    expect(foot(abut)).toBeLessThan(P.hillY(0, BS.abutZ1)); // into the ditch floor
+    expect(Math.min(...abut.map((o) => o.b.min.x))).toBeLessThan(-(D.w + 0.3) / 2); // wider than the beams
+    const pier = near(BS.pierZ0 + 0.1, BS.pierZ1 - 0.1).filter((o) => o.b.max.x < 0.3);
+    expect(Math.abs(top(pier) - (y - 0.32))).toBeLessThan(0.02);
+    expect(foot(pier)).toBeLessThan(0);
+    expect(BS.pierZ1).toBeGreaterThanOrEqual(D.z + D.d / 2); // under the beams' far end
+    expect(got.filter((o) => o.bucket === 'wood').length).toBeGreaterThanOrEqual(8); // the hinge straps, bolts and pins
+  });
+  it('hangs the walk\'s small things on the parapets (slits, torches, rings, a spout, rope, a bucket, tiles, herbs, ivy, nests), none where a cat can stand', async () => {
+    const THREE = await import('three');
+    const { castleGreebles, greebleSpots } = await import('../src/world/castlehillgreebles.js');
+    const kinds = new Set(greebleSpots().map((g) => g.kind));
+    for (const k of ['slit', 'torch', 'ring', 'spout', 'rope', 'bucket', 'tiles', 'herbs', 'ivy', 'nest']) expect(kinds.has(k), k).toBe(true);
+    const got = [];
+    castleGreebles({ put: (bucket, _m, g) => { g.computeBoundingBox(); got.push({ bucket, b: g.boundingBox }); } }, { paint: new THREE.MeshBasicMaterial() });
+    expect(new Set(got.map((o) => o.bucket))).toEqual(new Set(['dark', 'stonelight', 'wood', 'ivy'])); // the stage's own buckets: no new draws
+    const HALF = 0.15; // a cat's half width: her body reaches this far past her centre
+    for (const { b } of got) {
+      if (b.min.y > P.WALL.y + P.PARAPET.wall - 0.02) continue; // on the parapet's top
+      for (const x of [b.min.x - HALF, b.max.x + HALF]) for (const z of [b.min.z - HALF, b.max.z + HALF]) {
+        const standsBy = Math.abs(area.ground.y(x, z) - P.WALL.y) < 0.5 && !P.inCastleSolid(x, z, P.CLEAR); // a cat could stand here, on the walk, beside it
+        expect(standsBy, `${x.toFixed(2)},${z.toFixed(2)}`).toBe(false);
+      }
+    }
   });
   it("puts nothing solid on the path, the bridge or the gate's passage", () => {
     for (const c of area.colliders) {
@@ -220,6 +310,38 @@ describe('Castle Hill: the life (slice 2)', async () => {
     for (let T = 0; T < 80; T += 0.5) { S.merlonPose(T, undefined, o); if (o.walking) walked = true; }
     expect(walked).toBe(true);
   });
+  it('makes Merlon and the strays the game\'s own cats (buildCat, the coats, the folded ear) and keeps them out of the stone', async () => {
+    const C = await import('../src/world/castlehillcats.js');
+    const { life } = mk();
+    const byName = (n) => { let f; life.group.traverse((o) => { if (o.name === n) f = o; }); return f; };
+    for (const n of ['castlehill:merlon', 'castlehill:stray:ginger', 'castlehill:stray:bw']) { const p = byName(n).userData.parts; expect(p.head && p.tail && p.earL && p.earR, n).toBeTruthy(); }
+    expect([C.CAT_COATS.ginger.bib, C.CAT_COATS.ginger.socks, C.CAT_COATS.ginger.eyeColor]).toEqual([true, true, 0x63a83c]);
+    expect(C.CAT_COATS.bw.cow).toBe(true);
+    const ear = (m) => (m.geometry.computeBoundingBox(), m.geometry.boundingBox.max.y);
+    const mp = byName('castlehill:merlon').userData.parts;
+    expect(ear(mp.earR)).toBeLessThan(ear(mp.earL) - 0.01); // the folded ear sits lower
+    const o = {};
+    for (let T = 0; T < 300; T += 0.25) {
+      S.merlonPose(T, undefined, o); expect(P.inCastleSolid(o.x, o.z, 0.1), `Merlon at ${T}`).toBe(false);
+      for (let i = 0; i < 2; i++) { S.strayPose(i, T, undefined, o); expect(P.inCastleSolid(o.x, o.z, 0.1), `stray ${i} at ${T}`).toBe(false); }
+    }
+    life.dispose();
+  });
+  it('turns a cat\'s head to her and answers her hello (chin up, tail up), then settles', async () => {
+    const C = await import('../src/world/castlehillcats.js');
+    const mkCats = () => C.createCastleCats(new THREE.Group(), { merlon: 'm', strays: ['g', 'b:bw'] });
+    const a = mkCats(), b = mkCats(), her = { x: 3, z: 0 };
+    const pose = (greet, look) => ({ x: 0, y: 0, z: 0, yaw: 0, near: 1, look, greet });
+    a.pose(1, pose(false, 1), her, 10); b.pose(1, pose(false, 0), her, 10);
+    expect(a.cats[1].userData.parts.head.rotation.y - b.cats[1].userData.parts.head.rotation.y).toBeCloseTo(C.CAT_MOTION.turn, 3);
+    a.pose(1, pose(true, 0), her, 20); b.pose(1, pose(false, 0), her, 20);
+    a.pose(1, pose(true, 0), her, 20.8); b.pose(1, pose(false, 0), her, 20.8);
+    expect(a.greeting(1, 20.8)).toBe(true);
+    expect(a.cats[1].userData.parts.head.rotation.x).toBeLessThan(b.cats[1].userData.parts.head.rotation.x - 0.2);
+    expect(a.greeting(1, 23)).toBe(false);
+    a.dispose(); b.dispose();
+    expect(a.cats[0].parent).toBe(null);
+  });
   it('lifts a jackdaw away as the cat comes near and settles it again; a cat in the yard below the wall is far', () => {
     const o = {};
     S.jackdawPose(0, 1, undefined, o);
@@ -276,9 +398,13 @@ describe('Castle Hill: the life (slice 2)', async () => {
   it('disposes cleanly, twice, and stays a handful of draws (small meshes, one draw each for the leaves and the far critters)', () => {
     const scene = new THREE.Scene(), area = build(scene), before = scene.children.length, life = area.life({});
     expect(scene.children.length).toBe(before + 1);
-    let draws = 0;
+    let draws = 0, catDraws = 0;
+    const cats = life.group.children.filter((c) => /^castlehill:(merlon|stray:)/.test(c.name));
     life.group.traverse((o) => { if (o.isMesh || o.isPoints) draws++; });
-    expect(draws).toBeLessThanOrEqual(56);
+    for (const c of cats) c.traverse((o) => { if (o.isMesh) catDraws++; });
+    expect(cats).toHaveLength(3);
+    expect(draws - catDraws).toBeLessThanOrEqual(47); // the birds, the gardener, the leaves, the critters
+    expect(catDraws).toBeLessThanOrEqual(3 * 26); // three buildCat cats (simple rig, ~25 meshes each, as the strays elsewhere), unseen beyond 45 m
     expect(() => { life.update(0.016, 0, at(0, 20)); life.dispose(); life.dispose(); life.update(0.016, 0, undefined); }).not.toThrow();
     expect(scene.children.length).toBe(before);
   });

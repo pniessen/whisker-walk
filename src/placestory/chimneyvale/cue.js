@@ -15,6 +15,6 @@ export function chimneyvaleCue(n) {
     const first = n.lines[0];
     return first ? { key: `2.${first.id}`, goal: { x: first.x, z: first.z }, caller, take: n.lines.map((l) => ({ x: l.x, z: l.z, id: l.id })), cueText: 'A loose red line by the basket' } : null;
   }
-  if (n.beat === BEAT.VALLEY) return n.ready ? { key: '3.step', goal: n.stool, caller, cueText: 'The step by the basket' } : { key: '3.wait', goal: { x: n.ring.x, z: n.ring.z }, caller, cueText: 'The basket, filling' };
+  if (n.beat === BEAT.VALLEY) return n.ready ? { key: '3.step', goal: n.stool, caller, cueText: 'Press E at the step by the basket' } : { key: '3.wait', goal: { x: n.ring.x, z: n.ring.z }, caller, cueText: 'Stay by the basket: it is filling' };
   return null;
 }

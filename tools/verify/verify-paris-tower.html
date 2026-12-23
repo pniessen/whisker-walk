@@ -1,0 +1,85 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>The Zinc Quays, the iron tower: pictures by day, at golden hour and by night</title>
+<style>html,body{margin:0;overflow:hidden;background:#000}</style>
+<!-- The built place with its tower stage drawn (the life fetches and draws it, as in the game), the game's renderer settings, sun, fill and cat; one frame per picture.
+     Driven by tools/verify/paris-tower-shots.mjs: window.__shot(name, time), window.__stats(). Night and golden hour are set by hand here (the place has no dusk code of its own). -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadParisStages, loadParisTower } from '/src/world/parisstages.js';
+  import { build } from '/src/world/paris.js';
+  import { skyBackground } from '/src/render/sky.js';
+  import { TOWER, towerXZ, TOWER_FETCH_X } from '/src/world/paristowerplan.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.append(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  await loadParisStages();
+  const scene = new THREE.Scene();
+  const area = build(scene);
+  scene.environment = env;
+  scene.environmentIntensity = 0.5;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 260 });
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, fill, sun.target);
+  const DAY = { sun: sun.color.getHex(), si: sun.intensity, fill: fill.color.getHex(), fi: fill.intensity, bg: scene.background, fog: scene.fog?.color?.getHex?.() ?? null, env: 0.5 };
+  const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.1, 400);
+  const cat = buildCat('tabby'), cat2 = buildCat('calico');
+  scene.add(cat, cat2);
+  const player = { perchY: 0, halt() {}, inputActive: false };
+  const life = area.life({ scene, tier: null, player, audio: null });
+  const catPos = new THREE.Vector3(TOWER_FETCH_X - 2, 0, -12);
+  const session = { cat: { position: catPos }, ground: area.ground, perched: null, perchHold: null, idleTime: 0 };
+  let t = 0;
+  const frames = (n) => { for (let i = 0; i < n; i++) life.update(1 / 60, (t += 1 / 60), catPos, camera, session); };
+  frames(1);
+  await loadParisTower();
+  await Promise.resolve();
+  for (let i = 0; i < 600 && !life.tower?.().drawn; i++) frames(1);
+  /** The floor's height at (x, z) on the floor nearest the height asked for (the stair and the platforms are stacked floors). */
+  const floorY = (x, z, near = 0) => { area.ground.focus?.(near, x, z); return area.ground.y(x, z); };
+  const at = (u, v, y = 0) => { const p = towerXZ(u, v); return [p.x, floorY(p.x, p.z, y), p.z]; };
+  const TX = TOWER.x, TZ = TOWER.z;
+  // Each view: eye [x, y, z], look [x, y, z], cats [[x, y, z, yawDeg], ...] (absent: none in view)
+  const SPOTS = {
+    'from-bridge': () => ({ eye: [10, floorY(10, -4) + 1.6, -4], look: [TX, 26, TZ], cats: [[10, floorY(10, -6.5), -6.5, 250]] }),
+    'lawn-half': () => ({ eye: [-50, 1.1, -30.5], look: [TX, 22, TZ], cats: [[-59.5, floorY(-59.5, -29.5), -29.5, 270]] }),
+    'under-arches-up': () => ({ eye: [TX + 4, 0.7, TZ - 5.5], look: [TX - 1, 50, TZ + 1.5], cats: [[TX + 2.4, 0, TZ - 3.6, 300]] }),
+    'on-the-stair': () => { const c = at(0, 9.3, 4); return { eye: [c[0] - 5.5, c[1] + 2.6, c[2] + 3.2], look: [c[0] + 3, c[1] + 1.8, c[2] - 1], cats: [[...c, 90]] }; },
+    'round-platform-1': () => { const c = at(-9.5, 1.2, 14); return { eye: [TX - 9.5, 16.2, TZ - 7], look: [TX - 10.6, 14.4, TZ + 4], cats: [[...c, 180]] }; },
+    'platform-2': () => { const c = at(-3.4, 4.6, 28); return { eye: [TX - 0.5, 30.4, TZ - 1.5], look: [TX - 4.6, 28.2, TZ + 7.5], cats: [[...c, 160]] }; },
+    'sit-and-look': () => { const c = at(5.4, 1.5, 28); return { eye: [c[0] - 2.6, c[1] + 1.5, c[2] - 0.6], look: [6, 4, 14], cats: [[...c, 90]] }; },
+    'two-cats': () => { const a = at(10.6, 2.6, 14), b = at(9.6, 6.4, 14); return { eye: [TX + 5.4, 15.9, TZ - 1.5], look: [TX + 11, 14.3, TZ + 4.5], cats: [[...a, 0], [...b, 200]] }; },
+  };
+  const TIMES = {
+    day: () => { sun.color.setHex(DAY.sun); sun.intensity = DAY.si; fill.color.setHex(DAY.fill); fill.intensity = DAY.fi; scene.environmentIntensity = 0.5; scene.background = DAY.bg; if (scene.fog && DAY.fog != null) scene.fog.color.setHex(DAY.fog); return [50, 70, 30]; },
+    golden: () => { sun.color.setHex(0xffa55a); sun.intensity = DAY.si * 0.95; fill.color.setHex(0xf0c49a); fill.intensity = DAY.fi * 0.7; scene.environmentIntensity = 0.35; scene.background = skyBackground(0x6f86b4, 0xf2a866, 0xffb070); if (scene.fog) scene.fog.color.setHex(0xe8b48a); return [70, 16, 35]; },
+    night: () => { sun.color.setHex(0x7d92c8); sun.intensity = DAY.si * 0.16; fill.color.setHex(0x34406a); fill.intensity = DAY.fi * 0.45; scene.environmentIntensity = 0.08; scene.background = skyBackground(0x0a1128, 0x2a3150); if (scene.fog) scene.fog.color.setHex(0x111a36); return [-30, 60, 40]; },
+  };
+  window.__spots = Object.keys(SPOTS);
+  window.__shot = (name, time = 'day') => {
+    const v = SPOTS[name]();
+    const off = TIMES[time]();
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+    camera.position.set(...v.eye); camera.up.set(0, 1, 0); camera.lookAt(...v.look);
+    const cats = v.cats ?? [];
+    [cat, cat2].forEach((c, i) => { const p = cats[i]; if (p) { c.position.set(p[0], p[1], p[2]); c.rotation.y = (p[3] * Math.PI) / 180 + Math.PI; } else c.position.set(0, -60, 0); });
+    const tgt = cats[0] ? new THREE.Vector3(cats[0][0], cats[0][1], cats[0][2]) : new THREE.Vector3(TX, 0, TZ);
+    sun.target.position.copy(tgt); sun.position.set(tgt.x + off[0], tgt.y + off[1], tgt.z + off[2]); sun.target.updateMatrixWorld();
+    catPos.copy(tgt);
+    frames(2);
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, drawn: !!life.tower?.().drawn });
+  window.__ready = true;
+</script>

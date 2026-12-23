@@ -11,6 +11,13 @@ const part = (/** @type {THREE.Group} */ g, /** @type {THREE.BufferGeometry} */ 
   return m;
 };
 
+/** A soft glow that marks a thing of the story in the world (the plate, the kitten, the deck's end). `pulse(t, still)` breathes it (still: no motion). */
+export function halo(/** @type {number} */ r = 0.5, color = 0xffd79a) {
+  const o = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 8), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.4, depthWrite: false, blending: THREE.AdditiveBlending }));
+  o.castShadow = false; o.userData.noCast = true; o.name = 'kettlequay-story:halo';
+  return Object.assign(o, { pulse(/** @type {number} */ t, /** @type {boolean} */ still) { const k = still ? 0.5 : 0.5 + 0.5 * Math.sin(t * 2.6); o.scale.setScalar(0.85 + 0.25 * k); /** @type {THREE.MeshBasicMaterial} */ (o.material).opacity = 0.28 + 0.2 * k; } });
+}
+
 /** The ferry's kitten: a loaf of cream with a ginger back, a head, two ears, a tail. Faces +z. `pose(asleep, t, go)` loafs it (asleep: head down, breathing) or stands it (awake: head up, tail up, a small trot bob when `go`). */
 export function kitten() {
   const root = new THREE.Group(), body = new THREE.Group(), head = new THREE.Group(), tail = new THREE.Group();

@@ -3,7 +3,9 @@
     "scentmeadow:meadow",
     "scentmeadow:hawthorn",
     "scentmeadow:hawthornshade",
-    "scentmeadow:hedgeshrub"
+    "scentmeadow:hedgeshrub",
+    "scentmeadow:oakleaves",
+    "scentmeadow:oakleavesshade"
   ],
-  "reason": "Scent Meadow's kit plants (scentmeadowplants.js): ONE instanced mesh each, so its geometry is a single plant at the origin and the matrices put it where it stands. The long grass (meadow) is soft by design, a cat walks through grass; the hawthorn (a C of shrubs round the nest hollow, with the stand-in shade) and the boundary hedge's shrubs stand on colliders from scentmeadowplan.js (hawthornColliders, meadowEdge), so she cannot stand in them"
+  "reason": "Scent Meadow's kit plants (scentmeadowplants.js): ONE instanced mesh each, so its geometry is a single plant at the origin and the matrices put it where it stands. The long grass (meadow) is soft by design, a cat walks through grass; the hawthorn (a C of shrubs round the nest hollow, with the stand-in shade) and the boundary hedge's shrubs stand on colliders from scentmeadowplan.js (hawthornColliders, meadowEdge), so she cannot stand in them; the oak's leaf masses (oakleaves, with their shade) hang 4.5 m and more up in the crown, over the oak's own collider, never on the ground"
 }

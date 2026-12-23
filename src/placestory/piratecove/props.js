@@ -85,6 +85,19 @@ export function xMark(/** @type {number} */ n) {
   };
 }
 
+/** The mark at the boardwalk's foot, for the third cross: a tall post with a red pennant, a red cross painted on the first plank and a soft light pillar. Origin: the foot's middle on the sand. Hidden until the third cross is the step. */
+export function boardwalkMark() {
+  const g = new THREE.Group();
+  g.name = 'piratecove-story:boardwalk-mark';
+  const red = lit(RED, 0.6);
+  for (const a of [Math.PI / 4, -Math.PI / 4]) mesh(new THREE.BoxGeometry(1.4, 0.06, 0.2), red, 0, 0.1, 0, g).rotation.y = a;
+  mesh(new THREE.CylinderGeometry(0.07, 0.09, 3.2, 6), lit(WOOD), 1.5, 1.6, 0, g);
+  mesh(new THREE.BoxGeometry(0.9, 0.5, 0.04), red, 1.95, 2.9, 0, g);
+  mesh(new THREE.CylinderGeometry(0.3, 0.55, 6, 10, 1, true), glow(0xfff0b0, 0.17), 0, 3, 0, g);
+  g.visible = false;
+  return g;
+}
+
 /** The three finds, lying on the bench's seat once found: a pink shell, a brass button, a gold coin. Hidden until found. */
 export function finds() {
   return [0, 1, 2].map((i) => {
