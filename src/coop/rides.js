@@ -79,6 +79,23 @@ export function createRides() {
       return false;
     },
 
+    /** What cat two's jump would do here, with nothing done, as the end of a words line ('coop.ride.*'), or null: the prompt says it, the press does it. */
+    reach(/** @type {import('../types/coop.js').CoopSession} */ s, /** @type {import('../types/coop.js').Mover} */ mover) {
+      const sim = s.fair?.sim;
+      if (!sim || hop.on || leap.state.on) return null;
+      const b = mover.body, pl = mover.player, from = seat ?? perch;
+      const y = pl.perchY ?? 0, probe = { x: b.position.x, y, z: b.position.z };
+      if (!seat) {
+        const pick = helterPick(s, probe, sim);
+        if (pick) return pick === 'wait' || pick === 'slide' ? pick : 'up';
+      }
+      const t = sim.jumpTarget(probe, from, last, SLACK, /** @type {RideSpot | null | undefined} */ (s.fair.riding));
+      if (!t) return null;
+      if (t.type === 'board' || t.type === 'hop') return 'on';
+      if (t.type === 'static') return 'up';
+      return t.type === 'off' && (seat || perch) ? 'off' : null;
+    },
+
     /** Once a frame before her own step: returns true while she is carried (her step is skipped). */
     frame(/** @type {number} */ dt, /** @type {import('../types/coop.js').CoopSession} */ s, /** @type {import('../types/coop.js').Mover} */ mover) {
       const b = mover.body, pl = mover.player;
@@ -130,22 +147,25 @@ export function createRides() {
   // The helter-skelter on foot: a jump from the ground or a landing climbs to the highest landing in reach (the stairs inside are
   // the perches of the area, which cat two does not use), and a jump on the gallery starts the slide, if the chute is free.
   function helter(/** @type {import('../types/coop.js').CoopSession} */ s, /** @type {import('../types/coop.js').Mover} */ mover, /** @type {import('../types/coop.js').XYZ} */ from, /** @type {ReturnType<typeof import('../fairsim.js').createFairSim>} */ sim) {
+    const pick = helterPick(s, from, sim);
+    if (!pick) return false;
+    if (pick === 'wait') return true; // cat one is on the chute or leaping for it: she waits on the gallery
+    if (pick === 'slide') { last = null; sim.slide.claimed = true; startLeap('slide', sim.slide.chute, s, mover, true); return true; }
+    startLeap('perch', pick, s, mover, mover.player.inputActive);
+    return true;
+  }
+  /** What a jump at the helter would do, with nothing done: 'slide', 'wait', the landing it climbs to, or null. */
+  function helterPick(/** @type {import('../types/coop.js').CoopSession} */ s, /** @type {import('../types/coop.js').XYZ} */ from, /** @type {ReturnType<typeof import('../fairsim.js').createFairSim>} */ sim) {
     const a = s.areaData?.anchors, top = a?.helterTop;
-    if (!top || !a.helterStairs) return false;
-    if (perch === top) {
-      if (sim.slide.claimed || sim.slide.t0 !== null) return true; // cat one is on the chute or leaping for it: she waits on the gallery
-      last = null; sim.slide.claimed = true;startLeap('slide', sim.slide.chute, s, mover, true);
-      return true;
-    }
+    if (!top || !a.helterStairs) return null;
+    if (perch === top) return sim.slide.claimed || sim.slide.t0 !== null ? 'wait' : 'slide';
     let best = /** @type {RideSpot | null} */ (null);
     for (const p of [...a.helterStairs, top]) {
       if (p === perch || p.y <= from.y + 0.05 || p.y - from.y > STAIR_STEP) continue;
       if (Math.hypot(p.x - from.x, p.z - from.z) > REACH_STAIR) continue;
       if (!best || p.y > best.y) best = p;
     }
-    if (!best) return false;
-    startLeap('perch', best, s, mover, mover.player.inputActive);
-    return true;
+    return best;
   }
 
   // She leaves the seat or perch she is on (or the ground) in the air toward `rec`; landLeap puts her on it.
