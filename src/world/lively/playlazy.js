@@ -20,5 +20,5 @@ export function lazyPlaythings(/** @type {Life} */ life, /** @type {Parameters<t
     dispose() { gone = true; cur.dispose?.(); },
   };
   // a proxy, not a copy: what the world's own life gains later (a lazy chunk's natureStats) or computes live (a getter such as gateDown) still reads through
-  return /** @type {Life & { ready: Promise<void> }} */ (new Proxy(life, { get: (target, k) => (k in own ? Reflect.get(own, k) : Reflect.get(target, k)), has: (target, k) => k in own || k in target }));
+  return /** @type {Life & { ready: Promise<void> }} */ (new Proxy(life, { get: (target, k) => (k in own ? Reflect.get(own, k) : Reflect.get(target, k)), set: (target, k, v) => { Reflect.set(k in own ? own : target, k, v); return true; }, defineProperty: (target, k, d) => Reflect.defineProperty(k in own ? own : target, k, d), getOwnPropertyDescriptor: (target, k) => Reflect.getOwnPropertyDescriptor(k in own ? own : target, k), deleteProperty: (target, k) => Reflect.deleteProperty(k in own ? own : target, k), has: (target, k) => k in own || k in target }));
 }
