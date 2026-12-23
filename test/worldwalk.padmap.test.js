@@ -105,6 +105,13 @@ describe('the pad on the map', () => {
     present.cls.delete('away');
     expect(mapOnTop(doc)).toBe(false);
   });
+  it('the map on the home screen\'s own sheet (no layer, the overlay empty and hidden) is on top: the home base holds it', () => {
+    const el = (cls, inner = [], kids = 0) => { const c = new Set(cls); const me = { classList: { contains: (k) => c.has(k) }, children: { length: kids }, querySelector: (s) => (s === '.wwm' ? inner.find((i) => i.classList.contains('wwm')) ?? null : null),
+      closest: (s) => (s.split(',').some((p) => p.trim() === '.hidden' && c.has('hidden')) ? me : null) }; return me; };
+    const home = el([], [el(['wwm'])]), overlay = el(['hidden']);
+    const doc = /** @type {Document} */ (/** @type {unknown} */ ({ querySelectorAll: () => [], getElementById: (id) => (id === 'overlay' ? overlay : id === 'homebase' ? home : null) }));
+    expect(mapOnTop(doc)).toBe(true);
+  });
   it('names the PlayStation buttons by the standard pad layout', () => {
     expect(BUTTONS).toMatchObject({ cross: PAD_BUTTONS.A, circle: PAD_BUTTONS.B, square: PAD_BUTTONS.X, triangle: PAD_BUTTONS.Y, l1: PAD_BUTTONS.L1, r1: PAD_BUTTONS.R1, r3: 11, up: 12, down: 13, left: 14, right: 15 });
   });

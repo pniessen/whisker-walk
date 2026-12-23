@@ -60,7 +60,8 @@ export function neighbours(/** @type {WalkModel} */ m, /** @type {string} */ id,
 const OFF = '.hidden, [hidden], [inert], .away'; // (gamepadnav.js's, and a visit present put away under the map: display:none, so not above it)
 /** Is the map the top layer the pad sees? gamepadnav.js's topLayer, but a present put away does not count. */
 export function mapOnTop(/** @type {Document} */ doc) {
-  const t = [...doc.querySelectorAll('[data-pad-layer]')].filter((l) => !l.closest(OFF)).pop() ?? doc.getElementById('overlay');
+  const o = doc.getElementById('overlay'), over = o && !o.closest(OFF) && o.children.length ? o : null; // (else the home base, as there: the map on the home screen's own sheet)
+  const t = [...doc.querySelectorAll('[data-pad-layer]')].filter((l) => !l.closest(OFF)).pop() ?? over ?? doc.getElementById('homebase');
   return !!t && !t.closest(OFF) && (t.classList.contains('wwm') || !!t.querySelector('.wwm'));
 }
 
