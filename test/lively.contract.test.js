@@ -60,6 +60,15 @@ const WORLDS = {
     },
     water: async () => () => false, // the brook is shallow (waters: []): she wades it, so it blocks no walk
   },
+  cenote: {
+    build: async () => {
+      const { loadCenoteStages } = await import('../src/world/cenotestages.js');
+      await loadCenoteStages();
+      const { build } = await import('../src/world/cenote.js');
+      return build(new THREE.Scene());
+    },
+    water: async () => { const { inWater } = await import('../src/world/cenotepuebloplan.js'); return inWater; },
+  },
 };
 
 const files = readdirSync(new URL('../src/world/lively/plans/', import.meta.url)).filter((f) => f.endsWith('.js'));
