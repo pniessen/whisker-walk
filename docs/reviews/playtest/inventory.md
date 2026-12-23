@@ -1,8 +1,8 @@
 # Play-test inventory: every story, job and errand
 
-Written by `node scripts/playtest/inventory.mjs` from `scripts/playtest/items.mjs`, which reads the game's own tables where it has them. 263 items: 259 released, 4 behind a flag. Released ones run first.
+Written by `node scripts/playtest/inventory.mjs` from `scripts/playtest/items.mjs`, which reads the game's own tables where it has them. 265 items: 261 released, 4 behind a flag. Released ones run first.
 
-By kind: story 62, errand of the day 38, finds 12, neighbour quest 4, daily tallies 1, errand 125, job 21.
+By kind: story 64, errand of the day 38, finds 12, neighbour quest 4, daily tallies 1, errand 125, job 21.
 
 ## reef
 
@@ -506,6 +506,18 @@ By kind: story 62, errand of the day 38, finds 12, neighbour quest 4, daily tall
 | `redrockdesert-wash` | job | job: wash | yes | every step of the job (the game's own step counter) |
 | `redrockdesert-window` | job | job: window | yes | every step of the job (the game's own step counter) |
 | `redrockdesert-pools` | job | job: pools | yes | every step of the job (the game's own step counter) |
+
+## fjord
+
+| Item | Kind | What it is | Released | The judge watches |
+|---|---|---|---|---|
+| `fjord-story` | story | the story, from arrival | yes | each step the story names (its own cue) and its end |
+
+## redwoodfog
+
+| Item | Kind | What it is | Released | The judge watches |
+|---|---|---|---|---|
+| `redwoodfog-story` | story | the story, from arrival | yes | each step the story names (its own cue) and its end |
 
 ## Not judged
 
