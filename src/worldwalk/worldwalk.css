@@ -1,7 +1,7 @@
 /* The walkable world map (src/worldwalk/): the picture and the place flags over it. The picture card and the list are card.css. */
 .wwm { position: relative; display: flex; flex-direction: column; height: 100%; min-height: 260px; color: #f1e0c2; }
-.wwm-view { position: relative; flex: 1 1 auto; min-height: 220px; overflow: hidden; border-radius: 14px; background: #bfe6f5; touch-action: none; }
-.wwm-canvas { display: block; width: 100%; height: 100%; }
+.wwm-view { position: relative; flex: 1 1 auto; min-height: 220px; overflow: hidden; overflow: clip; border-radius: 14px; background: #bfe6f5; touch-action: none; }
+.wwm-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; } /* out of the flow: in it, its own pixels held the map as tall as the tallest window it ever had, and a card opened below the screen */
 .wwm-stops { position: absolute; inset: 0; pointer-events: none; }
 .wwm-stop { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 44px; min-height: 44px; padding: 0;
   border: 0; background: none; color: #2a2118; font: inherit; cursor: pointer; pointer-events: auto; visibility: hidden; will-change: transform; }
@@ -15,11 +15,5 @@
 .wwm:not(.wwm-board) .wwm-pin::before { content: ''; position: absolute; z-index: -1; inset: 0 0 9px 3px; background: var(--wwm-flag); clip-path: polygon(0 0, 100% 0, 78% 50%, 100% 100%, 0 100%); }
 .wwm:not(.wwm-board) .wwm-pin::after { content: ''; position: absolute; left: 0; top: -2px; bottom: 0; width: 3px; border-radius: 2px; background: #fff; }
 .wwm:not(.wwm-board) .wwm-stop.shut .wwm-pin::before { background: #8c8c99; }
-.wwm:not(.wwm-board) .wwm-stop.next .wwm-pin::before { background: #f2c230; }
-.wwm:not(.wwm-board) .wwm-stop.here .wwm-pin { scale: 1.2; }
-.wwm:not(.wwm-board) .wwm-stop.here .wwm-pin::after { background: #f2c230; }
-.wwm-view.grab,.wwm-view.grab .wwm-stop { cursor: grab; }
-.wwm-view.grab:active { cursor: grabbing; }
 .wwm-bar { display: flex; gap: 8px; margin-top: 8px; }
 .wwm-btn { min-height: 44px; padding: 6px 14px; border-radius: 999px; border: 1.5px solid #5b6c88; background: rgba(28, 36, 49, .85); color: #f1e0c2; font: inherit; cursor: pointer; }
-.wwm-hint { margin: 6px 2px 0; font-size: .85rem; opacity: .85; }

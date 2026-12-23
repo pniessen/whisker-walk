@@ -116,3 +116,33 @@ describe('S4: the first slide eases cat one\'s camera in from the shared pose', 
     delete coop.second; delete coop.splitInfo; delete coop.splitRes;
   });
 });
+
+describe('the split goes away with the walk', () => {
+  const page = (search = '') => {
+    const els = [];
+    return { els, doc: { defaultView: { location: { search } }, createElement: () => { const e = { style: {}, remove() {} }; els.push(e); return e; }, body: { appendChild() {} } } };
+  };
+  const splitNow = (doc) => {
+    coop.second = () => cam('two'); coop.splitInfo = { gap: 78, maxSep: 27, top: true, sameLevel: true };
+    const s = createSplit({ renderer: fakeRenderer(), camera: cam('one'), doc });
+    s.draw({ scene: {}, reducedMotion: true });
+    return s;
+  };
+  it('coop.splitEnd (the walk ended: nothing is drawn any more) hides the divider and forgets the split', () => {
+    const { els, doc } = page();
+    const s = splitNow(doc);
+    try {
+      expect(s.active()).toBe(true); expect(els[0].style.display).toBe('block');
+      coop.splitEnd();
+      expect(s.active()).toBe(false); expect(els[0].style.display).toBe('none'); expect(coop.splitRes).toBe(null);
+    } finally { s.dispose(); delete coop.second; delete coop.splitInfo; }
+    expect(coop.splitEnd).toBe(null);
+  });
+  it('the numbers line is made only when the address asks for it', () => {
+    for (const [q, n] of [['', 1], ['?coop=1', 1], ['?split=1', 2], ['?perf=1', 2]]) {
+      const { els, doc } = page(q);
+      createSplit({ renderer: fakeRenderer(), camera: cam('one'), doc }).dispose();
+      expect(els.length, q).toBe(n);
+    }
+  });
+});

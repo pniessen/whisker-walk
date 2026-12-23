@@ -11,7 +11,7 @@
 // =============================================================================
 import * as THREE from 'three';
 import { revealRange } from '../catstats/effects.js';
-import { tierName } from './natureplant.js';
+import { tierName } from './natureplantbase.js';
 import { phrase } from '../clanphrases.js';
 import './scentmeadowwords.js';
 import { createTrailFx } from './scentmeadowtrailfx.js';

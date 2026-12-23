@@ -197,3 +197,30 @@ describe('couch play: place + full cat + simple cat, heaviest outfits', () => {
       expect(total.casters).toBeLessThanOrEqual(casterCeil);
     }), 120000);
 });
+
+// The registry's worlds, the same measurement: each row of test/fixtures/coop-budgets.json is [triangles, meshes, casters] for
+// the place + both cats as measured plus 5%. Every switched-on, couch-ready world needs its row (a dev-switch world gets one at its
+// switch-on). `COOP_BUDGET_REPORT=1` prints the rows to add.
+const { readCards, registryIds } = await import('../scripts/worldcards.mjs');
+const { coopReady } = await import('../src/coop/table.js');
+const { readFileSync } = await import('node:fs');
+const ROWS = JSON.parse(readFileSync(new URL('./fixtures/coop-budgets.json', import.meta.url), 'utf8'));
+const CARDS = new Map(readCards().map((c) => [c.id, c.card]));
+
+describe('couch play: every switched-on registry world, place + full cat + simple cat', () => {
+  const ids = registryIds().filter((id) => id !== 'venice' && coopReady(id) && CARDS.get(id)?.edition?.status?.web === 'on');
+
+  it('stays under its triangles, meshes and casters ceilings', async () => {
+    const marks = stats(markScene(true));
+    for (const id of ids) {
+      const scene = new THREE.Scene();
+      (await (await import(`../src/world/registry/${id}.js`)).default()).build(scene);
+      const place = stats(scene);
+      const total = [place.triangles + FULL.t + SIMPLE.t + marks.triangles, place.meshes + FULL.m + SIMPLE.m + marks.meshes, place.casters + FULL.m + SIMPLE.m + marks.casters];
+      if (process.env.COOP_BUDGET_REPORT) console.log(`ROW "${id}": [${total.map((v, i) => Math.ceil(v * 1.05 / (i ? 1 : 100)) * (i ? 1 : 100)).join(', ')}],`);
+      if (process.env.COOP_BUDGET_REPORT) continue;
+      expect(ROWS[id], `${id} has no couch budget row`).toBeTruthy();
+      total.forEach((v, i) => expect(v, `${id}: ${['triangles', 'meshes', 'casters'][i]}`).toBeLessThanOrEqual(ROWS[id][i]));
+    }
+  }, 120_000);
+});

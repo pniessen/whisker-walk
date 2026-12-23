@@ -8,11 +8,11 @@ const d2 = (/** @type {Pt} */ a, /** @type {Pt} */ b) => Math.hypot(a.x - b.x, a
 
 // Asked every frame, so one cue of each kind (and its take points) is made once and filled in. A goal is a point that does not move,
 // or Teasel herself (the engine keeps it past this frame); a `take` list is read at once.
-const FOLLOW = { key: 'follow', goal: /** @type {Pt} */ (BY_BUD), n: 0 };
-const WATER = { key: '', goal: BUD, n: 0 };
-const CAN = { key: '', goal: CAN_AT, take: [CAN_AT], n: 0 };
-const FLUFF = { key: '', goal: /** @type {Pt} */ (BY_BUD), take: /** @type {{ x: number, z: number, up: number }[]} */ ([]), n: 0 };
-const SIT = { key: 'sit', goal: BY_BUD, beat: false };
+const FOLLOW = { key: 'follow', cueText: 'Follow Teasel to the bud that has never opened', goal: /** @type {Pt} */ (BY_BUD), n: 0 };
+const WATER = { key: '', cueText: 'Carry the watering can to the bud and water it', goal: BUD, n: 0 };
+const CAN = { key: '', cueText: 'Fetch the watering can for the bud', goal: CAN_AT, take: [CAN_AT], n: 0 };
+const FLUFF = { key: '', cueText: 'Hop up and bat the high fluff down for Teasel', goal: /** @type {Pt} */ (BY_BUD), take: /** @type {{ x: number, z: number, up: number }[]} */ ([]), n: 0 };
+const SIT = { key: 'sit', cueText: 'Sit with Teasel beside the bud', goal: BY_BUD, beat: false };
 /** @type {typeof FLUFF.take} */
 const points = [];
 

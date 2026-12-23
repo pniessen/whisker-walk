@@ -1,7 +1,8 @@
 // City Park beauty pass: the undergrowth. One tight drift of meadow grass with wild flowers (daisy, buttercup, clover) packed beside the arrival walk, where a mown park lets its edges go: round the foot of the oak
 // by the walk. Shared nature kit only (makeMeadow and makeFlowers 'daisy'), tufts at kit size, nothing on the walk, nothing on a collider, a job spot or a story point.
 // Two draw calls, about 2,400 triangles on HIGH; the kit itself draws about half on LOW and none on LITE (so nothing is halved again here). Seeded only. Lazy: loaded by park.js's life, never at start-up.
-import { makeMeadow, makeFlowers } from './natureplant.js';
+import { makeMeadow } from './natureplantmeadow.js';
+import { makeFlowers } from './natureplantflora.js';
 import { meadowPlacements } from './natureplantmeadow.js';
 import { nearWalk } from './parkbeauty.js';
 import { tierName } from './natureplantbase.js';

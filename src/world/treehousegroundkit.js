@@ -5,7 +5,8 @@
 // Lazy: only the story stage imports it (the life paints the floor and adds the dressing, since the tier is known only there).
 import * as P from './treehouseplan.js';
 import { TRACK } from './treehousebeauty.js';
-import { makePaintedGround, makeGroundDressing, dressingPlacements } from './natureground.js';
+import { makePaintedGround } from './naturegroundmat.js';
+import { makeGroundDressing, dressingPlacements } from './naturegrounddress.js';
 
 /** @typedef {import('./naturegroundpaint.js').Zone} Zone */
 const TREES = [{ x: P.OAK.x, z: P.OAK.z, r: P.OAK.r + 0.8 }, ...P.FRIEND_TREES.map(([x, z, r]) => ({ x, z, r: r + 0.4 }))];

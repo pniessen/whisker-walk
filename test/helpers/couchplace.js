@@ -5,7 +5,7 @@ import { describe, it, expect, afterEach } from 'vitest';
 import { joined, pad, set, reset, newSession, createRemoteCats, FLAT_GROUND, THREE } from './couchrig.js';
 import { reachFrom, walkRoute } from './couchroute.js';
 import { isWalkableAt, isWadeableAt } from '../../src/player.js';
-import { COOP_READY } from '../../src/coop/table.js';
+import { coopReady } from '../../src/coop/table.js';
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
@@ -49,7 +49,7 @@ export function placeSuite({ id, build, wire = null, ready = true, joinSpots = n
   const spots = joinSpots ?? [record.spawn, far, byY[0], byY.at(-1), cells[Math.floor(cells.length / 3)], cells[Math.floor(cells.length * 2 / 3)]];
 
   describe(`couch play M5d: ${id}`, () => {
-    it('is ready, with this file green', () => { expect(COOP_READY[id]).toBe(ready); });
+    it('is ready, with this file green', () => { expect(coopReady(id)).toBe(ready); });
 
     it('has a real way on foot (the checks below are not empty)', () => { expect(cells.length).toBeGreaterThan(400); });
 

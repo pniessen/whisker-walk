@@ -3,7 +3,8 @@
 // the heather, the gorse, the rocks or the trunks. Seeded only (the kit's streams and hash01); two draws (one meadow, one flower mesh), no collider, no light. LOW is the kit's own half (not halved again); LITE draws none.
 // The wind rides on the lake's clock, as the cloud shade does; reduced motion holds the kit's still frame. Lazy: part of the Moor's own chunk, never start-up.
 import * as THREE from 'three';
-import { makeMeadow, makeFlowers } from './natureplant.js';
+import { makeMeadow } from './natureplantmeadow.js';
+import { makeFlowers } from './natureplantflora.js';
 import { meadowPlacements } from './natureplantmeadow.js';
 
 /** @typedef {{ x: number, z: number }} Spot */

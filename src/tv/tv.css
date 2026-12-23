@@ -324,6 +324,8 @@ html.tv .wm-card-line { margin: 0 calc(24px * var(--tv-s, 1)); font-size: var(--
 html.tv .wm-card-story { margin: 0 calc(24px * var(--tv-s, 1)); padding: calc(12px * var(--tv-s, 1)) calc(16px * var(--tv-s, 1)); border-radius: calc(14px * var(--tv-s, 1)); }
 html.tv .dr-where .wm-card .wm-card-go, html.tv .dr-where .wm-card .wm-card-buy { width: calc(100% - 2 * 24px * var(--tv-s, 1)); margin: auto calc(24px * var(--tv-s, 1)) 0; min-height: calc(84px * var(--tv-s, 1)); font-size: var(--tv-body); }
 html.tv .dr-where .wm-card .wm-card-close { display: none; }
+/* the walkable map's card: its one button, as big as the old panel's */
+html.tv .wwm .wwm-go { min-height: calc(84px * var(--tv-s, 1)); font-size: var(--tv-body); }
 
 /* The key strip is for the first minute of a walk (src/tv/stripfade.js sets body.tv-strip-off after that). */
 html.tv .hud-controls { transition: opacity 1.2s ease; }
