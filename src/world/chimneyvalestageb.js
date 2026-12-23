@@ -8,6 +8,7 @@ import * as P from './chimneyvaleplan.js';
 import { createKit, hollowMaterials, paint, place, blob } from './hollowkit.js';
 import { hash01 } from './hashmath.js';
 import { createChimneyvaleLife } from './chimneyvalelife.js';
+import { livelyStage } from './lively/plan.js'; import { PLAN as LIVELY } from './lively/plans/chimneyvale.js';
 
 /** @typedef {ReturnType<typeof createKit>} Kit */
 const SOLID = 'solid', FLAT = 'flat';
@@ -183,6 +184,7 @@ function drawField(/** @type {Kit} */ kit, /** @type {THREE.Material} */ mat) {
 }
 
 ST.b = Object.freeze({
+  lively: livelyStage(LIVELY),
   draw(/** @type {THREE.Scene} */ scene) {
     const M = hollowMaterials();
     const kit = createKit('chimneyvale');

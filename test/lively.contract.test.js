@@ -186,6 +186,42 @@ const WORLDS = {
     },
     water: async () => { const { POOL, riverGap } = await import('../src/world/graniteplan.js'); return (/** @type {number} */ x, /** @type {number} */ z) => riverGap(x, z) < 0.3 || Math.hypot(x - POOL.x, z - POOL.z) < POOL.r; }, // the shallow river and the falls pool (no swimming, but nothing is set in them)
   },
+  chimneyvale: {
+    build: async () => {
+      const { loadChimneyvaleStages } = await import('../src/world/chimneyvalestages.js');
+      await loadChimneyvaleStages();
+      const { build } = await import('../src/world/chimneyvale.js');
+      return build(new THREE.Scene());
+    },
+    water: async () => (await import('../src/world/chimneyvaleplan.js')).inWater,
+  },
+  lakefen: {
+    build: async () => {
+      const { loadLakefenStages } = await import('../src/world/lakefenstages.js');
+      await loadLakefenStages();
+      const { build } = await import('../src/world/lakefen.js');
+      return build(new THREE.Scene());
+    },
+    water: async () => { const { lakefenWaters } = await import('../src/world/lakefenplan.js'); const { inWater } = await import('../src/world/water.js'); const ws = lakefenWaters(); return (/** @type {number} */ x, /** @type {number} */ z) => inWater(ws, x, z); },
+  },
+  polder: {
+    build: async () => {
+      const { loadPolderStages } = await import('../src/world/polderstages.js');
+      await loadPolderStages();
+      const { build } = await import('../src/world/polder.js');
+      return build(new THREE.Scene());
+    },
+    water: async () => (await import('../src/world/polderplan.js')).inWater,
+  },
+  canallock: {
+    build: async () => {
+      const { loadCanallockStages } = await import('../src/world/canallockstages.js');
+      await loadCanallockStages();
+      const { build } = await import('../src/world/canallock.js');
+      return build(new THREE.Scene());
+    },
+    water: async () => (await import('../src/world/canallockplan.js')).inWater,
+  },
   hollow: {
     build: async () => {
       const { loadHollowStages } = await import('../src/world/hollowstages.js');

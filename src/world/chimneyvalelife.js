@@ -13,6 +13,7 @@ import { paint, place } from './hollowkit.js';
 import { withLocalUuids } from './localuuids.js';
 import * as L from './chimneyvalelifeplan.js';
 import * as M from './chimneyvalelifemotion.js';
+import { createWorldCat, coat } from './lively/cat.js';
 
 const mark = (/** @type {THREE.Object3D} */ o) => { o.castShadow = false; o.receiveShadow = false; Object.assign(o.userData, { noMerge: true, noCast: true, noContactShadow: true }); return o; };
 const merged = (/** @type {THREE.BufferGeometry[]} */ parts) => { const g = mergeGeometries(parts) ?? new THREE.BufferGeometry(); for (const p of parts) p.dispose(); return g; };
@@ -26,12 +27,9 @@ const DRESS = Object.freeze({
   potter: { kind: 'older', sex: 'f', height: 1.6, girth: 1.02, hairStyle: 'bun', hairColor: 'grey', top: { kind: 'jumper', color: 0xb98a5a }, bottom: { kind: 'trousers', color: 0x3e4a66 }, hat: null },
 });
 
-/** A stray cat (facing +z, standing): a body, head, two ears, a tail up behind, four feet. Plain grey-brown; tinted per cat by the instance colour. */
-const strayCat = () => merged([
-  ball(0.17, 0, 0.3, 0, 0xffffff, { sy: 0.85, sz: 1.7 }), ball(0.12, 0, 0.42, 0.32, 0xffffff), cone(0.04, 0.09, -0.07, 0.55, 0.3, 0xffffff), cone(0.04, 0.09, 0.07, 0.55, 0.3, 0xffffff),
-  paint(place(new THREE.CylinderGeometry(0.025, 0.035, 0.42, 5), 0, 0.46, -0.36, { pitch: -0.6 }), 0xe8e0d4, 0),
-  ...[-1, 1].flatMap((s) => [ball(0.05, s * 0.09, 0.07, 0.2, 0xe8e0d4, { sz: 1.4 }), ball(0.05, s * 0.09, 0.07, -0.18, 0xe8e0d4, { sz: 1.4 })]),
-]);
+/** The six strays' coats (proper cats, lively/cat.js): soft sandy and grey valley colours. */
+const STRAY_COATS = [coat('tabby', 0xb09a80, 0xe8dcc8, 0x8a7a60), coat('tabby', 0x8a7c6c, 0xc8bca8, 0x6a5e50), coat('tabby', 0xc8b898, 0xf0e6d0, 0xa89070), coat('tabby', 0x6a6258, 0xa89c8c, 0x4a443c), coat('tabby', 0xd0c0a0, 0xf4ecd8, 0xb0a080), coat('tabby', 0xa89070, 0xe0d0b0, 0x806a48)];
+
 /** A small dove (facing +z): a white-and-grey body, a round head, a short beak, a fanned tail, two wing quads. */
 const dove = () => {
   const wing = new THREE.BufferGeometry();
@@ -81,9 +79,7 @@ export function createChimneyvaleLife(/** @type {{ scene: import('three').Scene,
 
   // ---- strays (one instanced draw, coats tinted per cat) and doves (one instanced draw) and the balloons (one) ----
   const nStray = bare ? 4 : M.STRAYS.length, nDove = bare ? 12 : L.DOVES.length;
-  const strays = instanced(strayCat(), nStray, 'chimneyvale:strays');
-  const COATS = [0xb09a80, 0x8a7c6c, 0xc8b898, 0x6a6258, 0xd0c0a0, 0xa89070].map((h) => new THREE.Color(h));
-  for (let i = 0; i < nStray; i++) strays.setColorAt(i, COATS[i % COATS.length]);
+  const strayCats = Array.from({ length: nStray }, (_, i) => { const c = createWorldCat({ name: `chimneyvale:stray-${i}`, coat: STRAY_COATS[i % STRAY_COATS.length], seed: 11 + i, reducedMotion: still, notice: 5 }); group.add(c.root); return c; });
   const doves = instanced(dove(), nDove, 'chimneyvale:doves');
   const nBal = M.HOVER.length;
   const balloons = instanced(balloon(), nBal, 'chimneyvale:balloons');
@@ -112,13 +108,10 @@ export function createChimneyvaleLife(/** @type {{ scene: import('three').Scene,
     for (let i = 0; i < nStray; i++) {
       M.strayAt(i, T, cat, still, w);
       const doze = M.STRAYS[i].doze;
-      dummy.position.set(w.x, gy(w.x, w.z) + (doze ? 0 : w.moving && !still ? Math.abs(Math.sin(w.walked * 5)) * 0.02 : 0), w.z);
-      dummy.rotation.set(0, w.yaw, 0);
-      dummy.scale.set(1, doze ? 0.55 + (still ? 0 : Math.sin(T * 1.3) * 0.02) : 1, doze ? 1.05 : 1); // the dozer lies low and breathes
-      dummy.updateMatrix(); strays.setMatrixAt(i, dummy.matrix);
+      strayCats[i].pose(T, { x: w.x, y: gy(w.x, w.z), z: w.z, yaw: w.yaw }, doze ? 'loaf' : w.moving ? 'walk' : 'sit', w.moving ? 0.5 : 0, cat ?? null); // the dozer loafs by the kiln
       sn = Math.max(sn, w.look);
     }
-    strays.instanceMatrix.needsUpdate = true; shown.stray = sn;
+    shown.stray = sn;
     let dn = 0;
     for (let i = 0; i < nDove; i++) {
       M.doveAt(i, T, cat, still, dv);
@@ -151,7 +144,8 @@ export function createChimneyvaleLife(/** @type {{ scene: import('three').Scene,
       scene.remove(group);
       for (const g of geos) g.dispose();
       mat.dispose();
-      for (const m of [strays, doves, balloons]) m.dispose();
+      for (const m of [doves, balloons]) m.dispose();
+      for (const c of strayCats) c.dispose();
       for (const f of folk) f.holder.removeFromParent();
       kit?.dispose();
     },
