@@ -63,9 +63,9 @@ export function plantPlan() {
 export function createTumblefordPlants(/** @type {{ tier?: import('./natureplantbase.js').TierLike, reducedMotion?: boolean }} */ o = {}) {
   const plan = plantPlan(), tier = o.tier, reducedMotion = !!o.reducedMotion;
   const parts = [
-    makeShrub({ placements: plan.sage, colours: [...SAGE], seed: 23, tier, reducedMotion, twig: 0x6b5a44 }),
-    makeShrub({ placements: plan.hedge, colours: [...MESQUITE], seed: 29, tier, reducedMotion, twig: 0x4e3d2c, keep: 'all' }),
-    makeGrassClump({ placements: plan.grass, seed: 31, tier, reducedMotion, blade: GRASS, dry: 0.7 }),
+    makeShrub({ placements: plan.sage, colours: [...SAGE], seed: 23, tier, reducedMotion, twig: 0x6b5a44, near: 30 }),
+    makeShrub({ placements: plan.hedge, colours: [...MESQUITE], seed: 29, tier, reducedMotion, twig: 0x4e3d2c }),
+    makeGrassClump({ placements: plan.grass, seed: 31, tier, reducedMotion, blade: GRASS, dry: 0.7, near: 20 }),
   ];
   const object = new THREE.Group();
   object.name = 'tumbleford:plants';
