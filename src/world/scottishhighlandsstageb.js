@@ -78,7 +78,7 @@ function drawHeather(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
     const x = B.minX + 1.5 + hash01(i, 1, 41) * (B.maxX - B.minX - 3), z = B.minZ + 4 + hash01(i, 2, 42) * (B.maxZ - B.minZ - 8);
     if (Math.abs(x - 2) < 15 && hash01(i, 3, 43) < 0.8) continue; // thick on the slopes, a few on the floor
     if (P.pathGap(x, z) < 1 || P.inWater(x, z) || P.zoneAt(x, z) === 'bothy' || solid.some((c) => Math.hypot(x - c.x, z - c.z) < c.r + 0.8)) continue;
-    if (P.WATERS.some((w) => x > w.minX - 1 && x < w.maxX + 1 && z > w.minZ - 1 && z < w.maxZ + 1)) continue;
+    if (P.waterGap(x, z) < 1) continue;
     n += 1;
     const r = 0.3 + hash01(i, 4, 44) * 0.25, fl = FLOWERS[i % 3], st = STEMS[i % 2];
     for (let k = 0; k < 2; k++) { // two small cushions side by side: a clump, never one round stone
@@ -175,9 +175,9 @@ function drawScatter(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
       kit.put('crown', M.paint, tint(g, (x, gy) => (gy > y ? light : t.colour)));
     }
   });
-  const W = P.WATERS, corners = [...W.filter((w) => w.id !== 'burn').flatMap((w) => [[w.minX, w.minZ], [w.maxX, w.minZ], [w.minX, w.maxZ], [w.maxX, w.maxZ]]), [P.BURN.minX, P.BURN.maxZ], [P.BURN.maxX, P.BURN.maxZ]];
-  corners.forEach(([cx, cz], i) => { // low flat bank stones heaped at each square corner of the waters, so no water meets the grass in a right angle
-    if (P.pathGap(cx, cz) < 1.2 || P.inWater(cx, cz) && W.filter((w) => cx >= w.minX - 0.01 && cx <= w.maxX + 0.01 && cz >= w.minZ - 0.01 && cz <= w.maxZ + 0.01).length > 1) return; // (where two waters meet the corner is open water)
+  const corners = P.WATER_CORNERS;
+  corners.forEach(([cx, cz], i) => { // low flat bank stones heaped in each inside corner where two waters meet, so no water meets the grass in a right angle
+    if (P.pathGap(cx, cz) < 1.2) return;
     for (let k = 0; k < 3; k++) {
       const a = hash01(i, k, 141) * Math.PI * 2, d = k ? 0.5 + hash01(i, k, 142) * 0.5 : 0, r = 0.42 - k * 0.07;
       const g = K.paint(K.place(K.blob(0, 0, 0, r, 150 + i * 3 + k, { detail: 0, squash: 0.45 }), cx + Math.cos(a) * d, 0.02, cz + Math.sin(a) * d, { sx: 1.3, yaw: a }), P.LOOK.stone, 0);

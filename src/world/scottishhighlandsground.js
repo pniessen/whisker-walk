@@ -15,7 +15,7 @@ const rectGap = (/** @type {Rect} */ r, /** @type {number} */ x, /** @type {numb
   return dx || dz ? Math.hypot(dx, dz) : -Math.min(x - r.minX, r.maxX - x, z - r.minZ, r.maxZ - z);
 };
 /** How far (x, z) is from the nearest water's edge (negative: in it): the loch, its neck and the burn. */
-export const waterGap = (/** @type {number} */ x, /** @type {number} */ z) => Math.min(...P.WATERS.map((w) => rectGap(w, x, z)));
+export const waterGap = P.waterGap;
 const TREES = P.birches().map((t) => ({ x: t.x, z: t.z, r: Math.round(40 * t.s) / 100 }));
 const H = P.BOTHY.hut;
 const slopeIn = (/** @type {number} */ x, /** @type {number} */ z) => Math.min(31 - Math.abs(x - 1), z + 40); // metres short of the heather's line: the two sides and the north ridge

@@ -29,16 +29,27 @@ const freeze = Object.freeze;
 const round2 = (/** @type {number} */ v) => Math.round(v * 100) / 100;
 
 // ---- the water: the loch with its narrow neck, and the burn running south (ankle deep at the edge; no swimming play) --------------------------
-export const LOCH = freeze({ minX: -21, maxX: 19, minZ: -32, maxZ: -6 }); // the still loch, about 40 x 26 m
-export const NECK = freeze({ minX: 12, maxX: 16, minZ: -36, maxZ: -30 }); // the loch's narrow north neck, where the footbridge crosses
-export const BURN = freeze({ minX: -1, maxX: 2, minZ: -8, maxZ: 18 }); // the shallow burn, running out of the loch to the south
+// Each water is a rect with dry discs bitten out of its edges (`islands` that cross the rim): the discs round every corner and push headlands
+// into the loch, so its shore curves in small bays, and they bite the burn from alternate sides, so it winds. No two discs of one water touch.
+const D = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ r) => freeze({ x, z, r });
+export const LOCH = freeze({ minX: -25, maxX: 19, minZ: -32, maxZ: -6, islands: freeze([D(-25, -6, 5), D(-25, -32, 6), D(-28.5, -18.5, 5), D(-8, -3, 4.2), D(-6, -35.5, 5), D(19.5, -32.5, 3), D(19, -6, 4), D(21.5, -19, 4), D(9, -3, 4)]) }); // the long still loch, about 44 x 26 m, its shore curving round headlands
+export const NECK = freeze({ minX: 12, maxX: 16, minZ: -36, maxZ: -30, islands: freeze([D(11.6, -36.4, 1.3), D(16.4, -36.4, 1.3)]) }); // the loch's narrow north neck, where the footbridge crosses
+export const BURN = freeze({ minX: -1, maxX: 4, minZ: -7, maxZ: 18, islands: freeze([D(7, 15.5, 4.2), D(-2, 18.5, 2), D(-3.4, 10.5, 3.6), D(5.8, 6, 2.2), D(-3.4, 1, 3.4), D(6.4, -1.5, 3.4)]) }); // the shallow burn, winding out of the loch to the south
+/** Where two waters meet in an inside corner (the burn's mouth, the neck's): bank stones are heaped there. */
+export const WATER_CORNERS = freeze([[-1, -6], [4, -6], [12, -32], [16.6, -32]].map((c) => freeze(c)));
 export const STONE_DECKS = freeze(/** @type {{ minX: number, maxX: number, minZ: number, maxZ: number }[]} */ ([-3, -1.5, 0, 1.5, 3].map((cx) => freeze({ minX: cx - 0.8, maxX: cx + 0.8, minZ: 5.3, maxZ: 6.7 })))); // five broad flat stones, walk-over, each deck no wider than its visible stone
 export const BRIDGE_DECK = freeze({ minX: 10, maxX: 18, minZ: -34.4, maxZ: -32.8 }); // the short plank footbridge: 1.6 m wide over the neck
-export const WATERS = freeze(/** @type {{ id: string, kind: 'rect', minX: number, maxX: number, minZ: number, maxZ: number }[]} */ ([
-  freeze({ id: 'loch', kind: /** @type {const} */ ('rect'), minX: LOCH.minX, maxX: LOCH.maxX, minZ: LOCH.minZ, maxZ: LOCH.maxZ }),
-  freeze({ id: 'neck', kind: /** @type {const} */ ('rect'), minX: NECK.minX, maxX: NECK.maxX, minZ: NECK.minZ, maxZ: NECK.maxZ }),
-  freeze({ id: 'burn', kind: /** @type {const} */ ('rect'), minX: BURN.minX, maxX: BURN.maxX, minZ: BURN.minZ, maxZ: BURN.maxZ }),
-]));
+const rectWater = (/** @type {string} */ id, /** @type {typeof LOCH} */ w) => freeze({ id, kind: /** @type {const} */ ('rect'), minX: w.minX, maxX: w.maxX, minZ: w.minZ, maxZ: w.maxZ, islands: w.islands });
+export const WATERS = freeze([rectWater('loch', LOCH), rectWater('neck', NECK), rectWater('burn', BURN)]);
+/** How far (x, z) is outside one water (negative: inside it): its rect, less its bitten discs. */
+export const gapTo = (/** @type {typeof LOCH} */ w, /** @type {number} */ x, /** @type {number} */ z) => {
+  const dx = Math.max(w.minX - x, x - w.maxX), dz = Math.max(w.minZ - z, z - w.maxZ);
+  let gap = dx > 0 || dz > 0 ? Math.hypot(Math.max(dx, 0), Math.max(dz, 0)) : Math.max(dx, dz);
+  for (const i of w.islands) gap = Math.max(gap, i.r - Math.hypot(x - i.x, z - i.z));
+  return gap;
+};
+/** How far (x, z) is from the nearest water's edge (negative: in it). */
+export const waterGap = (/** @type {number} */ x, /** @type {number} */ z) => Math.min(gapTo(LOCH, x, z), gapTo(NECK, x, z), gapTo(BURN, x, z));
 /** The waters as the walk and the water drawing want them: each footprint carries the decks that stand over it (the stones over the burn, the footbridge over the neck). */
 export function scottishhighlandsWaters() {
   const over = (/** @type {{ minX: number, maxX: number, minZ: number, maxZ: number }} */ d, /** @type {{ minX: number, maxX: number, minZ: number, maxZ: number }} */ w) => d.maxX > w.minX && d.minX < w.maxX && d.maxZ > w.minZ && d.minZ < w.maxZ;
@@ -48,7 +59,7 @@ export function scottishhighlandsWaters() {
 export function inWater(/** @type {number} */ x, /** @type {number} */ z) {
   const onDeck = [...STONE_DECKS, BRIDGE_DECK].some((d) => x > d.minX && x < d.maxX && z > d.minZ && z < d.maxZ);
   if (onDeck) return false;
-  return WATERS.some((w) => x > w.minX && x < w.maxX && z > w.minZ && z < w.maxZ);
+  return waterGap(x, z) < 0;
 }
 
 // ---- the landmarks (positions only; the builders draw them) ------------------------------------------------------------------------------
@@ -111,7 +122,7 @@ function room(/** @type {number} */ x, /** @type {number} */ z, /** @type {numbe
   const B = SCOTTISHHIGHLANDS_BOUNDS;
   if (x < B.minX + 1.5 + r || x > B.maxX - 1.5 - r || z < B.minZ + 1.5 + r || z > B.maxZ - 1.5 - r) return false;
   if (pathGap(x, z) < 1 + r) return false;
-  for (const w of WATERS) if (x > w.minX - 1.2 - r && x < w.maxX + 1.2 + r && z > w.minZ - 1.2 - r && z < w.maxZ + 1.2 + r) return false; // the water's banks
+  if (waterGap(x, z) < 1.2 + r) return false; // the water's banks
   for (const wl of BOTHY.walls) if (Math.hypot(x - wl.x, z - wl.z) < 2.5 + r) return false;
   if (Math.hypot(x - PEAT_STACK.x, z - PEAT_STACK.z) < 2 + r) return false;
   if (Math.hypot(x - BENCH.x, z - BENCH.z) < 1.5 + r) return false;
