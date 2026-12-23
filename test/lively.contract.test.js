@@ -51,6 +51,15 @@ const WORLDS = {
     },
     water: async () => (await import('../src/world/chimneyvaleplan.js')).inWater,
   },
+  lakefen: {
+    build: async () => {
+      const { loadLakefenStages } = await import('../src/world/lakefenstages.js');
+      await loadLakefenStages();
+      const { build } = await import('../src/world/lakefen.js');
+      return build(new THREE.Scene());
+    },
+    water: async () => { const { lakefenWaters } = await import('../src/world/lakefenplan.js'); const { inWater } = await import('../src/world/water.js'); const ws = lakefenWaters(); return (/** @type {number} */ x, /** @type {number} */ z) => inWater(ws, x, z); },
+  },
   canallock: {
     build: async () => {
       const { loadCanallockStages } = await import('../src/world/canallockstages.js');
