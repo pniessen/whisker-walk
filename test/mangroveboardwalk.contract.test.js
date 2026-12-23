@@ -249,6 +249,17 @@ describe('Mangrove Boardwalk: the story (The Lantern Walk)', async () => {
     for (const l of Object.values(MANGROVEBOARDWALK_LINES)) expect(l).toMatch(/^(E — )?[A-Z]/);
   });
 
+  it('says where each next dark lantern stands, in plain words, checked against the lantern spots', async () => {
+    const { lanternWords } = await import('../src/placestory/mangroveboardwalk/cue.js');
+    const at = (k) => SP.LANTERNS[k].at;
+    const rows = [[BT.BEAT.DARK, 'landing', /Landing/], [BT.BEAT.DARK, 'longwalk', /Long Walk/], [BT.BEAT.HOP, 'bend', /Heron Bend/], [BT.BEAT.FORK, 'fork', /Fork/], [BT.BEAT.LOW, 'spur', /low path/], [BT.BEAT.LOW, 'loop', /high path/], [BT.BEAT.HUT, 'hut', /Stilt Hut/]];
+    const seen = new Set();
+    for (const [beat, k, re] of rows) { const w = lanternWords(beat, at(k)); expect([k, w]).toEqual([k, expect.stringMatching(re)]); seen.add(w); }
+    expect(seen.size).toBe(rows.length); // (no two lanterns are described alike)
+    expect(SP.LANTERNS.landing.at.x).toBeLessThan(SP.LANTERNS.longwalk.at.x); // (the Landing is the west end, the Hut the east)
+    expect(SP.LANTERNS.hut.at.x).toBeGreaterThan(SP.LANTERNS.fork.at.x);
+  });
+
   it('hands the shared cue marks one goal at a time: the next dark lantern, with Brine as the one who calls', () => {
     const r = rig();
     r.frame();
