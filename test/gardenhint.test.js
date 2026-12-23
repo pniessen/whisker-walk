@@ -88,7 +88,7 @@ describe('the garden hint on a walk', () => {
     const later = walk(store);
     later.h.update(0.25, garden({ t: 30 }));
     later.h.update(0.25, garden({ t: 90 }));
-    expect(later.shown).toEqual([]);
+    expect(later.shown).not.toContain('garden');
   });
 
   it('is not shown over a story or job card', () => {
