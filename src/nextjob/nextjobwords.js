@@ -32,6 +32,7 @@ export const STORY_HOOKS = Object.freeze({
   granite: 'a bear tugs a squeaking locker',
   tumbleford: 'the windmill out past the town has stopped', // (on for everyone; ?tumbleford=0 turns it off; The Jammed Windmill)
   redrockdesert: 'a young roadrunner dashes across the red flat', // (on for everyone; ?redrockdesert=0 turns it off; The First Water)
+  scottishhighlands: 'a lamb is calling far across the water', // (the Lost Lamb; ?scottishhighlands=1)
   clockbend: 'the clock on the tower has stopped', // (The Quiet Clock; a dev-switch world: no catalog row, so nothing points here yet)
   castlehill: 'the bell on the tall tower is silent', // (The Supper Bell; a dev-switch world: no catalog row, so nothing points here yet)
   terraces: 'a baby llama is lost in the mist above the stairs', // (Quilla and the hiding cloud; src/terracesflag.js)
