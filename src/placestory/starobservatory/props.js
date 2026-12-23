@@ -26,6 +26,15 @@ export function lampGlows(/** @type {(x: number, z: number) => number} */ gy) {
   return { mesh, set };
 }
 
+/** The waiting beam: a thin, soft, tall column of warm light on the next unlit stone, so it is seen from the lamp before it (and from afar). `to(x, y, z)` stands it there; `show(false)` hides it. */
+export function lampBeam() {
+  const m = mark(new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.5, 16, 12, 1, true).translate(0, 8, 0), basic(LAMP, 0.3, true)));
+  m.name = 'starobservatory-story:beam';
+  m.frustumCulled = false;
+  m.visible = false;
+  return { mesh: m, to: (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => { m.position.set(x, y, z); m.visible = true; }, show: (/** @type {boolean} */ on) => { m.visible = on; } };
+}
+
 /** A sight stone: a low round plinth with a small glass lens on top and a soft ring on the ground. `show(on)`, and `glow(k)` brightens the ring (0 to 1). */
 export function sightStone() {
   const g = new THREE.Group();
