@@ -47,7 +47,7 @@ export function build(/** @type {import('three').Scene} */ scene) {
     scene.add(lawn);
     drawWater(scene);
     ST.b?.draw?.(scene);
-    return {
+    const area = {
       name: P.BAMBOO_NAME,
       bounds: { ...P.BAMBOO_BOUNDS },
       spawn: { ...P.BAMBOO_SPAWN },
@@ -70,5 +70,6 @@ export function build(/** @type {import('three').Scene} */ scene) {
       strayCap: 0,
       life: (/** @type {Record<string, unknown>} */ ctx) => ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, tier: ctx?.tier, audio: ctx?.audio ?? null }) ?? { update() {}, dispose() {} },
     };
+    return ST.b?.lively?.(scene, area) ?? area;
   });
 }

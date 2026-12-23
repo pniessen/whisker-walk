@@ -5,6 +5,9 @@ import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
 
+import { PLAN as LIVELY } from '../src/world/lively/plans/bamboo.js';
+import { stackPerch, clusterColliders } from '../src/world/lively/plan.js';
+
 stubCanvasDocument({ pointerLock: true });
 
 const P = await import('../src/world/bambooplan.js');
@@ -15,6 +18,7 @@ const { isWalkableAt } = await import('../src/player.js');
 const { validateGround, STEP_MAX } = await import('../src/ground.js');
 const { DEV_WORLD_IDS } = await import('../src/devworlds.js');
 
+const LC = LIVELY.stacks.map((k) => stackPerch(k).collider).length + clusterColliders(LIVELY).length; // the lively plan's stack and piece colliders, after the place's own
 const scene = new THREE.Scene();
 const area = build(scene);
 const ground = area.ground;
@@ -71,9 +75,9 @@ describe('Bamboo Mist: the layout (slice 1)', () => {
     expect(area.colliders.slice(0, P.bambooMistColliders().length)).toEqual(P.bambooMistColliders()); // the hut first; the rock-and-bark pass appends its boulders
     expect(area.pois).toEqual(P.BAMBOOMIST_POIS);
     expect(area.waters).toEqual([]); // wadeable shallows: no swimming
-    expect(area.perches).toEqual([]);
-    expect(area.collectibles).toEqual([]);
-    expect(area.critterSpawns).toEqual([]);
+    expect(area.perches.map((/** @type {{ id: string }} */ k) => k.id)).toEqual(LIVELY.stacks.map((k) => stackPerch(k).id)); // (the lively plan's stacks are the only ones)
+    expect(area.collectibles.map((/** @type {{ id: string }} */ c) => c.id)).toEqual(LIVELY.finds.map((f) => f.id)); // (the lively plan's finds are the only ones)
+    expect(area.critterSpawns).toHaveLength(LIVELY.animals.length); // (the lively plan's animals are the only ones)
     expect(typeof area.life).toBe('function'); // slice 2: the heron, frogs and tabby (the life rows below)
   });
   it('sets the cool fixed fog and a sky whose horizon stop is the fog colour', () => {
@@ -144,8 +148,8 @@ describe('Bamboo Mist: the layout (slice 1)', () => {
     for (const k of ['bamboo-water:water', 'bamboo:planks', 'bamboo:beams', 'bamboo:rope', 'bamboo:posts', 'bamboo:walls', 'bamboo:roof', 'bamboo:culms', 'bamboo:leaves', 'bamboo:reeds', 'bamboo:pads']) expect(names, k).toContain(k);
     let tris = 0;
     scene.traverse((o) => { const m = /** @type {THREE.Mesh} */ (o); if (m.isMesh) tris += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; });
-    expect(tris, `triangles ${tris}`).toBeLessThan(25560); // 1.25 times the 20000 of 2026-12-21: rock and bark raised it to 22000, big plants (4,566 triangles, owner budget up to 5,000) to 25000; bundle 21 (2026-12-22): the first view on top of the other passes measures 25,302, plus 1% (HQ's rule)
-    expect(scene.children.length).toBeLessThan(22); // bundle 21 (2026-12-22): 21 with the first view's two merged meshes on top of the other passes (HQ's rule: up to two more per approved pass)
+    expect(tris, `triangles ${tris}`).toBeLessThan(33100); // 2026-12-23 (lively pass, measured 32,718 with the plan's 16 clusters and 11 stacks, plus 1%; the stacks and the small things are the place's own); before: 25560. // 1.25 times the 20000 of 2026-12-21: rock and bark raised it to 22000, big plants (4,566 triangles, owner budget up to 5,000) to 25000; bundle 21 (2026-12-22): the first view on top of the other passes measures 25,302, plus 1% (HQ's rule)
+    expect(scene.children.length).toBeLessThan(23); // 2026-12-23 (lively pass): 22 with the lively plan's one merged mesh of small things on top; before: 22. // bundle 21 (2026-12-22): 21 with the first view's two merged meshes on top of the other passes (HQ's rule: up to two more per approved pass)
   });
 });
 
@@ -161,7 +165,7 @@ describe('Bamboo Mist: rock and bark (beauty pass)', async () => {
     const tris = ms.reduce((n, m) => n + trisOf(m), 0);
     expect(tris, `rock and bark triangles ${tris}`).toBeLessThanOrEqual(2500);
     for (const m of ms) expect(/** @type {THREE.Mesh} */ (m).castShadow).toBe(false);
-    expect(area.colliders.length).toBe(P.bambooMistColliders().length + RBK.stoneColliders().length); // only the boulders, as circles of the stones' own size (the solid-props test: she cannot stand inside a knee-high rock)
+    expect(area.colliders.length).toBe(P.bambooMistColliders().length + LC + RBK.stoneColliders().length); // only the boulders, as circles of the stones' own size (the solid-props test: she cannot stand inside a knee-high rock)
     expect(RBK.stoneColliders().length).toBe(RBK.RB.boulders);
   });
   it('draws the same stones every time, all inside the place, off the boards, the posts and the hut', () => {
@@ -214,7 +218,7 @@ describe('Bamboo Mist: landmark and walls (beauty pass)', async () => {
     expect(trisOf(ms[0]), 'landmark triangles').toBeLessThanOrEqual(1500);
     expect(trisOf(ms[0])).toBeGreaterThan(900);
     expect(/** @type {THREE.Mesh} */ (ms[0]).castShadow).toBe(false);
-    expect(area.colliders.length).toBe(P.bambooMistColliders().length + 5); // the five boulders only, as before this pass
+    expect(area.colliders.length).toBe(P.bambooMistColliders().length + LC + 5); // the five boulders only, as before this pass
     scene.traverse((o) => expect(/** @type {THREE.Light} */ (o).isLight, 'no light').not.toBe(true));
   });
   it('chooses the same planks every time, capped, all wide boards of the boardwalk', () => {
@@ -444,7 +448,7 @@ describe('Bamboo Mist: birds and insects (beauty pass)', async () => {
     let meshes = 0, lights = 0;
     for (const g of wild(s)) g.traverse((/** @type {any} */ o) => { if (o.isMesh) { meshes++; expect(o.castShadow).toBe(false); } if (o.isLight) lights++; });
     expect(meshes).toBe(2); expect(lights).toBe(0);
-    expect(area.colliders.length).toBe(P.bambooMistColliders().length + RBK.stoneColliders().length);
+    expect(area.colliders.length).toBe(P.bambooMistColliders().length + LC + RBK.stoneColliders().length);
     life.dispose();
   });
   it('starts every creature on its own ground, inside the place, off the boards, the posts, the hut and the boulders', () => {
@@ -515,7 +519,7 @@ describe('Bamboo Mist: nature corners (beauty pass)', async () => {
     expect(tris, `corner triangles ${tris}: painted ${trisOf(/** @type {THREE.Object3D} */ (g.getObjectByName("bamboo-nc:mesh")))}, ferns ${tris - trisOf(/** @type {THREE.Object3D} */ (g.getObjectByName("bamboo-nc:mesh")))}`).toBeLessThanOrEqual(2500);
     expect(tris).toBeGreaterThan(1500);
     expect(g.getObjectByName('bamboo-nc:mesh')).toBeTruthy();
-    expect(area.colliders.length).toBe(P.bambooMistColliders().length + RBK.stoneColliders().length);
+    expect(area.colliders.length).toBe(P.bambooMistColliders().length + LC + RBK.stoneColliders().length);
     life.dispose();
     expect(s.getObjectByName(NCM.NC.name), 'gone with the life').toBeUndefined();
   });
@@ -727,7 +731,7 @@ describe('Bamboo Mist: big plants (beauty pass)', async () => {
     expect(tris, `big plants triangles ${tris}`).toBeLessThanOrEqual(5000);
     expect(tris).toBeGreaterThan(1500);
     for (const m of ms) expect(/** @type {THREE.Mesh} */ (m).castShadow).toBe(false);
-    expect(area.colliders.length).toBe(P.bambooMistColliders().length + 5); // the five river boulders only (rock and bark); the bamboo stays soft
+    expect(area.colliders.length).toBe(P.bambooMistColliders().length + LC + 5); // the five river boulders only (rock and bark); the bamboo stays soft
   });
   it('plants the same clumps and shoots every time, inside the place, off the boards, the water, the hut and the posts', () => {
     expect(JSON.stringify(BPL.clumpPlan())).toBe(JSON.stringify(BPL.clumpPlan()));
@@ -787,7 +791,7 @@ describe('Bamboo Mist: light and color (beauty pass)', async () => {
     expect(tris, `light triangles ${tris}`).toBeLessThanOrEqual(500);
     expect(tris).toBeGreaterThan(200);
     for (const m of ms) { const mm = /** @type {THREE.Mesh} */ (m); expect(mm.castShadow).toBe(false); expect(mm.geometry.attributes.color.itemSize).toBe(4); }
-    expect(area.colliders.length).toBe(P.bambooMistColliders().length + 5); // the five river boulders only (rock and bark)
+    expect(area.colliders.length).toBe(P.bambooMistColliders().length + LC + 5); // the five river boulders only (rock and bark)
   });
   it('plans the same spots every time, round (12 sides or more), inside the place, the sun clear of the water', () => {
     expect(JSON.stringify(LLM.lightPlan())).toBe(JSON.stringify(LLM.lightPlan()));
@@ -838,7 +842,7 @@ describe('Bamboo Mist: wind and motion (beauty pass)', async () => {
     expect(swaying(s).length, 'meshes that sway').toBeGreaterThanOrEqual(4);
     let lights = 0; s.traverse((o) => { if (/** @type {any} */ (o).isLight) lights++; });
     expect(lights).toBe(0);
-    expect(built.colliders.length).toBe(P.bambooMistColliders().length + RBK.stoneColliders().length);
+    expect(built.colliders.length).toBe(P.bambooMistColliders().length + LC + RBK.stoneColliders().length);
     life.dispose();
   });
   it('sways nothing near the ground, little at a reed, and never half a metre at the tallest culm', () => {
@@ -940,7 +944,7 @@ describe('Bamboo Mist: undergrowth (beauty pass)', async () => {
     expect(tris, `undergrowth triangles ${tris}`).toBeLessThanOrEqual(2500);
     expect(tris).toBeGreaterThan(1500);
     for (const m of mine(s)) m.traverse((/** @type {any} */ o) => { expect(o.isLight).toBeFalsy(); if (o.isMesh) expect(o.castShadow).toBe(false); });
-    expect(area.colliders.length).toBe(P.bambooMistColliders().length + RBK.stoneColliders().length);
+    expect(area.colliders.length).toBe(P.bambooMistColliders().length + LC + RBK.stoneColliders().length);
     life.dispose();
   });
   it('places the same tufts and ferns every time, inside the place, off the boards, the water, the posts, the hut, the spawn and every collider', () => {
