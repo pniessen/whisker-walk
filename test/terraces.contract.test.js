@@ -807,6 +807,15 @@ describe('Andean Terraces slice 3: the story (Quilla and the hiding cloud)', () 
     expect(terracesCue({ beat: SR.BEAT.HOME })).toBeNull();
   });
 
+  it('gives each step a way-point at the foot of the stairs it needs, and words that say the action, the thing and where (play-test 2026-12-22)', () => {
+    const foot = (/** @type {number} */ i) => ({ x: P.STAIRS[i].x0, z: P.STAIRS[i].z0 });
+    expect(terracesCue({ beat: SR.BEAT.CALL }).via).toEqual([foot(0), foot(1)]);
+    expect(terracesCue({ beat: SR.BEAT.CLIMB }).via).toEqual([foot(2), foot(3)]);
+    expect(terracesCue({ beat: SR.BEAT.FOLLOW }).via[1]).toEqual(foot(3));
+    for (const b of [SR.BEAT.CALL, SR.BEAT.CLIMB, SR.BEAT.FOLLOW]) expect(terracesCue({ beat: b }).cueText).toMatch(/stairs/);
+    expect(terracesCue({ beat: SR.BEAT.CALL }).cueText).toMatch(/stand on it/);
+  });
+
   it('says its lines in plain words that are the same in both word sets, with nothing from the series, in the card too', () => {
     const ids = Object.keys(TERRACES_LINES);
     expect(ids.length).toBeGreaterThanOrEqual(10);
