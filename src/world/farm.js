@@ -16,6 +16,8 @@ import { addDadShow } from './dadshow.js';
 import { createFarmSmoke } from './farmsmoke.js';
 import { wheatEars } from './farmwheatears.js';
 import { createFarmVane } from './farmvane.js';
+import { crownReach } from './applecrown.js';
+import { treesOld } from '../treesflag.js';
 
 // =============================================================================
 // Appletree Farm (docs/superpowers/specs/2026-11-18-farm-design.md), step 1:
@@ -429,7 +431,9 @@ export function build(scene, { water = {}, wind, gateEnds = [] } = /** @type {an
   // cat climbs to the fork, as in the Park.
   APPLE_TREES.forEach(({ x, z }, i) => {
     const tree = b.tree(x, z, APPLE_SCALE, { wind, kind: 'round' });
-    tree.add(withLocalUuids('farm-apples-' + i, () => parts.apples(x, z, APPLE_SCALE, tree.userData.canopy)));
+    const cp = tree.userData.canopy, crown = /** @type {import('three').Mesh | undefined} */ (tree.children.find((c) => /** @type {import('three').Mesh} */ (c).geometry?.userData.r === cp.r));
+    const canopy = !treesOld() && crown ? { ...cp, reach: crownReach(crown, cp.r) } : cp; // a leafy crown: the apples sit on its own lumps (applecrown.js)
+    tree.add(withLocalUuids('farm-apples-' + i, () => parts.apples(x, z, APPLE_SCALE, canopy)));
     tree.userData.appleTree = true;
     scene.add(tree);
     addC(x, z, 0.5);

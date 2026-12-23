@@ -5,7 +5,8 @@
 // granite stones and pebbles. Seeded, no light, no collider, nothing moves (reduced motion is the same picture); LOW keeps the pattern with less grain and half the dressing, LITE the colours only.
 // Never start-up: it is imported by island.js, which only the Pines' own download carries. Nothing is built when this file is imported, only inside paintIslandGround.
 import * as THREE from 'three';
-import { makePaintedGround, makeGroundDressing, dressingPlacements } from './natureground.js';
+import { makePaintedGround } from './naturegroundmat.js';
+import { makeGroundDressing, dressingPlacements } from './naturegrounddress.js';
 import { withLocalUuids } from './localuuids.js';
 
 /** @typedef {import('./naturegroundpaint.js').Zone} Zone */

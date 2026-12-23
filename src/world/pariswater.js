@@ -9,7 +9,8 @@ import * as THREE from 'three';
 import { mulberry32 } from '../rng.js';
 import { hash01 } from './hashmath.js';
 import * as P from './parisplan.js';
-import { makeDrift, tierOf } from './naturewater.js';
+import { makeDrift } from './naturedrift.js';
+import { tierOf } from './naturewatercore.js';
 
 /** @typedef {{ name?: string, shadows?: boolean, rung?: number, bare?: boolean } | null | undefined} Tier */
 export const STILL_T = 25; // the held moment under reduced motion

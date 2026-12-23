@@ -188,8 +188,10 @@ describe('River contract: riverdress.js marsh dressing', () => {
     // dressing, -224 hidden stone bottoms (net +376): 63,150 -> 63,500, 64,044 -> 64,200
     // 2026-12-22, landmark and walls pass: the Sun-warmed Rocks and the two chain boulders become layered rocks
     // (riverrocks.js), about +650 triangles net of the cylinder and two dodecahedra they replace: 63,500 -> 64,100.
-    expect(stats.triangles - life).toBeLessThanOrEqual(64100);
-    expect(stats.triangles).toBeLessThanOrEqual(64900); // was 64,200 (same pass, same reason)
+    // 2026-12-22, merging main into the shared trees (leafy crowns, real trunks; the River's willows 357 -> ~590 each, +8,184 in all):
+    // 64,100 -> 72,100 and 64,900 -> 72,800 (measured 71,969 net of the 672 life triangles, 72,641 in all)
+    expect(stats.triangles - life).toBeLessThanOrEqual(72100);
+    expect(stats.triangles).toBeLessThanOrEqual(72800); // was 64,200 (same pass, same reason)
   }, 120_000);
 
   it('the flower cups are lit from the side the camera sees (inside, from above)', () => {

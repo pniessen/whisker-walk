@@ -1,7 +1,7 @@
 // City Park, water and weather beauty pass (docs/nature-kit/water.md): the duck pond gets a lily pond's life: ribbon weed streaming in the shallows and groups of lily pads, some in flower (frogbit and white water-lily are
 // what a town duck pond really grows). Built from the shared kit's builders, coloured for the Park's day light; one mesh, no light, no collider, no Points. Seeded; the clock is the walk's
 // own; reduced motion holds one still frame; LOW draws half and LITE nothing (the kit's own rules). The pond record (`waters`) stays the one source of where water is.
-import { makeWaterPlants, shallowSpots } from './naturewater.js';
+import { makeWaterPlants, shallowSpots } from './naturewaterbed.js';
 import { hash01 } from './hashmath.js';
 /** @import * as THREE from 'three' */
 

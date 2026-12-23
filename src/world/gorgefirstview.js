@@ -1,4 +1,4 @@
-import { makeMeadow, meadowPlacements } from './natureplant.js';
+import { makeMeadow, meadowPlacements } from './natureplantmeadow.js';
 
 // The Gorge's first view (beauty pass): the Narrows, where the cat arrives, had a bare sand verge between
 // the path and the wall foot. A dry canyon floor really does grow drifts of wiry bunch grass where the

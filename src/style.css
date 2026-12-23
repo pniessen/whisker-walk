@@ -96,7 +96,7 @@ body.touch-mode .hud-area { font-size: 0.82rem; padding: 2px 8px; }
   font-size: 14px; display: flex; flex-direction: column; gap: 3px;
   max-width: 300px; text-shadow: 0 1px 1px rgba(0,0,0,0.6);
 }
-.goal { padding: 1px 5px; border-radius: 6px; overflow-wrap: anywhere; }
+.goal { padding: 1px 5px; border-radius: 6px; overflow-wrap: anywhere; } .hud-goals.folded { pointer-events: auto; cursor: pointer; outline: none; } .hud-goals.folded:not(:focus):not(:active) > * { display: none; } .hud-goals.folded:not(:focus):not(:active)::after { content: attr(data-head) " \25BE"; font-weight: 600; opacity: 0.85; } /* a place story's step is open: the errands fold to their title, a press opens them (hud.js setGoals) */
 /* A finished goal: its check mark, the green text and a green tint behind. */
 .goal.done { color: #7ee2a0; background: rgba(126,226,160,0.16); }
 /* The first unfinished goal's "how" line (guided-first-walk design, section
