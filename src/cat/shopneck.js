@@ -133,13 +133,13 @@ export const SHOP_FACES = Object.freeze({
   kids.push(onRing(colour(new THREE.SphereGeometry(0.011 * k, 6, 4).scale(1, 1, 0.6), (px, py) => (py > 0 ? 0xffe27a : 0xc89a2a)), -Math.PI / 2, R + tube, tube * 0.3));
   neckRing(head, a, paintedTorus(R, tube, 6, 18, (u, v) => mixHex(0x6a1426, 0xb02a44, 0.5 + 0.5 * Math.cos(v))), painted({ roughness: 0.85 }), kids);
 }
-// Tune Bow (250): a slim black band and a big bow tie at the throat, purple with white dots, a darker knot.
+// Tune Bow (250): a slim purple band and a big bow tie at the throat, purple with white dots, a darker knot.
 /** @param {THREE.Object3D} head @param {NeckAt} a */ function tunebow(head, a) {
-  const { k } = a, tube = 0.008 * k, R = a.ringR + 0.006 * k, w = 0.042 * k, h = 0.03 * k;
+  const { k } = a, tube = 0.008 * k, R = a.ringR + 0.006 * k, w = 0.062 * k, h = 0.044 * k;
   const spots = (/** @type {number} */ px, /** @type {number} */ py) => (Math.hypot(((px / k) * 160) % 2 - 1, ((py / k) * 160) % 2 - 1) < 0.45 ? 0xffffff : 0x7a3ab8);
   const wings = [-1, 1].map((s) => fan([[s * 0.004 * k, 0], [s * w, h], [s * w * 1.08, 0], [s * w, -h], [s * 0.004 * k, 0]], 0x7a3ab8, [s * w * 0.5, 0], 0.012 * k).translate(0, 0, 0));
   const bow = mergeGeometries([...wings.map((g) => colour(g, spots)), ...wings.map((g) => colour(g.clone().scale(1, 1, -0.4), 0x5a2a8a)), colour(new THREE.SphereGeometry(0.011 * k, 6, 4).scale(1, 1.2, 0.8), 0x4a1a78)]);
-  neckRing(head, a, paintedTorus(R, tube, 4, 14, () => 0x1e1e24), painted(), [onRing(bow.translate(0, -0.006 * k, 0.008 * k), -Math.PI / 2, R + tube)]);
+  neckRing(head, a, paintedTorus(R, tube, 4, 14, () => 0x6a2aa8), painted(), [onRing(bow.translate(0, -0.006 * k, 0.008 * k), -Math.PI / 2, R + tube)]);
 }
 
 export const SHOP_NECKS = Object.freeze({

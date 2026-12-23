@@ -124,6 +124,18 @@ describe('the colours: on a cat', () => {
     });
     expect(near / all).toBeGreaterThan(0.4);
   });
+  it('a dark piece takes the chosen colour\'s lightness too, so the colour shows (a navy scarf turned purple reads purple)', () => {
+    setTint('harbourscarf', 7); // purple, on a navy-and-white scarf
+    const cat = buildCat('tabby', { ...BARE, neck: 'harbourscarf' });
+    const want = new THREE.Color(TINT_COLOURS[6]).getHSL({ h: 0, s: 0, l: 0 }), c = new THREE.Color(), ls = [];
+    cat.traverse((o) => {
+      const a = isPieceOf(o, 'harbourscarf') && o.geometry?.attributes?.color;
+      if (a) for (let i = 0; i < a.count; i++) { const h = c.fromBufferAttribute(a, i).getHSL({ h: 0, s: 0, l: 0 }); if (h.s > 0.2 && Math.abs(h.h - want.h) < 0.02) ls.push(h.l); }
+    });
+    expect(ls.length).toBeGreaterThan(0);
+    const mean = ls.reduce((x, y) => x + y, 0) / ls.length;
+    expect(Math.abs(mean - want.l)).toBeLessThan(0.1); // navy is about 0.28; the chosen purple about 0.57
+  });
   it('a pattern differs from the plain colour, and stripes from two tones', () => {
     const look = (p) => { setTint('harbourscarf', 1, p); return colours(buildCat('tabby', { ...BARE, neck: 'harbourscarf' }), 'harbourscarf').mine; };
     const plain = look(0), stripes = look(1), two = look(2);

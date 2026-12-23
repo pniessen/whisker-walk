@@ -35,12 +35,13 @@ function mainOf(/** @type {THREE.Mesh[]} */ meshes) {
 }
 const isMain = (/** @type {Hsl} */ v, /** @type {Hsl} */ main) => (main.s < GREY ? v.s < GREY && Math.abs(v.l - main.l) < 0.16 : v.s >= GREY && hueGap(v.h, main.h) < 0.11);
 
-// One colour of the main family, turned: the chosen hue, between its own saturation and the colour's, its lightness kept
-// (white and grey are lifted to a soft middle so a white coat turns a real colour). Pattern 1 stripes it across its height,
-// pattern 2 gives its lower half a lighter second tone. `y` is 0 at the piece's bottom and 1 at its top.
+// One colour of the main family, turned: the chosen hue, between its own saturation and the colour's, at the chosen colour's
+// lightness with the piece's own shading kept round it (so a navy scarf turned purple reads purple, not near-navy, and a white
+// coat turns a real colour). Pattern 1 stripes it across its height, pattern 2 gives its lower half a lighter second tone.
+// `y` is 0 at the piece's bottom and 1 at its top.
 /** @param {THREE.Color} c @param {Hsl} v @param {Hsl} main @param {Hsl} to @param {number} pattern @param {number} y */
 function turn(c, v, main, to, pattern, y) {
-  let l = main.s < GREY ? Math.min(0.72, Math.max(0.34, v.l * 0.8)) : v.l;
+  let l = Math.min(0.8, Math.max(0.24, to.l + (v.l - main.l) * 0.6));
   if (pattern === 1 && Math.floor(y * 7) % 2) l *= 0.62;
   if (pattern === 2 && y < 0.5) l = Math.min(0.88, l + 0.24);
   return c.setHSL(to.h, Math.max(0.42, (v.s + to.s) / 2), l);

@@ -1,0 +1,114 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Bigger shop: the pieces</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #3e4450; font: 15px Avenir, sans-serif; overflow: hidden; }
+  canvas { display: block; }
+  .lab { position: fixed; color: #fff; background: rgba(0,0,0,.55); padding: 3px 9px; border-radius: 7px; transform: translateX(-50%); white-space: nowrap; z-index: 5; }
+  #title { position: fixed; top: 8px; left: 12px; color: #fff; font-size: 20px; font-weight: 600; z-index: 5; text-shadow: 0 1px 3px #000; }
+</style>
+<div id="title">loading…</div>
+<div id="labs"></div>
+<script type="module">
+  // Pictures of the bigger shop's pieces for the pull request (?newshop=1&tints=1 in this page's address).
+  // Shots: wear-<collection> (each of the five pieces on a cat, then the whole set), tints (colours and patterns),
+  // den (the 20 den pieces, a cat beside each for scale), den-on (the toys pressed and run for a moment).
+  // Run:  node scripts/record-page.mjs --url "http://localhost:5291/tools/verify/shop-bigger-pics.html" --out tools/verify/shop-bigger-pics --size 1500x900
+  import * as THREE from 'three';
+  import { buildEnvMap } from '/src/render/materials.js';
+  import { setTextureTier, setTextureAnisotropy } from '/src/render/textures.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { installShopKit } from '/src/cat/shopkit.js';
+  import { SHOP_WEAR, SHOP_DEN } from '/src/shophook.js';
+  import { setTintsForced, useTintStore, setTint } from '/src/shoptints.js';
+  import { SHOP_DEN_LOOKS, buildShopLook, pressShopToy, stepShopToy } from '/src/world/denshopart.js';
+
+  installShopKit();
+  setTintsForced(true);
+  const mem = new Map();
+  useTintStore(/** @type {Storage} */ ({ getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, String(v)), removeItem: (k) => mem.delete(k), clear: () => mem.clear(), key: () => null, length: 0 }));
+
+  const W = innerWidth, H = innerHeight;
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer.setSize(W, H); renderer.setPixelRatio(1);
+  renderer.shadowMap.enabled = true;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1;
+  renderer.setScissorTest(true);
+  setTextureAnisotropy(Math.min(4, renderer.capabilities.getMaxAnisotropy()));
+  document.body.appendChild(renderer.domElement);
+  setTextureTier({ name: 'high', envIntensity: 0.45 });
+  const env = buildEnvMap(renderer);
+  const labs = document.getElementById('labs'), title = document.getElementById('title');
+
+  function room() {
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xdfe6ee);
+    scene.environment = env; scene.environmentIntensity = 0.45;
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x8a7a6a, 1.1));
+    const sun = new THREE.DirectionalLight(0xfff4e0, 2.2); sun.position.set(3, 6, 4); sun.castShadow = true;
+    sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3 }); scene.add(sun);
+    const floor = new THREE.Mesh(new THREE.CircleGeometry(6, 40), new THREE.MeshStandardMaterial({ color: 0xc9b8a0, roughness: 0.9 }));
+    floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+    return scene;
+  }
+  const shadowed = (o) => { o.traverse((m) => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } }); return o; };
+
+  /** Draw one cell: `things` stood in a fresh room, the camera framing their box from the front-right, a label under it. */
+  function cell(things, x, y, w, h, label, { yaw = 0.35, pad = 0.8, lift = 0.3 } = {}) {
+    const scene = room();
+    for (const t of things) scene.add(shadowed(t));
+    const box = new THREE.Box3(); for (const t of things) box.expandByObject(t);
+    const c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3());
+    const r = Math.max(s.x, s.y, s.z) * pad;
+    const cam = new THREE.PerspectiveCamera(30, w / h, 0.05, 100);
+    const d = r / Math.tan(THREE.MathUtils.degToRad(15)) * 0.62;
+    cam.position.set(c.x + Math.sin(yaw) * d, c.y + d * lift, c.z + Math.cos(yaw) * d); cam.lookAt(c);
+    renderer.setViewport(x, H - y - h, w, h); renderer.setScissor(x, H - y - h, w, h);
+    renderer.render(scene, cam);
+    const l = document.createElement('div'); l.className = 'lab'; l.textContent = label;
+    l.style.left = `${x + w / 2}px`; l.style.top = `${y + h - 30}px`; labs.appendChild(l);
+  }
+  const cat = (acc, breed = 'tabby') => { const k = buildCat(breed, acc); k.rotation.y = Math.PI * 0.82; return k; };
+  const clear = (t) => { labs.textContent = ''; title.textContent = t; renderer.setScissor(0, 0, W, H); renderer.setViewport(0, 0, W, H); renderer.setClearColor(0x3e4450); renderer.clear(); };
+
+  const BREEDS = ['tabby', 'siamese', 'persian', 'calico', 'mainecoon', 'black'];
+  function grid(n, cols, top = 44) { const rows = Math.ceil(n / cols), w = Math.floor(W / cols), h = Math.floor((H - top) / rows); return (i) => [(i % cols) * w, top + Math.floor(i / cols) * h, w - 4, h - 4]; }
+  const collection = (shop) => Object.entries(SHOP_WEAR).filter(([, r]) => r.shop === shop);
+
+  function wear(shop) {
+    const items = collection(shop);
+    clear(`${shop}: five pieces, then the whole set`);
+    const at = grid(6, 3);
+    items.forEach(([id, r], i) => cell([cat({ [r.slot]: id }, BREEDS[i % BREEDS.length])], ...at(i), `${r.name} · ${r.slot} · ${r.price}`));
+    cell([cat(Object.fromEntries(items.map(([id, r]) => [r.slot, id])), 'tabby')], ...at(5), `the whole ${shop} set`);
+  }
+  function tints() {
+    clear('colours and patterns (?tints=1): a coat, a scarf and a hat');
+    const rows = [['harbourcoat', [[0, 0], [1, 0], [6, 1], [4, 2]]], ['peaksnood', [[0, 0], [3, 0], [7, 1], [8, 2]]], ['gardenbonnet', [[0, 0], [5, 0], [2, 0], [8, 0]]]];
+    const at = grid(12, 4);
+    let i = 0;
+    for (const [id, list] of rows) for (const [c, p] of list) {
+      setTint(id, c, p);
+      const r = SHOP_WEAR[id];
+      cell([cat({ [r.slot]: id })], ...at(i++), `${r.name}: ${c ? `colour ${c}` : 'as it came'}${p ? `, pattern ${p}` : ''}`);
+      setTint(id, 0);
+    }
+  }
+  let toys = [];
+  function den(run) {
+    clear(run ? 'the den pieces, every toy pressed (E) and run a moment' : 'the 20 den pieces (a cat beside each for scale)');
+    const at = grid(20, 5);
+    Object.keys(SHOP_DEN).forEach((id, i) => {
+      const piece = buildShopLook(SHOP_DEN_LOOKS[id], { x: 0, z: 0 }).mesh;
+      const s = piece.userData.shopToy;
+      if (run && s) { if (s.kind !== 'mobile') pressShopToy(s, null); for (let k = 0; k < 40; k++) stepShopToy(s, 0.05, k * 0.05 + 0.3, false, null); }
+      const me = buildCat('tabby', {}); me.scale.setScalar(1); me.position.set(-(SHOP_DEN_LOOKS[id].r + 0.6), 0, 0.1); me.rotation.y = Math.PI * 0.85;
+      cell([piece, me], ...at(i), `${SHOP_DEN[id].name}${s ? ` · E: ${s.kind}` : ''} · ${SHOP_DEN[id].price}`, { pad: 0.85, yaw: 0.2, lift: 0.45 });
+    });
+  }
+  const SHOTS = { tints, den: () => den(false), 'den-on': () => den(true) };
+  for (const shop of new Set(Object.values(SHOP_WEAR).map((r) => r.shop))) SHOTS[`wear-${shop}`] = () => wear(shop);
+  window.__shot = (name) => { SHOTS[name]?.(); return name; };
+  window.__ready = true;
+  title.textContent = 'ready';
+</script>

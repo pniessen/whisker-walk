@@ -174,8 +174,8 @@ export const SHOP_FEET = Object.freeze({
   // Harbour Boots (500): tall navy wellies, a white sole band and a red rolled top.
   harbourboots: boots({ scale: [1.12, 1.6, 1.12], rough: 0.4, look: gloss(0x22386e, 0x6a86c0, 0x18284e),
     trims: (w, d, top) => [band(w * 0.98, d * 0.98, -0.03, 0.012, 0xf8f8f4), band(w * 0.72, d * 0.72, top * 0.62, 0.01, 0xd8403a)] }),
-  // Comet Boots (250): puffy silver moon boots, quilted in rings, a gold star on each toe.
-  cometboots: boots({ scale: [1.25, 1.4, 1.25], rough: 0.5, look: (x, y, z) => (Math.round(y * 4) % 2 ? 0xdfe2ea : 0xc4c8d4),
+  // Comet Boots (250): puffy midnight-blue moon boots, quilted in rings, a gold star on each toe.
+  cometboots: boots({ scale: [1.25, 1.4, 1.25], rough: 0.5, look: (x, y, z) => (Math.round(y * 4) % 2 ? 0x4850b8 : 0x343a8c),
     trims: (w, d) => {
       const s = new THREE.Shape();
       for (let i = 0; i < 10; i++) { const r = i % 2 ? 0.006 : 0.014, a = Math.PI / 2 + (i * Math.PI) / 5; if (i) s.lineTo(Math.cos(a) * r, Math.sin(a) * r); else s.moveTo(Math.cos(a) * r, Math.sin(a) * r); }
