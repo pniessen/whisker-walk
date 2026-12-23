@@ -6,7 +6,7 @@ import { litMaterial } from '../render/materials.js';
 import { hash01 } from './hashmath.js';
 
 /** @typedef {{ x: number, z: number, rx: number, rz: number, h: number, yaw: number, colour: number }} HeatherMat */
-const RINGS = 6, SEGS = 18;
+const RINGS = 4, SEGS = 12;
 
 /** The mat's height above the ground at (x, z): the highest of the mats there (0 off every mat). */
 export function matHeightAt(/** @type {readonly HeatherMat[]} */ mats, /** @type {number} */ x, /** @type {number} */ z) {
@@ -27,11 +27,11 @@ function matGeometry() {
   for (let k = 1; k <= RINGS; k++) {
     for (let j = 0; j < SEGS; j++) {
       const a = (j + (k % 2) * 0.5) / SEGS * Math.PI * 2, rag = k === RINGS ? 0.78 + 0.34 * hash01(j, k, 7) : 1;
-      const r = (k / RINGS) * rag * (0.9 + 0.2 * hash01(j, k, 3)), lump = 0.5 + hash01(j, k, 11);
+      const r = (k / RINGS) * rag * (0.9 + 0.2 * hash01(j, k, 3)), lump = 0.65 + hash01(j, k, 11) * 0.7;
       const y = k === RINGS ? -0.3 : Math.pow(1 - (k / RINGS) ** 2, 1.2) * lump;
       pos.push(Math.cos(a) * r, y, Math.sin(a) * r);
       const t = hash01(j, k, 19);
-      c.setRGB(1, 1, 1).lerp(dark, t < 0.35 ? 0.85 : 0.2 * t).lerp(stem, t > 0.5 && t < 0.62 ? 0.7 : 0).lerp(fleck, t > 0.86 ? 0.8 : 0);
+      c.setRGB(1, 1, 1).lerp(dark, t < 0.4 ? 0.6 : 0.2 * t).lerp(stem, t > 0.5 && t < 0.62 ? 0.7 : 0).lerp(fleck, t > 0.86 ? 0.8 : 0);
       if (k === RINGS) c.lerp(rim, 0.55);
       col.push(c.r, c.g, c.b);
     }
@@ -66,7 +66,7 @@ export function makeHeatherMats(/** @type {readonly HeatherMat[]} */ mats, /** @
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), at = new THREE.Vector3(), sc = new THREE.Vector3(), tint = new THREE.Color();
   keep.forEach((m, i) => {
     mesh.setMatrixAt(i, m4.compose(at.set(m.x, 0, m.z), q.setFromAxisAngle(up, m.yaw), sc.set(m.rx, m.h, m.rz)));
-    mesh.setColorAt(i, tint.setHex(m.colour).offsetHSL(0, -0.22, -0.1 + (hash01(m.x, m.z, 5) - 0.5) * 0.06)); // duller and darker than the sprigs: the woody mat under the flowers
+    mesh.setColorAt(i, tint.setHex(m.colour).offsetHSL(0, -0.24, -0.05 + (hash01(m.x, m.z, 5) - 0.5) * 0.06)); // duller and darker than the sprigs: the woody mat under the flowers
   });
   mesh.computeBoundingSphere();
   if (keep.length) group.add(mesh);

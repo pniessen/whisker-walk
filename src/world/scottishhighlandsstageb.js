@@ -7,6 +7,7 @@ import * as P from './scottishhighlandsplan.js';
 import * as K from './hollowkit.js'; // the shared paint-place-merge kit (generic: its name is the first world's)
 import * as b from './builder.js';
 import { hash01 } from './hashmath.js';
+import { CRAG, ridgeGeometry } from './scottishhighlandsridge.js';
 import { paintScottishhighlandsGround, painted, withGround } from './scottishhighlandsground.js';
 
 const DEER = 0x6b4a36, HEATHERS = [P.LOOK.heather, 0x7d6c88, 0x96839c];
@@ -41,33 +42,11 @@ function rough(/** @type {THREE.BufferGeometry} */ g, /** @type {number} */ amt,
   g.computeVertexNormals();
   return g;
 }
-/** A hillside's colour at a corner, blended smoothly: rough upland green at the foot, then the heather's brown with soft plum drifts, then grey crags on the high ground (broad patches, never a level band or a quilt of flat squares). */
 const _h = new THREE.Color(), _k = new THREE.Color();
-function hillColour(/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ top) {
-  const wave = Math.sin(x * 0.31 + z * 0.17) * Math.cos(z * 0.23 - x * 0.13 + y * 0.35), plum = Math.max(0, Math.sin(x * 0.19 - z * 0.27 + 1.3) * Math.cos(x * 0.11 + y * 0.5));
-  const t = y / top + wave * 0.16 + (hash01(Math.round(x * 2), Math.round(z * 2), Math.round(y * 2) + 17) - 0.5) * 0.08; // a ragged height
-  const foot = THREE.MathUtils.smoothstep(t, 0.08, 0.32), crag = THREE.MathUtils.smoothstep(t, 0.62, 0.86);
-  _h.setHex(0x7c8a52).lerp(_k.setHex(wave > 0 ? 0x7a6a4c : 0x6f6a48), foot); // green foot into brown moor
-  _h.lerp(_k.setHex(wave < -0.3 ? 0x8a5a3e : 0x7e5470), plum * 1.0 * foot * (1 - crag)); // the heather in flower, in drifts
-  _h.lerp(_k.setHex(wave > 0.2 ? 0x938f86 : 0x7e7b74), crag); // grey crag and scree up top
-  const sc = CRAG.y - y, scree = sc > 0 && x > CRAG.x - 1 ? THREE.MathUtils.smoothstep(1.2 + sc * 0.55 - Math.abs(z - CRAG.z), 0, 1.4) : 0; // a pale fan of scree spilling down below the crag
-  if (scree > 0) _h.lerp(_k.setHex(hash01(Math.round(x * 3), Math.round(z * 3), Math.round(y * 3) + 29) > 0.5 ? 0xa29e94 : 0x8c887f), scree * 0.8);
-  const cloud = Math.sin(x * 0.043 + z * 0.031 + 0.7) * Math.cos(z * 0.052 - x * 0.021 + 0.4); // broad, slow cloud shadows lying over the slopes
-  _h.lerp(_k.setHex(0x4a4e46), THREE.MathUtils.smoothstep(cloud, 0.3, 0.62) * 0.34);
-  return _h.getHex();
-}
-/** The crag on the west slope's glen-facing side (its rocks, and the scree fan below it in hillColour). */
-const CRAG = { x: -42.5, y: 6.4, z: -12 };
 
-/** The heather slopes: broad, rough hills well outside the walkable glen (the east and west sides, and a ridge behind the north), so the place sits in a bowl; then the far blue hills beyond. */
+/** The hills: one ground rising off the glen to a common ridge line on three sides (scottishhighlandsridge.js: folds, burns, the crag and its scree), so the place sits in a bowl; then the far blue hills beyond. */
 function drawSlopes(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
-  const hills = [];
-  for (let i = 0; i < 6; i++) for (const sx of [-1, 1]) hills.push({ x: sx * (52 + hash01(i, sx, 11) * 5), z: -48 + i * 17 + hash01(i, sx, 12) * 4, r: 15 + hash01(i, sx, 13) * 4, sy: 0.5 + hash01(i, sx, 17) * 0.3 });
-  for (let i = 0; i < 3; i++) hills.push({ x: -30 + i * 30 + hash01(i, 0, 14) * 6, z: -54 - hash01(i, 0, 15) * 4, r: 16, sy: 0.55 + hash01(i, 0, 18) * 0.25 });
-  hills.forEach((h, i) => {
-    const g = rough(K.paint(K.place(new THREE.SphereGeometry(h.r, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), h.x, -0.05, h.z, { sy: h.sy, sz: 1.25, yaw: hash01(i, 2, 19) }), P.LOOK.heather, 0), 1.6, 20 + i);
-    kit.put('slope', M.paint, tint(g, (x, y, z) => hillColour(x, y, z, h.r * h.sy)));
-  });
+  for (const g of ridgeGeometry()) kit.put('slope', M.paint, g);
   { // a long ridge spine behind the north hills, its crest dark heather against the far blue
     const g = rough(K.paint(K.place(new THREE.SphereGeometry(14, 14, 5, 0, Math.PI * 2, 0, Math.PI / 2), 6, -0.4, -70, { sx: 4.2, sy: 1.25, sz: 0.9 }), 0x6e6a58, 0), 2.2, 33);
     kit.put('slope', M.paint, tint(g, (gx, y, gz) => { const c = _h.setHex(0x6a6656).lerp(_k.setHex(0x7a8296), THREE.MathUtils.smoothstep(y, 4, 16) * 0.55); return (hash01(Math.round(gx / 3), Math.round(gz / 3), 34) > 0.6 ? c.lerp(_k.setHex(0x55524a), 0.3) : c).getHex(); }), { noCast: true });

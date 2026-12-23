@@ -62,7 +62,7 @@ export function heatherPlacements() {
 export function heatherMats() {
   const rnd = mulberry32(0x3a75), out = /** @type {import('./scottishhighlandsheather.js').HeatherMat[]} */ ([]);
   for (const s of heatherPlacements()) {
-    const edge = P.pathGap(s.x, s.z) < 1.4, r = edge ? 0.45 + rnd() * 0.3 : 1 + rnd() * 0.8, rz = r * (0.6 + rnd() * 0.35), yaw = rnd() * 6.283, h = edge ? 0.1 + rnd() * 0.06 : 0.16 + rnd() * 0.12;
+    const edge = P.pathGap(s.x, s.z) < 1.4, r = edge ? 0.45 + rnd() * 0.3 : 1 + rnd() * 0.8, rz = r * (0.6 + rnd() * 0.35), yaw = rnd() * 6.283, h = edge ? 0.06 + rnd() * 0.03 : 0.09 + rnd() * 0.06;
     if (out.some((m) => Math.hypot(s.x - m.x, s.z - m.z) < (Math.max(m.rx, m.rz) + r) * 0.48) || !floraRoom(s.x, s.z, r * 1.15, edge ? 0 : 0.3)) continue;
     out.push({ x: s.x, z: s.z, rx: r, rz, h, yaw, colour: s.colour ?? HEATHER_PURPLE[0] });
   }
@@ -121,7 +121,7 @@ const treeSpot = (/** @type {{ x: number, z: number, s: number, yaw: number }} *
 /** Adds the plants and the mist to the place's life; the life comes back with its update and dispose wrapped. @template {{ dispose: () => void, update(dt?: number, ...rest: unknown[]): unknown }} T */
 export function withFlora(/** @type {T} */ life, /** @type {{ scene: import('three').Scene, reducedMotion?: boolean, tier?: unknown }} */ ctx) {
   const tier = /** @type {import('./natureplantbase.js').TierLike} */ (ctx.tier), reducedMotion = !!ctx.reducedMotion;
-  const mats = heatherMats(), sprigs = heatherPlacements().filter((_, i) => i % 3 === 0).map((h) => ({ ...h, y: matHeightAt(mats, h.x, h.z) * 0.8 })); // loose sprigs, between the mats and standing out of them
+  const mats = heatherMats(), sprigs = heatherPlacements().filter((_, i) => i % 2 === 0).map((h) => ({ ...h, y: matHeightAt(mats, h.x, h.z) * 0.8 })); // loose sprigs, between the mats and standing out of them
   const parts = [
     makeHeatherMats(mats, { tier }),
     makeFlowers({ placements: sprigs, head: 'sprig', leaf: 0x4e5a34, seed: 61, tier, reducedMotion, near: 22 }),

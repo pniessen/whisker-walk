@@ -335,4 +335,17 @@ describe('Scottish Highlands: look pass 3 (the smooth shore)', async () => {
     expect(mats.every((m) => P.pathGap(m.x, m.z) > Math.max(m.rx, m.rz) && P.waterGap(m.x, m.z) > Math.max(m.rx, m.rz))).toBe(true);
     expect(F.heatherPlacements().filter((h) => Hm.matHeightAt(mats, h.x, h.z) > 0).length).toBeGreaterThan(300);
   });
+  it('raises the hills as one ground with one ridge line, burns down the folds and the crag on its slope, all outside the walk and the deer', async () => {
+    const R = await import('../src/world/scottishhighlandsridge.js');
+    const [hills, ...burns] = R.ridgeGeometry();
+    expect(burns.length).toBeGreaterThan(8);
+    let top = 0, tris = 0;
+    for (const g of [hills, ...burns]) {
+      const p = g.attributes.position; tris += p.count / 3;
+      for (let k = 0; k < p.count; k++) if (p.getY(k) > 0.05) { const x = p.getX(k), z = p.getZ(k); expect((Math.abs(x) > 35.5 || z < -37.5) && P.DEER_RIDGE.deer.every((d) => Math.hypot(x - d.x, z - d.z) > 0.5), x + ',' + z).toBe(true); top = Math.max(top, p.getY(k)); }
+    }
+    expect(top).toBeGreaterThan(10); // a real skyline
+    expect(tris).toBeLessThan(2500); // few triangles: stage b's ceiling holds
+    expect(R.CRAG.x).toBeLessThan(-38); expect(R.CRAG.y).toBeGreaterThan(1);
+  });
 });
