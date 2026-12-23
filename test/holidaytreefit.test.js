@@ -22,11 +22,14 @@ function leavesNear(scene, t) {
   const box = new THREE.Box3(new THREE.Vector3(t.x - t.crownR - 2, t.base - 1.5, t.z - t.crownR - 2), new THREE.Vector3(t.x + t.crownR + 2, t.base + t.height + 1.5, t.z + t.crownR + 2));
   scene.traverse((o) => {
     if (!o.isMesh || o.userData.holidayDecor || o.material.isMeshBasicMaterial || !o.geometry.attributes.color) return;
-    const p = o.geometry.attributes.position, ix = o.geometry.index;
-    for (let i = 0; i < (ix ? ix.count : p.count); i += 3) {
-      const [a, b, c] = [0, 1, 2].map((k) => new THREE.Vector3().fromBufferAttribute(p, ix ? ix.getX(i + k) : i + k).applyMatrix4(o.matrixWorld));
-      const tri = new THREE.Triangle(a, b, c);
-      if (box.intersectsTriangle(tri)) out.push(tri);
+    const p = o.geometry.attributes.position, ix = o.geometry.index, at = new THREE.Matrix4(); // an instanced crown (the kit's) is read one instance at a time
+    for (let q = 0; q < (o.isInstancedMesh ? o.count : 1); q++) {
+      if (o.isInstancedMesh) { o.getMatrixAt(q, at); at.premultiply(o.matrixWorld); } else at.copy(o.matrixWorld);
+      for (let i = 0; i < (ix ? ix.count : p.count); i += 3) {
+        const [a, b, c] = [0, 1, 2].map((k) => new THREE.Vector3().fromBufferAttribute(p, ix ? ix.getX(i + k) : i + k).applyMatrix4(at));
+        const tri = new THREE.Triangle(a, b, c);
+        if (box.intersectsTriangle(tri)) out.push(tri);
+      }
     }
   });
   return out;

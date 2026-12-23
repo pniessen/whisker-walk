@@ -20,6 +20,7 @@
   await loadTemplegardenStages();
   const scene = new THREE.Scene();
   const area = build(scene, {});
+  area.life?.({}); // the life too, as in the game (the shrubs, the koi, the heron live there)
   scene.environment = env;
   scene.environmentIntensity = 0.45;
   const sun = createSun();
