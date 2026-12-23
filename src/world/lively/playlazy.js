@@ -12,14 +12,13 @@ export function lazyPlaythings(/** @type {Life} */ life, /** @type {Parameters<t
   const ready = import('./play.js').then((m) => { if (!gone) cur = m.joinedPlaythings(life, plan, ctx, mat, colliders); }, () => {});
   /** @type {Life & { ready: Promise<void> }} */
   const own = {
-    ...life, ready,
+    ready,
     update: (dt, t, pos, camera, s) => cur.update?.(dt, t, pos, camera, s),
     promptAt: (c) => cur.promptAt?.(c) ?? null,
     interact: () => cur.interact?.(),
     second: (c, s) => cur.second?.(c, s),
     dispose() { gone = true; cur.dispose?.(); },
   };
-  // the world's own getters (gateDown) stay live: a spread would freeze them at their first value
-  for (const [k, d] of Object.entries(Object.getOwnPropertyDescriptors(life))) if (d.get) Object.defineProperty(own, k, d);
-  return own;
+  // a proxy, not a copy: what the world's own life gains later (a lazy chunk's natureStats) or computes live (a getter such as gateDown) still reads through
+  return /** @type {Life & { ready: Promise<void> }} */ (new Proxy(life, { get: (target, k) => (k in own ? Reflect.get(own, k) : Reflect.get(target, k)), has: (target, k) => k in own || k in target }));
 }
