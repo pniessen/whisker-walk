@@ -84,7 +84,8 @@ export function createTogether(/** @type {CoopKit} */ kit) {
     let area = null; // the seat's offer for cat two (src/coop/seats.js, through the per-cat arbiter): a find in reach comes first
     if (!text && w.seat && !fights.showing && !w.acts?.first()) area = w.seat.promptAt(body.position);
     w.areaOffer = !!area;
-    own[1] = w.acts?.line(r, area) /* what cat one's button would do here */ ?? text ?? (area ? padText(area) : null) ?? (near ? phrase('coop.groomhint', nameOne()) : null);
+    const ride = !fights.showing && !w.acts?.first() ? rides.reach(s, w.mover) : null; // what the jump does at a fair ride: said, so the press matches the words
+    own[1] = (ride ? phrase(`coop.ride.${ride}`) : null) ?? w.acts?.line(r, area) /* what cat one's button would do here */ ?? text ?? (area ? padText(area) : null) ?? (near ? phrase('coop.groomhint', nameOne()) : null);
   }
 
   return { calm, verbs, late };
