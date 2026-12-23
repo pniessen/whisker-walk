@@ -1,5 +1,5 @@
 // =============================================================================
-// SKYREACH: THE PARACHUTE (behind ?skychute=1). Pure rules: no THREE, no clock, no random number. One state per cat; world/skychutelive.js (cat one) and
+// SKYREACH: THE PARACHUTE (behind ?skychute=1). Pure rules: no THREE, no clock, no random number. One state per cat; world/skychutestage.js (cat one) and
 // world/skychutesecond.js (cat two on the couch) carry her with it, the tests run it alone (test/skychute.test.js).
 //   * UP: on pad C a press spirals her round and round up to the third cloud (CHUTE.upSec): where she is and how high is a closed form of the elapsed time.
 //     DOWN: the cloud's down-draft spirals her back to pad C the same way, so nobody is ever stuck up there.

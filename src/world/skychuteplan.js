@@ -1,7 +1,7 @@
 // =============================================================================
 // SKYREACH: THE PARACHUTE'S PLAN (behind ?skychute=1). Pure data and pure helpers, no three.js: the third cloud high above the gap, its pad on island A,
 // the rack, the step, the target cushion on B, the safe spots a drift may end on, the six cloud rings and the five toys' places. The rules are skychute.js;
-// the meshes skychuteparts.js and skyreachtoyparts.js; the walk's side skychutelive.js. Read by the tests (test/skychute*.test.js) too.
+// the meshes skychuteparts.js and skyreachtoyparts.js; the walk's side skychutestage.js. Read by the tests (test/skychute*.test.js) too.
 //
 // Every spot here is clear: well inside a rim, off the path, the pads, the stones, the flowers, the bell and the cushion (the plan test sweeps them).
 // =============================================================================
@@ -12,7 +12,7 @@ const freeze = Object.freeze;
 
 // The third cloud: a round cloud 30 m up, high above the gap and a little north of the line between the islands (A reaches x 12.6 at z -8, B starts at x 27).
 export const CLOUD_C = freeze({ id: 'C', x: 21, z: -8, rx: 4.5, rz: 4.5, r: 4.5, top: 30 });
-// Its rim of puffs, the colliders that keep her on it (a disc floor lifts her to its top: src/floors.js).
+// Its rim of puffs, the colliders that keep her on it (her height up there is the walk's hopLift, skychutestage.js: no floor).
 export const CLOUD_C_COLLIDERS = freeze(rimPuffs(CLOUD_C).map((p) => freeze({ x: p.x, z: p.z, r: p.r })));
 export const CLOUD_C_FLOOR = freeze({ x: CLOUD_C.x, z: CLOUD_C.z, r: CLOUD_C.r, top: CLOUD_C.top });
 

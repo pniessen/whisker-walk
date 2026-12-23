@@ -23,7 +23,7 @@ export const SKYCHUTE_LINES = Object.freeze({
   'skychute.rings': 'All six cloud rings!',
   'toy.vane': 'E — Turn the weathervane',
   'toy.pipe': 'E — Blow bubbles',
-  'toy.drum': 'E — Bounce on the cloud drum',
+  'toy.drum': 'Step on a cloud drum to bounce',
   'toy.harp': 'Walk along the wind harp to play it',
   'toy.pinwheels': 'Run past the pinwheels',
 });
