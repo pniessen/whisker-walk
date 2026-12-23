@@ -6,6 +6,8 @@
 // Only the trail's lazy stage imports it (himalayantrailstageb.js), so the start-up does not grow.
 import { makePaintedGround, makeGroundDressing, dressingPlacements } from './natureground.js';
 import * as P from './himalayantrailplan.js';
+import { makeStones } from './naturewaterbed.js';
+import { riffles } from './himalayantrailstream.js';
 
 /** @typedef {import('./naturegroundpaint.js').Zone} Zone */
 /** @typedef {ReturnType<typeof makePaintedGround>} Painted */
@@ -125,7 +127,12 @@ export function withTrailGround(/** @type {T} */ life, /** @type {{ scene: impor
   const dress = makeGroundDressing({ placements: trailDressingPlacements(), colours: RIVER_STONES, tuftColours: DRY_GRASS, seed: 97, tier, reducedMotion: !!ctx.reducedMotion, heightAt: () => P.PIT });
   dress.object.name = 'himalayantrail:dressing';
   ctx.scene.add(dress.object);
+  const S = P.STREAM, mid = (S.minX + S.maxX) / 2, half = (S.maxX - S.minX) / 2;
+  const spots = riffles(S).flatMap((z, i) => [-0.6, -0.15, 0.3, 0.7].map((f, j) => ({ x: mid + half * (f + 0.08 * Math.sin(i * 3 + j)), z: z + 0.35 * Math.cos(i * 5 + j * 2), yaw: i + j })));
+  const stones = makeStones({ spots, y: P.PIT + 0.05, seed: 41, tier, reducedMotion: !!ctx.reducedMotion, colors: [...RIVER_STONES] }); // stones breaking the riffles
+  stones.object.name = 'himalayantrail:streamstones';
+  ctx.scene.add(stones.object);
   const done = life.dispose;
-  life.dispose = () => { dress.dispose(); for (const s of surfaces) s.dispose(); painted.delete(ctx.scene); done?.call(life); };
+  life.dispose = () => { stones.dispose(); dress.dispose(); for (const s of surfaces) s.dispose(); painted.delete(ctx.scene); done?.call(life); };
   return life;
 }

@@ -11,6 +11,7 @@ import { hash01 } from './hashmath.js';
 import { createHimalayantrailLife } from './himalayantraillife.js';
 import { rockSlab, rockDrum } from './himalayantrailrock.js';
 import { massif } from './himalayantrailmassif.js';
+import { streamSheet } from './himalayantrailstream.js';
 import { paintTrailGround, withTrailGround } from './himalayantrailgroundkit.js';
 
 const G = P.HIMALAYANTRAIL_GROUND;
@@ -147,8 +148,7 @@ function drawBenchAndStep(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
 
 function drawGorgeFloor(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   const S = P.STREAM, y = P.PIT + 0.05;
-  kit.put('water', M.paint, K.paint(K.place(new THREE.PlaneGeometry(S.maxX - S.minX, S.maxZ - S.minZ), (S.minX + S.maxX) / 2, y, (S.minZ + S.maxZ) / 2, { pitch: -Math.PI / 2 }), L.water, 0), { noCast: true });
-  kit.put('water', M.paint, K.paint(K.place(new THREE.PlaneGeometry(1.6, S.maxZ - S.minZ), (S.minX + S.maxX) / 2, y + 0.01, (S.minZ + S.maxZ) / 2, { pitch: -Math.PI / 2 }), 0xb8d4cc, 0), { noCast: true });
+  kit.put('water', M.paint, streamSheet(S, y), { noCast: true }); // banks that wander in, a deeper channel, white riffles (himalayantrailstream.js)
   const log = P.PLANK_LOG; // resting across the stream bed (its balance crossing is a later slice's press)
   kit.put('wood', M.paint, K.paint(K.place(new THREE.CylinderGeometry(0.2, 0.2, log.len, 7), log.x, P.PIT + 0.3, log.z, { roll: Math.PI / 2 }), L.timber, 0.2));
   for (const k of P.junipersScatter()) kit.put('leaves', M.paint, K.paint(K.blob(k.x, G.y(k.x, k.z) + 0.3 * k.s, k.z, 0.6 * k.s, 70 + Math.round(k.x), { detail: 1, squash: 0.75 }), L.juniper, hash01(k.x, k.z, 57) - 0.5));
