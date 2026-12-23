@@ -5,6 +5,7 @@
 /** @type {import('../plan.js').Plan} */
 export const PLAN = {
   id: 'tumbleford',
+  noCast: true, // small things cast no shadow, so the town keeps its five casters (the card's ceiling)
   clusters: [
     { x: -36, z: 12, pieces: [['basket', 0, 0], ['jar', 0.6, 0.1, { s: 0.8 }], ['stool', -0.7, 0.2, { s: 0.8 }]] },
     { x: -18, z: -11, yaw: 0.2, pieces: [['crate', 0, 0], ['tool', 0.8, 0], ['bucket', -0.7, 0.2]] },

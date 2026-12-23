@@ -5,5 +5,5 @@
   "coop": true,
   "life": true,
   "staged": {"label":"redwoodfog stages","stageCeiling":65,"totalCeiling":150,"stages":[["redwoodfogb","b",["src/world/redwoodfogstageb.js"],"the drawn pieces: out of the landing"]]},
-  "budget": {"meshes":85,"casters":6,"triangles":29000,"note":"Redwood Fog slice 1 (2026-12-21, the layout behind ?redwoodfog=1): measured 76 meshes (the trail's hidden path strips and its ribbon, and 12 merged buckets of the lazy stage), 5 casters and 25,879 triangles built; ceilings are the measure +12%."}
+  "budget": {"meshes":85,"casters":6,"triangles":31800,"note":"lively batch 10 (2026-12-23): 31,427 measured with the lively plan at the shared contract minimums (+2,548 over the bare build), ceiling 31,800. Before: Redwood Fog slice 1 (2026-12-21, the layout behind ?redwoodfog=1): measured 76 meshes (the trail's hidden path strips and its ribbon, and 12 merged buckets of the lazy stage), 5 casters and 25,879 triangles built; ceilings are the measure +12%."}
 }

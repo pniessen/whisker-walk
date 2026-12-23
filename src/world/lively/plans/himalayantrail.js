@@ -17,8 +17,8 @@ export const PLAN = {
     { x: 35, z: 2, pieces: [['sack', 0, 0], ['stool', 0.8, 0.1, { s: 0.8 }], ['pot', -0.7, 0.2, { s: 0.8 }]] },
   ],
   stacks: [
-    { id: 'ht-shelf-low', x: -33, z: 22.5, kind: 'low' },
-    { id: 'ht-shelf-high', x: -31.4, z: 23.3, kind: 'high', label: 'the wool sacks', vantage: true },
+    { id: 'ht-shelf-low', x: -30.6, z: 25.3, kind: 'low' },
+    { id: 'ht-shelf-high', x: -30, z: 27, kind: 'high', label: 'the wool sacks', vantage: true },
     { id: 'ht-shelf-logs', x: -29, z: 30.5, kind: 'logs' },
     { id: 'ht-vil-bales', x: 18, z: -9.5, kind: 'bales' },
     { id: 'ht-vil-low', x: 29, z: -4, kind: 'low' },
