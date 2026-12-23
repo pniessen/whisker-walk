@@ -124,6 +124,8 @@ export const LAWN = freeze({ minX: -112, maxX: -42, minZ: -50, maxZ: -12 }); // 
 /** The gravel walk from the garden path's west end, through the lime wall's gap, along the lawn and through the tower. */
 export const LAWN_WALK = freeze([freeze([-36, -22, -48, -24.2]), freeze([-48, -24.2, -58, -30]), freeze([-58, -30, -108, -30])]);
 export const LAWN_SIDE_WALKS = freeze([freeze([-82, -16.5, -82, -12.8]), freeze([-82, -43.5, -82, -48])]); // short walks off the tower's floor to the river wall and the north hedge
+/** The lawn's two benches facing the walk, each 1.8 m long (parislawn.js): solid, two circles each (lawnColliders). */
+export const LAWN_BENCHES = freeze([freeze([-70, -27.6]), freeze([-94, -32.4])]);
 /** The clipped trees: two rows along the walk to the tower, and a ring of them round the lawn's far end; each { x, z, s }. */
 export function clippedTrees() {
   const out = /** @type {{ x: number, z: number, s: number }[]} */ ([]);
@@ -151,6 +153,7 @@ export function lawnColliders() {
     ...line(-112, -12, -43, -12, 0.4), // the river's north wall, run on west
     ...LIME_IN_LAWN,
     ...clippedTrees().map((t) => ({ x: t.x, z: t.z, r: r2(0.55 * t.s) })),
+    ...LAWN_BENCHES.flatMap(([x, z]) => [-0.5, 0.5].map((dx) => ({ x: x + dx, z, r: 0.5 }))), // the benches: she sits by them, never inside
     ...[-1, 1].flatMap((su) => [-1, 1].map((sv) => ({ ...towerXZ(su * (T.foot - 0.2), sv * (T.foot - 0.2)), r: T.footR }))),
   ];
 }

@@ -30,7 +30,7 @@ describe("The Zinc Quays (Paris): the iron tower's life (paristowerplan.js, pari
     }
   });
   it("gives every E spot its words, and the lift goes up and up, then back down to the lawn", () => {
-    for (const s of T.TOWER_SPOTS) expect([s.id, TL.SPOT_PROMPTS[s.id]]).toEqual([s.id, expect.stringMatching(/^paris\.prompt\.tower/)]);
+    for (const s of T.TOWER_SPOTS) expect([s.id, typeof TL.SPOT_PROMPTS[s.id]]).toEqual([s.id, 'function']);
     expect(TL.LIFT_NEXT).toEqual([1, 2, 0]);
     for (const s of T.TOWER_SPOTS) expect(TL.towerSpotAt({ x: s.x, y: s.y, z: s.z })?.id).toBe(s.id);
     for (const s of T.TOWER_SPOTS) expect(TL.towerSpotAt({ x: s.x, y: s.y + 6, z: s.z })).toBeNull(); // only on the spot's own floor

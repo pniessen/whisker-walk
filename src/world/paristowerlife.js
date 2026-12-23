@@ -10,8 +10,8 @@ import * as T from './paristowerplan.js';
 import { loadParisTower } from './parisstages.js';
 import { phrase } from '../clanphrases.js';
 
-/** The E spots' prompt lines (src/placestory/paris/words.js, fetched with the tower). */
-export const SPOT_PROMPTS = Object.freeze(/** @type {Record<string, string>} */ ({ telescope: 'paris.prompt.towerTelescope', pigeons: 'paris.prompt.towerPigeons', paint: 'paris.prompt.towerPaint', rivet: 'paris.prompt.towerRivet', bird: 'paris.prompt.towerBird', look: 'paris.prompt.towerLook' }));
+/** The E spots' prompt lines (src/placestory/paris/words.js, fetched with the tower), each read with its id spelled out (test/clanphrases.test.js). */
+export const SPOT_PROMPTS = Object.freeze(/** @type {Record<string, () => string>} */ ({ telescope: () => phrase('paris.prompt.towerTelescope'), pigeons: () => phrase('paris.prompt.towerPigeons'), paint: () => phrase('paris.prompt.towerPaint'), rivet: () => phrase('paris.prompt.towerRivet'), bird: () => phrase('paris.prompt.towerBird'), look: () => phrase('paris.prompt.towerLook') }));
 /** Where the basket goes from each stop: up, up, then all the way down. */
 export const LIFT_NEXT = Object.freeze([1, 2, 0]);
 const FLOOR_NEAR = 1; // she is on a spot's floor when her feet are within this of it
@@ -209,7 +209,7 @@ export function addTower(/** @type {L} */ given, /** @type {{ scene?: THREE.Scen
     promptAt(/** @type {THREE.Vector3} */ pos) {
       const s = drawn && !ride && !look ? towerSpotAt(pos) : null;
       near = s ? { id: s.id, at: T0 } : null;
-      return s ? phrase(SPOT_PROMPTS[s.id]) : basePrompt?.(pos) ?? null;
+      return s ? SPOT_PROMPTS[s.id]() : basePrompt?.(pos) ?? null;
     },
     interact() {
       if (!near || !drawn) return baseInteract?.();

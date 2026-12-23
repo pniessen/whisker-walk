@@ -50,7 +50,7 @@ export function drawLawn(/** @type {K.Kit} */ kit, /** @type {import('./pariskit
   box(kit, M, 'lawnhedge', (L.minX + -46) / 2 - 0.6, 0, L.minZ - 1.2, -46 - L.minX + 2.4, 1.6, 1.6, HEDGE); // north
   box(kit, M, 'lawnhedge', L.minX - 1.2, 0, (L.minZ + L.maxZ) / 2, 1.6, 1.6, L.maxZ - L.minZ + 2.4, HEDGE); // west
   box(kit, M, 'lawnhedge', -46.8, 0, (L.minZ - 1.2 + -37.4) / 2, 1.6, 1.6, -37.4 - L.minZ + 1.2, HEDGE); // the jog to the garden's own north hedge
-  for (const [x, z] of [[-70, -27.6], [-94, -32.4]]) { // two benches facing the walk
+  for (const [x, z] of T.LAWN_BENCHES) { // two benches facing the walk
     const side = z < -30 ? -1 : 1;
     box(kit, M, 'lawnbench', x, 0.42, z, 1.8, 0.08, 0.5, 0x2f6b4a);
     box(kit, M, 'lawnbench', x, 0.5, z + side * 0.25, 1.8, 0.5, 0.06, 0x2f6b4a);
@@ -64,6 +64,6 @@ export function drawLawn(/** @type {K.Kit} */ kit, /** @type {import('./pariskit
   box(kit, M, 'lawnstone', cx, 1, P.NORTH_WALL.z, w, 0.1, 0.96, COPING);
   box(kit, M, 'lawnstone', cx, 0, P.PARAPET.z - 0.375, w, P.SHELF.h, 1.45, 0x8f8470);
   box(kit, M, 'lawnstone', cx, 0, 22, w, P.LEVELS.quayY, 40, STONE);
-  for (const [a, c] of T.LAWN_SIDE_WALKS) box(kit, M, 'lawnstone', a, 0, c < -40 ? L.minZ - 0.4 : -12.9, 1.6, 0.5, 0.4, COPING); // a step-stone where each side walk meets its edge
+  for (const [a, c] of T.LAWN_SIDE_WALKS) box(kit, M, 'lawnstone', a, 0, c < -40 ? L.minZ - 0.4 : -12.9, 1.6, 0.25, 0.4, COPING); // a flush step-stone where each side walk meets its edge (paw-high: walked over)
   addTrails(scene, [{ w: 3, segs: T.LAWN_WALK.map((s) => [...s]) }, { w: 2, segs: T.LAWN_SIDE_WALKS.map((s) => [...s]) }], { look: 'gravel', surface: 'sand', color: P.LOOK.path }, 'parislawn', { edge: 1000, extend: 0 });
 }

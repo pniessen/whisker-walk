@@ -1353,7 +1353,7 @@ describe('The Zinc Quays: the iron tower drawn and alive (paristower.js, paristo
     await m.draw();
     for (const s of T.TOWER_SPOTS) {
       const line = m.life.promptAt(new THREE.Vector3(s.x + s.reach * 0.7, s.y, s.z));
-      expect(line, s.id).toBe(phrase(TL.SPOT_PROMPTS[s.id]));
+      expect(line, s.id).toBe(TL.SPOT_PROMPTS[s.id]());
       expect(line).toMatch(/^E — [a-z ]+$/);
       expect(line).not.toMatch(/paris|france|french|eiffel|fall|danger/i);
       m.cat.set(s.x, s.y, s.z); m.frames(1);
