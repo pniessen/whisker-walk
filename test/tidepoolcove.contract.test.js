@@ -220,3 +220,22 @@ describe('Tidepool Cove: the look', () => {
     expect(strandGeo(0, 0, 0, 1, 0.1, 0.3).attributes.position.count).toBeGreaterThan(6); // a strand is a bent ribbon
   });
 });
+
+describe('Tidepool Cove: the arrival view (world faults 2026-12-23)', () => {
+  it('thins Button\'s bubble out when the camera is close, so it never fills the picture', async () => {
+    const { makeBubble, NEAR_MIN, NEAR_FULL } = await import('../src/world/tidepoolcovebubble.js');
+    const { sprite } = makeBubble(), seen = (d) => { sprite.position.set(0, 0, 0); sprite.onBeforeRender(null, null, { position: new THREE.Vector3(0, 0, d) }); return sprite.material.opacity; };
+    sprite.userData.fade = 1;
+    expect(seen(NEAR_MIN)).toBe(0);
+    expect(seen((NEAR_MIN + NEAR_FULL) / 2)).toBeGreaterThan(0.3);
+    expect(seen((NEAR_MIN + NEAR_FULL) / 2)).toBeLessThan(0.7);
+    expect(seen(NEAR_FULL + 2)).toBe(1);
+    sprite.userData.fade = 0;
+    expect(seen(NEAR_FULL + 2)).toBe(0); // the life's own fade still rules
+  });
+
+  it('keeps the north ridge 4 m further back in front of the arrival, so a rock face does not fill the phone view', async () => {
+    const { readSource } = await import('./helpers/readsrc.js');
+    expect(readSource('src/world/tidepoolcovecliffs.js')).toMatch(/Math\.abs\(x\) < 7 \? 4 : 0/);
+  });
+});

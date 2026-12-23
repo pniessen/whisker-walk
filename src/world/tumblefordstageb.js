@@ -6,9 +6,14 @@ import { createTumblefordLife } from './tumblefordlife.js';
 import * as K from './tumblefordkit.js';
 import { drawTown, propColliders } from './tumblefordtown.js';
 import { drawLand, WHEEL_HUB } from './tumblefordland.js';
+import { paintTumblefordGround, withTumblefordGround } from './tumblefordpaint.js';
+
+const painted = /** @type {WeakMap<import('three').Scene, NonNullable<ReturnType<typeof paintTumblefordGround>>>} */ (new WeakMap()); // the painted ground, by scene, for the life to tier and dispose
 
 ST.b = Object.freeze({
   draw(/** @type {import('three').Scene} */ scene) {
+    const paint = paintTumblefordGround(scene); // the look pass: the sand plane gets the nature kit's painted sand (tumblefordpaint.js; no new draw)
+    if (paint) painted.set(scene, paint);
     const c = { kit: K.createKit('tumbleford'), M: K.materials() };
     c.kit.bucket = 'town'; // two merged meshes (and one for the far cards): every piece shares one material
     drawTown(c);
@@ -20,5 +25,5 @@ ST.b = Object.freeze({
     }
   },
   colliders: () => propColliders(), // the barrels and the buffer stop (the plan's own colliders are tumbleford.js's)
-  life: createTumblefordLife, // slice 2: the animals (tumblefordlife.js); none is solid
+  life: withTumblefordGround(createTumblefordLife, painted), // slice 2: the animals (tumblefordlife.js); none is solid. The look pass adds the ground's tier, stones and tufts
 });

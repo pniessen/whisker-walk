@@ -106,6 +106,8 @@ export function createStorm(c) {
   return {
     get phase() { return phase; },
     get home() { return allHome(); },
+    /** the first animal still waiting in the lee of the rock (not yet following her), or null */
+    get waiting() { const h = herd.find((q) => !q.began); return h ? { x: h.s.x, z: h.s.z } : null; },
     get golden() { return phase === 'golden' && tGold >= GOLD_RAMP_S; },
     /** the glow over home is always a goal; the herd waiting at the rock is the first */
     targets: () => (phase === 'golden' ? [] : [{ x: HOME.x, z: HOME.z, h: 6 }]),
