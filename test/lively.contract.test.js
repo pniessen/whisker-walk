@@ -60,6 +60,15 @@ const WORLDS = {
     },
     water: async () => (await import('../src/world/tumblefordplan.js')).inWater,
   },
+  templegarden: {
+    build: async () => {
+      const { loadTemplegardenStages } = await import('../src/world/templegardenstages.js');
+      await loadTemplegardenStages();
+      const { build } = await import('../src/world/templegarden.js');
+      return build(new THREE.Scene());
+    },
+    water: async () => (await import('../src/world/templegardenplan.js')).inWater,
+  },
   himalayantrail: {
     build: async () => {
       const { loadHimalayantrailStages } = await import('../src/world/himalayantrailstages.js');
