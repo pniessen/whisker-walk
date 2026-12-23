@@ -7,7 +7,7 @@
 import { storyAnswers } from '../../answers/index.js';
 import { phrase } from '../../clanphrases.js';
 import './words.js';
-import { BEAT, NUDGE_S, HEAR, TEA_CAT, OLD, KIT, GREET_REACH, SIT_REACH, TRAY_AT, TRAY_REACH, LEAF_SPOTS, LEAF_REACH, GROVE_AT, GROVE_R, DELIVER_REACH, TRAY_SET, beatAfter } from './beats.js';
+import { BEAT, NUDGE_S, HEAR, TEA_CAT, OLD, KIT, GREET_REACH, SIT_REACH, TRAY_AT, TRAY_REACH, LEAF_SPOTS, LEAF_REACH, TRACK_FOOT, GLINT_EVERY, GLINT_NEAR, GROVE_AT, GROVE_R, DELIVER_REACH, TRAY_SET, beatAfter } from './beats.js';
 import { tray, leaf, bubble, sitRing } from './props.js';
 import { hillpathCue } from './cue.js';
 
@@ -51,7 +51,7 @@ export function start(host) {
 
   // ---- the story's state (in memory only) -------------------------------------------------------------------------------------------------------------------------------------------------------
   let beat = /** @type {number} */ (BEAT.HELLO);
-  let idle = 0, clock = 0, chimed = 0, sitAt = -1;
+  let idle = 0, clock = 0, chimed = 0, sitAt = -1, glint = 0;
   let met = false, sat = false, grove = false, done = false;
   let trayOut = false;
   const found = LEAF_SPOTS.map(() => false);
@@ -154,6 +154,11 @@ export function start(host) {
       // the faint chime, once, when she first comes near the next place (the clue is never the sound alone)
       const next = goals()[0] ?? null;
       if (next && !chimed && dist(p, next) <= HEAR) { chimed = 1; walk.audio?.chime?.(); }
+      // a glint on the next leaf, and a small drift of leaves where the side track begins, so the leaves are seen from the path
+      if (beat === BEAT.GROVE && !reduced) {
+        glint += d;
+        if (glint >= GLINT_EVERY) { glint = 0; const l = goals()[0]; if (l) sparkle(at(dist(p, l) > GLINT_NEAR ? TRACK_FOOT : l, 0.6), 0xe8f0c8, 6); }
+      }
       if (sitAt >= 0) { sitAt = Math.min(1, sitAt + d / 1.2); sit.show(reduced ? 1 : sitAt); }
       if (idle >= NUDGE_S && beat !== BEAT.TOLD) nudge();
       const after = beatAfter(beat, { met, sat, leaves: foundCount(), grove, served: done });

@@ -12,6 +12,8 @@ import { perchHops } from './helpers/findreach.js';
 import { storySpots } from './helpers/storyspots.js';
 import { LIVELY_GOALS, stackPerch, findSpot, clusterColliders } from '../src/world/lively/plan.js';
 import { drawPlan, STACKS } from '../src/world/lively/draw.js';
+import { anchorOf } from '../src/world/lively/anchor.js';
+import { FAMILIES, familyOf } from '../src/world/lively/families.js';
 import { PIECES } from '../src/world/lively/pieces.js';
 import { KINDS } from '../src/world/lively/playkinds.js';
 import { PLAY_REACH, playColliders, playPrompt } from '../src/world/lively/play.js';
@@ -77,6 +79,42 @@ const WORLDS = {
       return build(new THREE.Scene());
     },
     water: async () => (await import('../src/world/clockbendplan.js')).inWater,
+  },
+  hollow: {
+    build: async () => {
+      const { loadHollowStages } = await import('../src/world/hollowstages.js');
+      await loadHollowStages();
+      const { build } = await import('../src/world/hollow.js');
+      return build(new THREE.Scene());
+    },
+    water: async () => () => false,
+  },
+  bonebrook: {
+    build: async () => {
+      const { loadBonebrookStages } = await import('../src/world/bonebrookstages.js');
+      await loadBonebrookStages();
+      const { build } = await import('../src/world/bonebrook.js');
+      return build(new THREE.Scene());
+    },
+    water: async () => () => false, // the brook is shallow (waters: []): she wades it, so it blocks no walk
+  },
+  bamboo: {
+    build: async () => {
+      const { loadBambooStages } = await import('../src/world/bamboostages.js');
+      await loadBambooStages();
+      const { build } = await import('../src/world/bamboo.js');
+      return build(new THREE.Scene());
+    },
+    water: async () => () => false, // the stream and the pond are shallow (waters: []): she wades them, so they block no walk
+  },
+  cenote: {
+    build: async () => {
+      const { loadCenoteStages } = await import('../src/world/cenotestages.js');
+      await loadCenoteStages();
+      const { build } = await import('../src/world/cenote.js');
+      return build(new THREE.Scene());
+    },
+    water: async () => { const { inWater } = await import('../src/world/cenotepuebloplan.js'); return inWater; },
   },
 };
 
@@ -204,6 +242,16 @@ for (const file of files) {
       }
     });
 
+    it('leans every cluster on the ground against an anchor (a trunk, rock, post, wall or stack), one large piece first, in a family the kit has (docs/lively.md)', () => {
+      for (const o of [undefined, ...[...(PLAN.clusters ?? []), ...stacks].map((k) => k.family)]) expect(Object.values(FAMILIES), `family ${o}`).toContain(familyOf(PLAN, o));
+      const mine = clusterColliders(PLAN);
+      const anchors = [...area.colliders.filter((c) => c.r != null && c.r >= 0.25 && c.r <= 3 && !mine.some((k) => k.x === c.x && k.z === c.z)), ...stacks.map((s) => ({ x: s.x, z: s.z, r: STACKS[s.kind].r }))];
+      for (const c of (PLAN.clusters ?? []).filter((k) => k.y == null)) {
+        expect(anchorOf(c, anchors), `cluster at ${c.x},${c.z} stands on open grass`).not.toBe(null);
+        expect(new Set(c.pieces.filter((q) => q[0] !== 'stone').map((q) => q[0])).size, `cluster at ${c.x},${c.z}: no piece twice but stones`).toBe(c.pieces.filter((q) => q[0] !== 'stone').length);
+      }
+    });
+
     it('lets her walk to every ground thing, and hop to every high find', () => {
       const ground = [
         ...finds.filter((f) => !(f.y > 0)).map((f) => ({ name: f.id, ...f, r: 0.9 })),
@@ -261,7 +309,7 @@ for (const file of files) {
       const ground = area.ground ?? { y: () => 0 };
       const meshes = drawPlan(PLAN, ground, new THREE.MeshBasicMaterial());
       expect(meshes.length + (PLAN.tips ?? []).length).toBeLessThanOrEqual(6);
-      for (const f of ['plan.js', 'draw.js', 'pieces.js', 'cat.js', 'play.js', 'playkinds.js', 'playact.js', 'playsound.js', 'playshape.js', 'playlazy.js', `plans/${file}`]) {
+      for (const f of ['plan.js', 'draw.js', 'pieces.js', 'wildpieces.js', 'families.js', 'anchor.js', 'cat.js', 'play.js', 'playkinds.js', 'playact.js', 'playsound.js', 'playshape.js', 'playlazy.js', `plans/${file}`]) {
         expect(readSource(`src/world/lively/${f}`), f).not.toMatch(/localStorage|sessionStorage|saveKey|SAVE_KEYS|price|cost\b/);
       }
       expect(readSource('src/main.js')).not.toMatch(/lively/);
