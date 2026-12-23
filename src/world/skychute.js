@@ -33,7 +33,7 @@ export const CHUTE = Object.freeze({
   targetShare: 0.4, // the share of her offset the target landing keeps
   free: 1.4, // m: a spot this near the other cat is taken
   pitchMax: 0.45, // rad: the camera never looks more than about 26 degrees down (the glide's cap)
-  camFollow: 0.85, // the camera rises this share of her height
+  camFollow: 1, // the camera rises with her whole height (30 m: anything less and she leaves the frame)
 });
 
 const clamp = (/** @type {number} */ v, /** @type {number} */ lo, /** @type {number} */ hi) => (v < lo ? lo : v > hi ? hi : v);
