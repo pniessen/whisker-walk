@@ -47,7 +47,7 @@ export const BRIDGE = freeze({ fromX: 0, toX: 14, z: -8, deck: 1.2, sag: 0.7 });
 export const TEA_HOUSE = freeze({ x: 20, z: -18, r: 2.4, y: 6 }); // a single room with an awning of plain unmarked cloth (a tea house is a room, not a toy: no ceremony)
 export const YAK_SHED = freeze({ x: 27, z: -12, r: 1.6, y: 6 }); // the yak shed (the calf and its mother are later slices)
 export const PEN = freeze({ x: 32, z: -4, w: 8, d: 6, y: 6 }); // the grazing pen: its fence has a gate gap so she is never walled in
-export const DRYING_LINE = freeze({ x: 24, z: -20, y: 6, note: 'a drying line with plain coloured cloth, mixed colours, no fixed order and no print: bunting, never a prayer flag' });
+export const DRYING_LINE = freeze({ x: 35, z: -10.5, y: 6, note: 'plain washing on a low line: two towels, a shirt, three odd socks, wooden pegs' }); // up by the pen, behind the shed: off the coloured wool line and the way to it (play-test r2: by the firewood a newcomer carrying wool took it for the line)
 export const FIREWOOD = freeze({ x: 28, z: -18, y: 6, r: 0.6 }); // a stack of firewood by the tea house
 export const FAR_LOOKOUT = freeze({ x: 36, z: 4, y: 6, note: 'the village far lookout; the far ridges are flat cards in fog, unnamed and never a job target' });
 
@@ -168,11 +168,22 @@ export const SHELF = freeze({ x: -34, z: 28, r: 7, y: 0 }); // the foot shelf: t
 export const WEST_RIM_LANDING = freeze({ x: -6, z: -8, r: 3.4, y: 5 }); // the west rim: the bench's landing at the bridge's start
 export const VILLAGE_FLAT = freeze({ x0: 15, z0: -12, x1: 38, z1: -12, width: 22, y: 6 }); // the village shelf: tea house, shed, drying line, firewood and the pen's west half
 export const FAR_LOOKOUT_DISC = freeze({ x: FAR_LOOKOUT.x, z: FAR_LOOKOUT.z, r: 2.5, y: 6 });
+/** Where the strays may stand (keepOut.onlyOn): the foot shelf's middle and the village flat, never the pit floor below the hairpins (play-test 2026-12-23: cats roaming the basin were taken for the hello errand and pulled newcomers off the climb to Tufty). */
+export const STRAY_STAND_ON = freeze([freeze({ minX: SHELF.x - 4.5, maxX: SHELF.x + 4.5, minZ: SHELF.z - 4.5, maxZ: SHELF.z + 4.5 }), freeze({ minX: VILLAGE_FLAT.x0 + 1, maxX: VILLAGE_FLAT.x1 - 1, minZ: VILLAGE_FLAT.z0 - VILLAGE_FLAT.width / 2 + 1, maxZ: VILLAGE_FLAT.z0 + VILLAGE_FLAT.width / 2 - 1 })]);
+export const CORNER_FILL = freeze({ x0: -23.5, z0: 7.9, y0: 2.43, x1: -25.2, z1: 2.8, y1: 3.4, width: 3 }); // the hairpin's inside corner filled, its end on leg 3 itself (play-test r2e: a cat stood on a sliver at -25,3.9 with leg 3 a 0.4 m step above) (play-test r2: a cat cutting from leg 2 to leg 3 met a notch of gorge there): its ends sit at the legs' own heights, a 1-in-7 slope
 const RUNS = freeze([
   freeze({ groups: [0, 1], y0: 0, y1: LEGS[0].y }), freeze({ groups: [2], y0: LEGS[0].y, y1: LEGS[1].y }), freeze({ groups: [3], y0: LEGS[1].y, y1: LEGS[2].y }),
   freeze({ groups: [4], y0: LEGS[2].y, y1: WEST_RIM.y }), freeze({ groups: [5], y0: WEST_RIM.y, y1: 6 }), freeze({ groups: [6, 7], y0: 6, y1: 6 }),
 ]);
 /** Every path segment as a strip of ground, { x0, z0, y0, x1, z1, y1, width }: a run's height climbs evenly with the length walked along it. */
+/** The necks between two landings of one hairpin whose rings all but touch (4 m apart, the strip narrower than they are): filled their full width, so no notch of gorge is left either side for a cat cutting the turn to be caught on (play-test r2: two of three newcomers stood stuck at those lips, at -8.9,0.2 and -6.9,14.2). Strips at the legs' own heights. */
+export function neckFills() {
+  const L = landings(), at = (/** @type {number} */ x, /** @type {number} */ z) => L.find((d) => d.x === x && d.z === z);
+  return trailStrips().flatMap((k) => { const a = at(k.x0, k.z0), b = at(k.x1, k.z1), len = Math.hypot(k.x1 - k.x0, k.z1 - k.z0); return a && b && len > 3 && len <= a.r + b.r - 0.1 && k.y1 < VILLAGE_FLAT.y ? [freeze({ ...k, width: round2(2 * Math.min(a.r, b.r)) })] : []; });
+}
+export const CORNER_FILL_EAST = freeze({ x0: -14.5, z0: 1.5, y0: 4.3, x1: -10.3, z1: -1.2, y1: 5, width: 3 }); // the third bend's inside corner filled (play-test r2e: cats turning north off leg 3 at x -12 met gorge and a rim stone there): ends at the legs' heights, a 1-in-8 slope
+/** Every filled corner and neck: the corner fills and neckFills(). */
+export const bendFills = () => [CORNER_FILL, CORNER_FILL_EAST, ...neckFills()];
 export function trailStrips() {
   /** @type {{ x0: number, z0: number, y0: number, x1: number, z1: number, y1: number, width: number }[]} */
   const out = [];
@@ -202,13 +213,13 @@ export function landings() {
     }
   }
   const turn = (/** @type {number} */ a, /** @type {number} */ b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
-  return [...at.values()].filter((e) => e.dirs.length > 1 && e.dirs.some((a) => e.dirs.some((b) => turn(a, b) < Math.PI - 0.17 && turn(a, b) > 0.17))).map((e) => freeze({ x: e.x, z: e.z, r: round2(e.w / 2 + 0.5), y: e.y }));
+  return [...at.values()].filter((e) => e.dirs.length > 1 && e.dirs.some((a) => e.dirs.some((b) => turn(a, b) < Math.PI - 0.17 && turn(a, b) > 0.17))).map((e) => freeze({ x: e.x, z: e.z, r: round2(e.w / 2 + 1.1), y: e.y })); // (play-test 2026-12-23: a wide worn landing at every turn, so the way on reads plainly)
 }
 export function himalayantrailGroundSpec() {
   const V = VILLAGE_FLAT;
   return {
     base: PIT,
-    strips: [...trailStrips().map((k) => ({ ...k })), { x0: V.x0, z0: V.z0, x1: V.x1, z1: V.z1, width: V.width, y: V.y }],
+    strips: [...trailStrips().map((k) => ({ ...k })), { x0: V.x0, z0: V.z0, x1: V.x1, z1: V.z1, width: V.width, y: V.y }, ...bendFills().map((k) => ({ ...k }))],
     discs: [{ ...SHELF }, { ...WEST_RIM_LANDING }, { ...FAR_LOOKOUT_DISC }, ...landings().map((d) => ({ ...d }))],
   };
 }
