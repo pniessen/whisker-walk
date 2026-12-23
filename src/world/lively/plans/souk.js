@@ -73,6 +73,15 @@ export const PLAN = {
   ],
   boxes: [{ x: 8, z: -22.6 }, { x: -14, z: -22 }],
   yarn: [{ x: -5, z: -11 }, { x: -16.5, z: -19 }],
+  playthings: [ // things that answer (../playkinds.js): the chimes by the gate, the courtyard's bells, drum, pump, ball and lamp, and a lidded jar off the lane
+    { id: 'souk-chimes', kind: 'chimes', x: -2.5, z: 20, y: 2.3, yaw: Math.PI / 2, c: 0xc8b070 },
+    { id: 'souk-bells', kind: 'bells', x: 9.5, z: -19, yaw: -Math.PI / 2 },
+    { id: 'souk-drum', kind: 'drum', x: 7.5, z: -16.5, c: 0x8a4a2a },
+    { id: 'souk-pump', kind: 'pump', x: -3.4, z: -18.6, yaw: Math.PI / 2, c: 0x2f6a78 },
+    { id: 'souk-lamp', kind: 'lamp', x: -3, z: -26, c: 0x6a4a20 },
+    { id: 'souk-lid', kind: 'lid', x: -7, z: 11.6, c: 0xb8643a },
+    { id: 'souk-ball', kind: 'ball', x: -5, z: -22.5, roam: 2.5, c: 0xd8a030 },
+  ],
   strayCap: 3,
   strayHomes: [{ x: 6, z: -26, roam: 3 }, { x: -16, z: -5, roam: 2 }, { x: -9, z: 11, roam: 3 }],
 };

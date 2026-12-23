@@ -94,6 +94,8 @@ import { tidepoolcoveOn } from './tidepoolcoveflag.js';
 import { tumblefordOn } from './tumblefordflag.js';
 const TUMBLEFORD = tumblefordOn(); // Tumbleford's map step: its spot, place, land and road exist only while ?tumbleford=1 is in the address (the Sunlands' south edge, south-west of Cenote Pueblo, src/maplands.js)
 import { steppeOn } from './steppeflag.js';
+import { scentmeadowOn } from './scentmeadowflag.js';
+const SCENTMEADOW = scentmeadowOn(); // Scent Meadow's map step: its spot, place, land and road exist only while ?scentmeadow=1 is in the address (the Sunlands' south edge, between Scottish Highlands and The Steppe, src/maplands.js)
 const STEPPE = steppeOn(); // The Steppe's map step: its spot, place, land and road exist only while ?steppe=1 is in the address (the Sunlands' south edge, south-east of Sunreed, src/maplands.js)
 import { scottishhighlandsOn } from './scottishhighlandsflag.js';
 const SCOTTISHHIGHLANDS = scottishhighlandsOn(); // Scottish Highlands's map step: its spot, place, land and road exist only while ?scottishhighlands=1 is in the address (the Sunlands' south-west sea, south-west of Sunreed, src/maplands.js)
@@ -167,6 +169,7 @@ export const LAYOUT = Object.freeze({
   ...(MANGROVEBOARDWALK ? { mangroveboardwalk: [820, 1610] } : {}), // Mangrove Boardwalk (?mangroveboardwalk=1 at load: the map step), the Sunlands' south sea, south of Kettle Quay (src/maplands.js)
   ...(TIDEPOOLCOVE ? { tidepoolcove: [1700, 1600] } : {}), // Tidepool Cove (?tidepoolcove=1 at load: the map step), the Sunlands' south-east sea, south of Chimney Valley (src/maplands.js)
   ...(TUMBLEFORD ? { tumbleford: [1110, 1600] } : {}), // Tumbleford (?tumbleford=1 at load: the map step), the Sunlands' south edge, south-west of Cenote Pueblo (src/maplands.js)
+  ...(SCENTMEADOW ? { scentmeadow: [50, 1610] } : {}), // Scent Meadow (?scentmeadow=1 at load: the map step), the Sunlands' south edge, south of Sunreed (src/maplands.js)
   ...(STEPPE ? { steppe: [330, 1610] } : {}), // The Steppe (?steppe=1 at load: the map step), the Sunlands' south edge, south-east of Sunreed (src/maplands.js)
   ...(SCOTTISHHIGHLANDS ? { scottishhighlands: [-230, 1500] } : {}), // Scottish Highlands (?scottishhighlands=1 at load: the map step), the Sunlands' south-west sea, south-west of Sunreed (src/maplands.js)
   ...(HIMALAYANTRAIL ? { himalayantrail: [270, -440] } : {}), // Himalayan Trail (?himalayantrail=1 at load: the map step), the Cold North, west of Aurora Ice Bay (src/maplands.js)
@@ -273,6 +276,7 @@ export const STREET_PLACES = freezeAll([
   // Tumbleford (the map step): only with ?tumbleford=1 (the row's `flag: 'tumbleford'`), reached by Cenote Pueblo's signpost.
   ...(TUMBLEFORD ? [{ id: 'tumbleford', areaId: 'tumbleford', ...at('tumbleford') }] : []),
   // The Steppe (the map step): only with ?steppe=1 (the row's `flag: 'steppe'`), reached by Sunreed's signpost.
+  ...(SCENTMEADOW ? [{ id: 'scentmeadow', areaId: 'scentmeadow', ...at('scentmeadow') }] : []),
   ...(STEPPE ? [{ id: 'steppe', areaId: 'steppe', ...at('steppe') }] : []),
   // Scottish Highlands (the map step): only with ?scottishhighlands=1 (the row's `flag: 'scottishhighlands'`), reached by Sunreed's signpost.
   ...(SCOTTISHHIGHLANDS ? [{ id: 'scottishhighlands', areaId: 'scottishhighlands', ...at('scottishhighlands') }] : []),
@@ -327,6 +331,7 @@ export const STREET_LAND = Object.freeze({
   ...(MANGROVEBOARDWALK ? { mangroveboardwalk: '#a9cf9c' } : {}),
   ...(TIDEPOOLCOVE ? { tidepoolcove: '#bcd9d3' } : {}),
   ...(TUMBLEFORD ? { tumbleford: '#e4cba3' } : {}),
+  ...(SCENTMEADOW ? { scentmeadow: '#cdb8dc' } : {}),
   ...(STEPPE ? { steppe: '#d9cf90' } : {}),
   ...(SCOTTISHHIGHLANDS ? { scottishhighlands: '#b7c4a6' } : {}),
   ...(HIMALAYANTRAIL ? { himalayantrail: '#dfe8ef' } : {}),
@@ -457,6 +462,7 @@ export const GATEWAYS = Object.freeze([
   // Cenote Pueblo to Tumbleford (behind ?tumbleford=1): over the water from the host's rim to the island.
   ...(TUMBLEFORD && CENOTE ? [{ id: 'cenote-tumbleford', from: 'cenote', to: 'tumbleford', road: [[1190, 1366], [1170, 1420], [1135, 1470], [1115, 1515]] }] : []),
   // Sunreed to The Steppe (behind ?steppe=1): over the water from the host's rim to the island.
+  ...(SCENTMEADOW && SUNREED ? [{ id: 'sunreed-scentmeadow', from: 'sunreed', to: 'scentmeadow', road: [[85, 1340], [76, 1452], [60, 1540], [52, 1590]] }] : []),
   ...(STEPPE && SUNREED ? [{ id: 'sunreed-steppe', from: 'sunreed', to: 'steppe', road: [[120, 1335], [150, 1430], [250, 1500], [318, 1527]] }] : []),
   // Sunreed to Scottish Highlands (behind ?scottishhighlands=1): over the water from the host's rim to the island.
   ...(SCOTTISHHIGHLANDS && SUNREED ? [{ id: 'sunreed-scottishhighlands', from: 'sunreed', to: 'scottishhighlands', road: [[38, 1322], [-20, 1380], [-100, 1440], [-158, 1470]] }] : []),
