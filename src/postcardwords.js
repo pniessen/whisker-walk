@@ -50,6 +50,7 @@ export const POSTCARD_ROWS = Object.freeze({
   wattle: { look: 'Look for Leaning Rock, with its layers of stone.', fact: 'A kangaroo walking slowly uses its tail like a fifth leg.' },
   tinytown: { look: 'Look for the toy train rails that loop round the table.' },
   templegarden: { look: 'Look for the koi pond with its stepping stones.' },
+  redrockdesert: { look: 'Look for the two tall buttes that frame the gap.' },
   arches: { look: 'Look for Balanced Rock.', fact: 'Water, ice and weather can slowly carve a rock into an arch.' },
   floatingmarket: { look: 'Look for the little market boats on the water.', fact: 'A boat floats because the water pushes up on it from underneath.' },
   aurora: { look: 'Look for the penguins on the snow.', fact: 'Polar lights glow when tiny fast bits bump into the air high above, stirred by the Sun.' },

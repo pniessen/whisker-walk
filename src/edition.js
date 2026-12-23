@@ -129,7 +129,7 @@ export function areaShown(entry) {
   if (entry && entry.flag === 'templegarden' && !templegardenOn()) return false; // Stillwater Garden (Temple Garden): on for everyone; ?templegarden=0 turns it off (src/templegardenflag.js)
   if (entry && entry.flag === 'railwayhalt' && !railwayhaltOn()) return false; // Hazel Halt (Railway Halt): on for everyone; ?railwayhalt=0 turns it off (src/railwayhaltflag.js)
   if (entry && entry.flag === 'piratecove' && !piratecoveOn()) return false; // Pirate Cove: on for everyone; ?piratecove=0 turns it off (src/piratecoveflag.js)
-  if (entry && entry.flag === 'redrockdesert' && !redrockdesertOn()) return false; // Long Shadow Flats: behind ?redrockdesert=1 (src/redrockdesertflag.js)
+  if (entry && entry.flag === 'redrockdesert' && !redrockdesertOn()) return false; // Long Shadow Flats: on for everyone; ?redrockdesert=0 turns it off (src/redrockdesertflag.js)
   if (entry && entry.flag === 'redwoodfog' && !redwoodfogOn()) return false; // The Redwood Hollow: on for everyone; ?redwoodfog=0 turns it off (src/redwoodfogflag.js)
   if (entry && entry.flag === 'starobservatory' && !starobservatoryOn()) return false; // The Star Observatory: on for everyone; ?starobservatory=0 turns it off (src/starobservatoryflag.js)
   if (entry && entry.flag === 'mangroveboardwalk' && !mangroveboardwalkOn()) return false; // Mangrove Boardwalk: on for everyone; ?mangroveboardwalk=0 turns it off (src/mangroveboardwalkflag.js)
