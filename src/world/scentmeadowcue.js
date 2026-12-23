@@ -27,11 +27,11 @@ export const WAITING = Object.freeze(new Set(['hedgehog', 'mouse', 'rug']));
 export function scentStep(state, cat) {
   if (state.gathered) return null;
   const f = state.found, n = T.TRAIL_IDS.filter((id) => f[id]).length;
-  const card = (/** @type {string} */ step) => phrase('scentmeadow.cue.count', n) + '\n' + phrase('scentmeadow.cue.' + step);
-  if (n === 3) return { key: 'rug', cueText: card('rug'), goal: T.GATHER.cat, caller: T.GATHER.cat };
-  if (!f.hedgehog && dist(cat, HEDGE.cat) <= T.HOLD_R) return { key: 'hedgehog' + n, cueText: card('hedgehog'), goal: HEDGE.cat, caller: HEDGE.nest };
-  if (!f.mouse && dist(cat, MOUSE.cat) <= T.HOLD_R) return { key: 'mouse' + n, cueText: card('mouse'), goal: MOUSE.cat, caller: MOUSE.door };
-  if (!f.basket && dist(cat, BASKET.at) <= LID_NEAR) return { key: 'lid' + n, cueText: card('lid'), goal: BASKET.at, caller: null };
+  const card = (/** @type {string} */ text) => phrase('scentmeadow.cue.count', n) + '\n' + text;
+  if (n === 3) return { key: 'rug', cueText: card(phrase('scentmeadow.cue.rug')), goal: T.GATHER.cat, caller: T.GATHER.cat };
+  if (!f.hedgehog && dist(cat, HEDGE.cat) <= T.HOLD_R) return { key: 'hedgehog' + n, cueText: card(phrase('scentmeadow.cue.hedgehog')), goal: HEDGE.cat, caller: HEDGE.nest };
+  if (!f.mouse && dist(cat, MOUSE.cat) <= T.HOLD_R) return { key: 'mouse' + n, cueText: card(phrase('scentmeadow.cue.mouse')), goal: MOUSE.cat, caller: MOUSE.door };
+  if (!f.basket && dist(cat, BASKET.at) <= LID_NEAR) return { key: 'lid' + n, cueText: card(phrase('scentmeadow.cue.lid')), goal: BASKET.at, caller: null };
   let best = -1, bd = Infinity, bs = 0;
   for (let i = 0; i < T.TRAILS.length; i++) {
     if (f[T.TRAILS[i].id]) continue;
@@ -41,7 +41,7 @@ export function scentStep(state, cat) {
   const t = T.TRAILS[best];
   const goal = bd <= T.ON_R ? t.end : T.pointAt(t, bs);
   const on = bd <= T.ON_R; // (on a trail: say where it leads, so she knows what to look for at its end)
-  return { key: (on ? 'to' + best : 'prints') + n, cueText: card(on ? 'to.' + t.id : 'prints'), goal: { x: goal.x, z: goal.z }, caller: null };
+  return { key: (on ? 'to' + best : 'prints') + n, cueText: card(!on ? phrase('scentmeadow.cue.prints') : t.id === 'hedgehog' ? phrase('scentmeadow.cue.to.hedgehog') : t.id === 'mouse' ? phrase('scentmeadow.cue.to.mouse') : phrase('scentmeadow.cue.to.basket')), goal: { x: goal.x, z: goal.z }, caller: null };
 }
 
 /**
