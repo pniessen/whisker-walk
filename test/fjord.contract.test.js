@@ -409,6 +409,18 @@ describe('Fjord Harbour: the story (The Drying Day, slice 3)', () => {
     expect(rig.story.state.echoed).toBe(true);
     expect(FB.FLOAT_REACH).toBeGreaterThanOrEqual(3.2);
   });
+  it('stands a tall light over the next place, seen from where the last step ended, gone when she is there (play-fix 17)', () => {
+    const rig = storyRig();
+    const col = rig.sc.getObjectByName('fjord-story:light-column');
+    expect(col.visible).toBe(false); // (Tangle is met first, by the bubble)
+    rig.at({ x: FB.TANGLE.x + 1.5, z: FB.TANGLE.z - 1 }); rig.press();
+    expect(col.visible).toBe(true);
+    expect(Math.hypot(col.position.x - FB.FISH_SPOTS[0].x, col.position.z - FB.FISH_SPOTS[0].z)).toBeLessThan(0.5);
+    rig.at(FB.FISH_SPOTS[0]);
+    expect(col.visible).toBe(false);
+    rig.play();
+    expect(col.visible).toBe(false);
+  });
   it('cannot stall: 90 s of doing nothing takes each next step, to the day told', () => {
     const rig = storyRig();
     rig.at(FB.TANGLE);

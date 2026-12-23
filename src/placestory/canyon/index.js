@@ -10,6 +10,7 @@ import './words.js';
 import { BEAT, GLINTS, NUDGE_S, SHOW_AGAIN_S, SHOW_R, BRIM_S, LIGHT_S, PITCH, orderFrom, touch, shownAt, showLength, beatAfter } from './rules.js';
 import { GLINT_SPOTS, GLINT_R, RIM, RIM_REACH, STONE_SPOTS, STONE_REACH, DOOR, SHELF, SHELF_R, JAR_SPOT, JAR_DOWN, JAR_REACH, LAMP, LAMP_REACH } from './spots.js';
 import { glint, stoneGlow, bowl, jar, shelf as makeShelf, brim, lampFlame, bubble } from './props.js';
+import { lightColumn, placeColumn } from '../lightcolumn.js';
 import { canyonCue } from './cue.js';
 import { CISTERN, TERRACE } from '../../world/rockcanyonplan.js';
 
@@ -52,6 +53,7 @@ export function start(host) {
   host.add(bub.group);
   function TERRACE_Y() { return gy({ x: TERRACE.minX + 1, z: TERRACE.minZ + 1 }); }
   const jarDown = host.add(jar());
+  const column = host.add(lightColumn('canyon-story', 0xffe8c4));
   jarDown.position.set(JAR_DOWN.x, gy(JAR_DOWN), JAR_DOWN.z);
   jarDown.visible = false;
 
@@ -178,6 +180,8 @@ export function start(host) {
       const k = kitAt(), icon = ICON[/** @type {keyof typeof ICON} */ (beat)];
       bub.show(icon);
       bub.group.position.set(k.x, gy(k) + 1.0 + (reduced ? 0 : 0.06 * Math.sin(clock * 2.2)), k.z);
+      const near = goals().reduce((/** @type {Pt | null} */ a, g) => (!a || dist(p, g) < dist(p, a) ? g : a), null); // (play-fix 17: the light over the nearest place wanted)
+      placeColumn(column, near, near ? gy(near) : 0, p, beat === BEAT.ECHO ? 7 : 5);
     },
     prompt: (/** @type {Pt} */ p) => { lastAct = act(p); return lastAct?.text ?? null; },
     interact() { lastAct?.run(); lastAct = null; },

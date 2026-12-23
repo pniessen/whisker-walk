@@ -9,6 +9,7 @@ import { phrase } from '../../clanphrases.js';
 import './words.js';
 import { BEAT, NUDGE_S, HEAR, ECHO_S, TANGLE, GREET_REACH, FISH_SPOTS, RACK_AT, RACK_STAND, RACK_REACH, HOOK_Y, FLOAT_SPOTS, FLOAT_REACH, FISH_REACH, RAIL, LEDGE_AT, LEDGE_R, LEDGE_UP, ECHO_AT, beatAfter } from './beats.js';
 import { fish, hungFish, glassFloat, rail, bubble, splashRings } from './props.js';
+import { lightColumn, placeColumn } from '../lightcolumn.js';
 import { fjordCue } from './cue.js';
 
 /** @typedef {import('../../types/placestory.js').StoryHost} StoryHost */
@@ -44,6 +45,7 @@ export function start(host) {
   host.add(theRail);
   const bubbleApi = bubble();
   const bub = host.add(bubbleApi.group);
+  const column = host.add(lightColumn('fjord-story')); // (play-fix 17: the column over the next place, seen from afar)
   const rings = splashRings();
   rings.group.position.set(ECHO_AT.x, gy(ECHO_AT) + 0.12, ECHO_AT.z);
   host.add(rings.group);
@@ -164,6 +166,7 @@ export function start(host) {
       const spot = beat === BEAT.FISH ? (holdingFish() ? at(RACK_AT[Math.max(rackFull.findIndex((f) => !f), 0)], 2.9) : at(FISH_SPOTS[0], 1.6)) : beat === BEAT.FLOATS ? at(FLOAT_SPOTS[Math.max(found.findIndex((f) => !f), 0)], 1.4) : beat === BEAT.LEDGE ? at(LEDGE_AT, 3.2) : at(tangle(), 1.9);
       bubbleApi.show(ICON[/** @type {keyof typeof ICON} */ (beat)]);
       bub.position.set(spot.x, spot.y + (reduced ? 0 : 0.06 * Math.sin(clock * 2.2)), spot.z);
+      placeColumn(column, beat !== BEAT.HELLO && beat !== BEAT.TOLD ? spot : null, gy(spot), p);
     },
     prompt: (/** @type {Pt} */ p) => { lastAct = act(p); return lastAct?.text ?? null; },
     interact() { lastAct?.run(); lastAct = null; },

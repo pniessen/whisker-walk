@@ -317,6 +317,19 @@ describe("Redwood Fog: the story, The Ranger's Lantern (slice 3)", async () => {
   /** Walks the first three beats: the jay's stops, the five slugs, the lantern in her mouth. */
   const toCarry = (rig) => { for (const p of SB.JAY_ROUTE) { rig.at(p); rig.at(p); } for (const s of SB.SLUGS) rig.at(s); rig.pick('lantern'); };
 
+  it('stands a tall light over the next place, seen through the fog, gone when she is there (play-fix 17)', () => {
+    const rig = storyRig();
+    const col = rig.sc.getObjectByName('redwoodfog-story:light-column');
+    const over = (g) => Math.hypot(col.position.x - g.x, col.position.z - g.z) < 0.5;
+    rig.frame();
+    expect(over(rig.story.targets()[0])).toBe(true);
+    toCarry(rig);
+    expect(rig.story.beat).toBe(SB.BEAT.CARRY);
+    rig.at({ x: SB.HOOK_STAND.x + 12, z: SB.HOOK_STAND.z });
+    expect([over(SB.HOOK_STAND), col.visible]).toEqual([true, true]);
+    rig.at(SB.HOOK_STAND);
+    expect(col.visible).toBe(false);
+  });
   it('is registered like the other dev-switch stories, writes nothing, needs no new saved key, and keeps its sources plain', async () => {
     expect(hook.storyRow('redwoodfog')).toBeTruthy();
     expect(saveMod.STORY_PLACE_IDS).toContain('redwoodfog');

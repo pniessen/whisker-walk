@@ -713,6 +713,23 @@ describe('Rock Canyon: the story (The Canyon Lamp)', () => {
     expect(rig.story.state.door).toBe(true);
     for (const [key, r] of Object.entries({ glint: SS.GLINT_R, rim: SS.RIM_REACH, show: SR.SHOW_R })) expect(r, key).toBeGreaterThanOrEqual({ glint: 3.5, rim: 3.2, show: 11 }[key]);
   });
+  it('stands a tall light over the nearest place wanted, seen from afar, gone when she is there and once the lamp is lit (play-fix 17)', () => {
+    const rig = storyRig();
+    const col = rig.scene.getObjectByName('canyon-story:light-column');
+    const from = rig.area.spawn ?? { x: -52, z: 0 };
+    rig.at(from);
+    const near = SS.GLINT_SPOTS.reduce((a, g) => (Math.hypot(from.x - g.x, from.z - g.z) < Math.hypot(from.x - a.x, from.z - a.z) ? g : a));
+    expect(col.visible).toBe(true);
+    expect(Math.hypot(col.position.x - near.x, col.position.z - near.z)).toBeLessThan(0.5);
+    rig.at(near); // (woken: the light moves on to the next glint)
+    expect(Math.hypot(col.position.x - near.x, col.position.z - near.z)).toBeGreaterThan(1);
+    rig.at({ x: SS.STONE_SPOTS[1].x, z: SS.STONE_SPOTS[1].z + 0.5 });
+    if (rig.story.beat === SR.BEAT.WATER) expect(col.visible).toBe(Math.hypot(col.position.x - rig.cat.position.x, col.position.z - rig.cat.position.z) > 5);
+    SS.GLINT_SPOTS.forEach((p) => rig.at(p)); rig.at(SS.LAMP);
+    expect(Math.hypot(col.position.x - SS.RIM.x, col.position.z - SS.RIM.z)).toBeLessThan(0.5); // (the rim next, lit from the lamp's terrace)
+    rig.play();
+    expect(col.visible).toBe(false);
+  });
   it('says what to press at each thing, and never before the thing is ready', () => {
     const rig = storyRig();
     rig.at(SS.RIM);

@@ -15,6 +15,7 @@ import './words.js';
 import { BEAT, NUDGE_S, JAY_SPEED, JAY_FLY, JAY_WAIT_R, GLINT_S, SLUG_GLINT_R, JAY_FAR, JAY_BACK, GOLD_S, REACH, JAY_ROUTE, SLUGS, LANTERN_AT, HOOK_AT, HOOK_STAND, JAY_PORCH, DOOR_AT, DOOR_FACE, JAY_DOOR, beatAfter } from './beats.js';
 import { jay as makeJay, lantern as makeLantern, halo, doorway, bubble } from './props.js';
 import { coop } from '../../coopseam.js';
+import { lightColumn, placeColumn } from '../lightcolumn.js';
 import { redwoodfogCue } from './cue.js';
 
 /** @typedef {import('../../types/placestory.js').StoryHost} StoryHost */
@@ -53,6 +54,7 @@ export function start(host) {
   doorGlow.position.set(DOOR_AT.x, gy(DOOR_AT) + 0.7, DOOR_AT.z);
   doorGlow.visible = false;
   const door = host.add(doorway());
+  const column = host.add(lightColumn('redwoodfog-story', 0xfff1c0));
   door.position.set(DOOR_AT.x, gy(DOOR_AT) + 0.6, DOOR_AT.z);
   door.rotation.y = DOOR_FACE;
   door.visible = false;
@@ -203,6 +205,8 @@ export function start(host) {
       const next = beatAfter(beat, { jayDone, slugs, taken, hung: hungOn, opened });
       if (next !== beat) enter(next);
       draw();
+      const g = live.targets()[0] ?? null; // (play-fix 17: a tall light over the next place, seen through the fog)
+      placeColumn(column, g, g ? gy(g) : 0, p);
     },
     prompt(/** @type {Pt} */ p) { lastAct = act(p); return lastAct?.text ?? null; },
     interact() { lastAct?.run(); lastAct = null; },
