@@ -2,7 +2,8 @@
 // a calm, close-mown autumn lawn with soft patches, the gate court's pale gravel, the raked-sand corner's sand, the moss garden's deep moss, bamboo litter in the grove, damp earth at the pond's
 // rim and moss along the wall's foot, and every path painted in as packed gravel (no ribbon laid on top). The dressing (a few tufts, stones and pebbles, all under 0.3 m, so no colliders) keeps off
 // the paths, the water, the raked sand, the solid things and the gate. Look only: no words, no new object a visitor could read as anything but ground. Part of the lazy stage b chunk.
-import { makePaintedGround, makeGroundDressing, dressingPlacements } from './natureground.js';
+import { makePaintedGround } from './naturegroundmat.js';
+import { makeGroundDressing, dressingPlacements } from './naturegrounddress.js';
 import { rectDist } from './dressing.js';
 import * as P from './templegardenplan.js';
 import { tierName } from './naturegroundpaint.js';
