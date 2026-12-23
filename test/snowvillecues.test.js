@@ -55,6 +55,7 @@ describe('what each step wants', () => {
         const c = snowvilleStep(rec, carrying, TILLY_AT);
         expect(c, `step ${step} carrying ${carrying}`).toBeTruthy();
         expect(Number.isFinite(c.goal.x) && Number.isFinite(c.goal.z), c.key).toBe(true);
+        expect(c.cueText, c.key).toBeTruthy(); // its words (an existing line) stay up while it is open
       }
     }
     expect(snowvilleStep({ step: M.STEP.done }, null, TILLY_AT)).toBeNull();
@@ -85,7 +86,9 @@ describe('what each step wants', () => {
     cues.update(0.1, cat, null, session);
     expect(rings().visible).toBe(true);
     for (let i = 0; i < CALL_SECS + 2; i++) cues.update(1, cat, null, session);
-    expect(rings().visible).toBe(false);
+    const candle = S.allCandles()[0]; // she has stopped calling: the rings leave her and stand on the candle (play-test 2026-12-22: every open step marks its place)
+    expect(rings().visible).toBe(true);
+    expect([rings().position.x, rings().position.z]).toEqual([candle.x, candle.z]);
     session.cueAsk();
     expect(said).toEqual([]);
     session.cueAsk();

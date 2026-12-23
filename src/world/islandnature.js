@@ -4,7 +4,8 @@
 // half, LITE nothing, reduced motion holds one still frame. The waters are rebuilt here from the same boxes pines.js builds its lake and bay from (island.js), so the two cannot disagree; a third,
 // synthetic "ring" water over the island's north-west and north rim only gives shallowSpots the arc the cat can see (a rim outside its own rect is not its shore).
 import { ISLAND_LAND, BRIDGE_DECK, LAKE_BOX, BAY_BOX } from './island.js';
-import { makeWaterPlants, makeRipples, shallowSpots } from './naturewater.js';
+import { makeWaterPlants, shallowSpots } from './naturewaterbed.js';
+import { makeRipples } from './naturewaterripples.js';
 import { waterClearance } from './water.js';
 import { hash01 } from './builder.js';
 import { segDist } from '../segdist.js';
