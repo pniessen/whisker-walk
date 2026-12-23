@@ -11,11 +11,11 @@ The tables are features/editions.json. A world in the registry keeps its own lin
 
 | Edition | missing | flag-only | differs |
 |---|---|---|---|
-| web | 0 | 34 | 0 |
-| ios | 0 | 30 | 0 |
-| android | 0 | 30 | 0 |
-| board | 0 | 30 | 0 |
-| family | 0 | 34 | 0 |
+| web | 0 | 33 | 0 |
+| ios | 0 | 29 | 0 |
+| android | 0 | 29 | 0 |
+| board | 0 | 29 | 0 |
+| family | 0 | 33 | 0 |
 | swift | 68 | 0 | 4 |
 
 ## All entries
@@ -120,7 +120,7 @@ The tables are features/editions.json. A world in the registry keeps its own lin
 | job-roofs-long-leap |  | on | on | on | on | on | missing |
 | den-shop |  | on | on | on | on | on | on |
 | den-wishes |  | on | on | on | on | on | missing |
-| paw-cart | ?cart ?cartweek (off; ?cartweek pins the week) | flag | flag | flag | flag | flag | missing |
+| paw-cart | ?cart ?cartweek (on for everyone; ?cart=0 turns it off, ?cartweek pins the week) | on | on | on | on | on | missing |
 | wardrobe |  | on | on | on | on | on | on |
 | cat-body |  | on | on | on | on | on | on |
 | clans |  | on | on | on | on | on | on |
