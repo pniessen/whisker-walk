@@ -11,7 +11,7 @@ import { pathToFileURL } from 'node:url';
 import { connect, evaluate, readPort } from '../../scripts/record-page.mjs';
 import { APP_CHROME, pickChrome } from '../../scripts/chromepath.mjs';
 import { trackBrowser } from '../../scripts/browserclose.mjs';
-import { JOB_SET } from '../../src/jobs/jobset.js';
+import { JOB_SET } from '../../src/jobs/jobset.js'; import { loadAllRows } from '../../src/jobs/allrows.js';
 
 const arg = (name, fallback) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : fallback; };
 const BASE = arg('--base', 'http://localhost:5247');
@@ -23,7 +23,7 @@ const W = 960, H = 540, STEP_TIMEOUT = 150e3;
 const CHROME = pickChrome();
 if (CHROME === APP_CHROME) throw new Error('no headless shell: set WW_CHROME (the installed Google Chrome is not used here)');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const ALL = JOB_SET.filter((r) => r.source === 'recipe').map((r) => ({ id: r.id, place: r.place }));
+const ALL = (await loadAllRows(), JOB_SET).filter((r) => r.source === 'recipe').map((r) => ({ id: r.id, place: r.place }));
 
 async function withChrome(url, size, fn) {
   const profile = mkdtempSync(join(tmpdir(), 'job-clarity-'));
