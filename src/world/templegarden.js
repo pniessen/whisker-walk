@@ -9,14 +9,13 @@ import * as b from './builder.js';
 import { withLocalUuids } from './localuuids.js';
 import { createWater, PARK_POND_LOOK } from '../render/water.js';
 import { tread } from './water.js';
-import { addTrails } from './pathribbon.js';
 import { tintGround, smoothstep, lerp3, lin, rectDist } from './dressing.js';
 import * as P from './templegardenplan.js';
 import { ST } from './templegardenstages.js'; // the stage's slot (filled by its chunk, loaded with this one: areas.js)
 
 export { TEMPLEGARDEN_NAME, TEMPLEGARDEN_BOUNDS, TEMPLEGARDEN_SPAWN } from './templegardenplan.js';
 
-const SKY = Object.freeze({ top: P.LOOK.top, horizon: P.LOOK.horizon });
+const SKY = Object.freeze({ top: 0x8fb6d4, horizon: 0xeadfc6 }); // a still afternoon: soft blue overhead, a warm haze over the hills
 const dim = (/** @type {number} */ hex, /** @type {number} */ k) => ((Math.round(((hex >> 16) & 255) * k) << 16) | (Math.round(((hex >> 8) & 255) * k) << 8) | Math.round((hex & 255) * k)); // a colour a little darker: the sun washes pale gravel and sand to white
 const rel = (/** @type {number} */ hex) => lin(dim(hex, 0.84)).map((v, i) => v / lin(P.LOOK.ground)[i]); // what the ground colour is multiplied by to read as `hex` (a little darker)
 const GRAVEL = rel(P.LOOK.gravel), SAND = rel(P.LOOK.sand), MOSS = rel(P.LOOK.moss);
@@ -36,21 +35,16 @@ export function templegardenGroundTint(/** @type {number} */ x, /** @type {numbe
   return _g;
 }
 
-/** A path group's colour: gravel under the court and the grove, pale stone on the lantern path, the plain path colour elsewhere. */
-const PATH_COLOURS = [P.LOOK.gravel, P.LOOK.gravel, P.LOOK.gravel, P.LOOK.path, P.LOOK.stone, P.LOOK.stone, P.LOOK.path].map((c) => dim(c, 0.8));
 
 export function build(/** @type {import('three').Scene} */ scene, { water = {} } = /** @type {{ water?: { quality?: string, reducedMotion?: boolean } }} */ ({})) {
   return withLocalUuids('templegarden-build', () => {
     b.applySky(scene, SKY.top, SKY.horizon);
     const lawn = b.ground(120, P.LOOK.ground, { surface: 'grass' });
     lawn.updateMatrix();
-    tintGround(lawn, templegardenGroundTint);
+    tintGround(lawn, templegardenGroundTint); // the fallback look: the stage paints the floor and its walks (templegardenground.js) over it
+    lawn.name = 'templegarden:ground'; // templegardenground.js's TG_LAWN (a string here: the floor's painter stays in the lazy stage)
     scene.add(lawn);
     scene.add(b.horizonBand({ kind: 'hills', inner: 56, outer: 116, height: 9, wavelength: 44, color: P.LOOK.hill, salt: 23, nearColor: P.LOOK.ground }));
-    P.PATHS.forEach((g, i) => {
-      if (i === 4) return; // the stone path is the crossing: the stage lays its stones, not a ribbon over the water
-      addTrails(scene, [{ w: g.w, segs: g.segs.map((q) => [...q]) }], { surface: 'sand', color: PATH_COLOURS[i] }, 'templegarden' + i, { edge: 90, extend: 0 });
-    });
     for (const d of P.WATERS[0].decks) tread(d, P.STONE_TOP);
     const pond = createWater(P.WATERS[0], { y: 0.02, ...PARK_POND_LOOK, color: P.LOOK.water, quality: water.quality ?? 'high', reducedMotion: water.reducedMotion ?? false, foamStrength: 0.2, waters: P.WATERS });
     scene.add(pond.mesh);
@@ -59,7 +53,7 @@ export function build(/** @type {import('three').Scene} */ scene, { water = {} }
       name: P.TEMPLEGARDEN_NAME,
       bounds: { ...P.TEMPLEGARDEN_BOUNDS },
       spawn: { ...P.TEMPLEGARDEN_SPAWN },
-      colliders: P.templegardenColliders(),
+      colliders: [...P.templegardenColliders(), ...(ST.b?.colliders?.() ?? [])], // the stage adds its shrubs
       waters: P.WATERS.map((w) => ({ ...w })),
       waterFx: [pond],
       ground: P.TEMPLEGARDEN_GROUND, // the veranda, one step up by a ramp along its front (raised, walkable)

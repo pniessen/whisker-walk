@@ -458,3 +458,66 @@ describe('Geyser Basin: the big geyser beauty pass (the eruption and the mound)'
     expect(s.children.length).toBe(before);
   });
 });
+
+describe('Geyser Basin: the colour pass (the land round the basin, the pools\' rings, the drifting steam)', () => {
+  const record = async () => {
+    const L = await import('../src/world/kettleland.js'), K = await import('../src/world/hollowkit.js');
+    /** @type {{ part: string, box: THREE.Box3, pos: THREE.BufferAttribute }[]} */
+    const puts = [];
+    const kit = { put: (/** @type {string} */ part, /** @type {any} */ _m, /** @type {THREE.BufferGeometry} */ geo) => { geo.computeBoundingBox(); puts.push({ part, box: /** @type {THREE.Box3} */ (geo.boundingBox).clone(), pos: /** @type {THREE.BufferAttribute} */ (geo.getAttribute('position')) }); } };
+    L.drawLand(kit, K.hollowMaterials());
+    return puts;
+  };
+  it('stands every new piece outside the bounds (pines, dead trunks, hills, terraces), or lays it flat inside (runoff, grass): nothing new to walk into', async () => {
+    const puts = await record(), B = P.KETTLE_BOUNDS;
+    expect(puts.length).toBeGreaterThan(200);
+    let inside = 0;
+    for (const { pos } of puts) {
+      for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+        if (x < B.minX || x > B.maxX || z < B.minZ || z > B.maxZ) continue;
+        inside++;
+        expect(y, `a point of the land stands up inside the bounds at ${x.toFixed(1)}, ${z.toFixed(1)}`).toBeLessThanOrEqual(0.06);
+      }
+    }
+    expect(inside).toBeGreaterThan(100); // the runoff channels lie inside
+  });
+  it("draws the same land every walk (no clock, no random) from the nature kit's single modules only", async () => {
+    const a = await record(), b = await record();
+    expect(b.map((p) => p.box.min.toArray().concat(p.box.max.toArray()))).toEqual(a.map((p) => p.box.min.toArray().concat(p.box.max.toArray())));
+    const src = readSource('src/world/kettleland.js');
+    expect(src).not.toMatch(/Math\.random|Date\.now|performance\.now/);
+    expect(src).not.toMatch(/from '\.\/(natureplant|natureground|naturewater|grass)\.js'/);
+  });
+  it('lets the steam drift over the pools at full detail, none at LITE, and leaves the scene as it found it', async () => {
+    await loadKettleStages();
+    const s = new THREE.Scene(), a = build(s), before = s.children.length, lite = /** @type {any} */ (a).life({ tier: { bare: true } }), hi = /** @type {any} */ (a).life({});
+    const steam = (/** @type {any} */ l) => { let n = 0; l.group.traverse((/** @type {any} */ o) => { if (o.name === 'kettle:poolsteam' && o.visible !== false) n += o.isMesh || o.isInstancedMesh ? 1 : o.children.length; }); return n; };
+    expect(steam(hi)).toBeGreaterThan(0);
+    expect(steam(lite)).toBe(0);
+    expect(() => { hi.update(0.016, 1, { x: 0, z: 20 }); }).not.toThrow();
+    lite.dispose(); hi.dispose();
+    expect(s.children.length).toBe(before);
+  });
+  it('grows real grass tufts at the rims (one draw, kept off the boards and the pools, the kit single module)', async () => {
+    await loadKettleStages();
+    const { rimGrassOk } = await import('../src/world/kettleland.js');
+    const P = await import('../src/world/kettleplan.js');
+    const s = new THREE.Scene(), a = build(s), hi = /** @type {any} */ (a).life({});
+    /** @type {any[]} */ const meshes = []; hi.group.traverse((/** @type {any} */ o) => { if (o.name === 'kettle:meadow') o.traverse((/** @type {any} */ m) => { if (m.isInstancedMesh) meshes.push(m); }); });
+    expect(meshes.length).toBe(1);
+    expect(meshes[0].count).toBeGreaterThan(150);
+    for (const [x, z] of [[0, 0], [P.KETTLE_SPAWN.x, P.KETTLE_SPAWN.z], ...P.POOLS.map((p) => [p.x, p.z])]) expect(rimGrassOk(x, z)).toBe(false);
+    expect(readSource('src/world/kettlelife.js')).toMatch(/from '\.\/natureplantmeadow\.js'/);
+    hi.dispose();
+  });
+  it('dots little coloured hot puddles over the open floor (flat, off the boards, merged into the flat bucket)', async () => {
+    const { drawPuddles } = await import('../src/world/kettleland.js');
+    /** @type {{ bucket: string, geo: any }[]} */ const put = [];
+    const kit = /** @type {any} */ ({ put: (/** @type {string} */ bucket, /** @type {any} */ _m, /** @type {any} */ geo) => put.push({ bucket, geo }) });
+    const made = drawPuddles(kit, /** @type {any} */ ({ paint: null }));
+    expect(made).toBeGreaterThanOrEqual(10);
+    expect(put.length).toBe(made * 4);
+    for (const p of put) { p.geo.computeBoundingBox(); expect(p.bucket).toBe('f'); expect(p.geo.boundingBox.max.y).toBeLessThan(0.05); }
+  });
+});

@@ -654,6 +654,24 @@ describe('Sunset Savanna: the story (Zuri and the dust storm)', () => {
     expect(rig.sun.intensity).toBe(1); expect(rig.sun.color.getHex()).toBe(0xffa24a);
   });
 
+  it('storm: the way home is never a guess (play-test 2026-12-22): the cue first sends her to the herd resting by the rock, then home, and the story ends once she does both', () => {
+    const rig = fakeHost();
+    const story = startStory(rig.host);
+    playToStorm(story, rig);
+    story.update(0.1, 0, rig.cat.position);
+    const first = story.cue();
+    expect(first.key).toBe('savanna-herd');
+    expect(first.cueText).toMatch(/^Walk down to the herd/);
+    expect(Math.hypot(first.goal.x - SP.SHELTER[0].x, first.goal.z - SP.SHELTER[0].z)).toBeLessThan(2);
+    walkPath(story, rig, [{ x: SP.SHELTER[0].x + 1, z: SP.SHELTER[0].z + 1 }, { x: SP.SHELTER[5].x + 1, z: SP.SHELTER[5].z + 1 }], { pace: 2 });
+    expect(story.cue().key).toBe('savanna-home');
+    expect(story.cue().cueText).toMatch(/^Walk home to/);
+    walkPath(story, rig, [{ x: -18, z: 0 }, { x: -12, z: 14 }, { x: SP.HOME.x, z: SP.HOME.z }], { pace: 2, until: () => story.stage.golden });
+    idleFor(story, rig, 10, () => story.stage.golden);
+    expect(story.stage.golden).toBe(true);
+    story.dispose();
+  });
+
   it('never leaves the six animals or Zuri in the pool (they stop at the bank when the cat wades straight across)', () => {
     const rig = fakeHost();
     const story = startStory(rig.host);

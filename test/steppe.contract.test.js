@@ -151,3 +151,156 @@ describe('Steppe: the layout (slice 1)', () => {
     expect(readSource('src/world/steppestageb.js')).not.toMatch(/blue|offering|prayer|sacred/i);
   });
 });
+
+// ---- the look pass: painted grass, ankle-high dressing, rounded springs, a river with depth -------------------------------------------------
+const MEADOW = await import('../src/world/steppemeadow.js');
+describe('Steppe: the look pass', () => {
+  it('paints the grass through the nature kit\'s own ground modules, never the old grass or the kit barrels', () => {
+    const src = readSource('src/world/steppemeadow.js');
+    expect(src).toMatch(/from '\.\/naturegroundmat\.js'/);
+    expect(src).toMatch(/from '\.\/naturegrounddress\.js'/);
+    for (const f of ['src/world/steppemeadow.js', 'src/world/steppestageb.js', 'src/world/steppeland.js']) expect(readSource(f)).not.toMatch(/natureplant\.js'|naturewater\.js'|natureground\.js'|render\/grass\.js'/);
+    expect(MEADOW.STEPPE_RECIPE.paths).toBe(MEADOW.STEPPE_TRACKS);
+    expect(MEADOW.STEPPE_TRACKS.length).toBe(P.PATHS.length);
+  });
+  it('keeps every stone, tuft and flower off the tracks\' middles, out of the water, clear of every solid thing and inside the bounds', () => {
+    const all = [...MEADOW.steppeStones(), ...MEADOW.steppeTufts(), ...MEADOW.steppeFlowers()];
+    expect(all.length).toBeGreaterThan(30);
+    for (const p of all) {
+      expect(inside(p.x, p.z), `${p.x},${p.z} outside`).toBe(true);
+      expect(P.pathGap(p.x, p.z), `${p.x},${p.z} on a track`).toBeGreaterThan(0);
+      expect(P.inWater(p.x, p.z), `${p.x},${p.z} in water`).toBe(false);
+      expect(hit(p.x, p.z, 0.2), `${p.x},${p.z} in a solid thing`).toBeUndefined();
+    }
+  });
+  it('draws each spring as a rounded pool whose shallow edge covers the whole square footprint the walk calls water', () => {
+    const ray = new THREE.Raycaster(), down = new THREE.Vector3(0, -1, 0);
+    scene.updateMatrixWorld(true);
+    for (const s of P.SPRINGS) for (const [x, z] of [[s.minX + 0.05, s.minZ + 0.05], [s.maxX - 0.05, s.maxZ - 0.05], [s.minX + 0.05, s.maxZ - 0.05], [(s.minX + s.maxX) / 2, (s.minZ + s.maxZ) / 2]]) {
+      ray.set(new THREE.Vector3(x, 5, z), down);
+      const top = ray.intersectObjects(scene.children, true).find((h) => /** @type {THREE.Mesh} */ (h.object).isMesh && !h.object.userData.ground);
+      expect(top, `no pool over ${x},${z}`).toBeDefined();
+      expect(top?.point.y ?? 1, `pool at ${x},${z}`).toBeLessThan(0.06);
+    }
+  });
+  it('keeps the dressing light: the meadow adds two draws and under 5,000 triangles to the place\'s life, and gives them back on dispose', () => {
+    const s2 = new THREE.Scene(), base = { update() {}, dispose() {} };
+    const life = MEADOW.withSteppeMeadow(base, { scene: s2 }, null);
+    let tris = 0, meshes = 0;
+    s2.traverse((o) => { const m = /** @type {THREE.InstancedMesh} */ (o); if (m.isMesh && m.visible) { meshes += 1; tris += ((m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3) * (m.isInstancedMesh ? m.count : 1); } });
+    expect(meshes).toBeLessThanOrEqual(2); expect(tris).toBeLessThan(5000); // 3,492 when written: the frame has little room under the 40k ceiling
+    expect(() => { life.update(0.016, 1); life.dispose(); }).not.toThrow();
+    expect(s2.children.length).toBe(0);
+  });
+});
+
+// ---- slice 3: the story (Where Did the Herd Go?, src/placestory/steppe/) ----------------------------------------------------------------------------------------------------------------------------
+describe('Steppe: the story (Where Did the Herd Go?)', () => {
+  /** A stand-in host: records every way a story could write the save (there must be none) and every line said. */
+  async function rigUp({ reducedMotion = true } = {}) {
+    const [{ start }, FB, far, { phrase }] = await Promise.all([import('../src/placestory/steppe/index.js'), import('../src/placestory/steppe/beats.js'), import('../src/placestory/steppe/farplaces.js'), import('../src/clanphrases.js')]);
+    const sc = new THREE.Scene(), cat = new THREE.Object3D();
+    cat.position.set(S.x, 0, S.z);
+    const writes = [], said = [], solid = [];
+    const never = (name) => (...args) => { writes.push([name, ...args]); return false; };
+    const host = {
+      place: 'steppe', resumed: false, marks: false, reducedMotion, scene: sc, cat, rng: () => 0.5, ground: area.ground,
+      session: { fx: { burst() {} } }, walk: { audio: { chime() {}, findChime() {} } },
+      record: () => ({ step: 0, done: 0, flags: 0 }),
+      add: (o) => { sc.add(o); return o; }, say: (t) => { said.push(t); }, addCollider: (c) => { solid.push(c); }, addItem: () => true, removeItem() {}, holding: () => null, hold: () => false,
+      advance: never('advance'), finish: never('finish'), part: never('part'), rank: never('rank'), setFlags: never('setFlags'), keep: never('keep'), best: never('best'), time: never('time'), setSlot: never('setSlot'),
+    };
+    const story = start(/** @type {any} */ (host));
+    let t = 0;
+    const frame = (dt = 0.1) => { story.update(dt, t, cat.position); t += dt; };
+    const rig = {
+      FB, far, phrase, sc, cat, writes, said, solid, story, frame,
+      frames: (secs) => { for (let i = 0; i < secs * 4; i++) frame(0.25); },
+      at(p) { cat.position.set(p.x, area.ground.y(p.x, p.z), p.z); frame(); },
+      press() { const line = story.prompt(cat.position); if (line) { story.interact(); frame(); } return line; },
+      /** the whole story by the player's own steps; returns every prompt she was shown */
+      play() {
+        const { FAR, FELT_AT } = far, shown = [];
+        this.at(FELT_AT); shown.push(this.press());
+        this.at(FAR.herd); this.frames(4);
+        this.at(FAR.spring); shown.push(this.press()); this.frames(16);
+        this.at(FAR.rise); shown.push(this.press()); shown.push(this.press()); this.frames(7);
+        this.at(FELT_AT);
+        return shown;
+      },
+    };
+    return rig;
+  }
+
+  it('is registered as a dev-switch story, saves nothing and needs no new saved key (the reserved id)', async () => {
+    const [hook, save, cards] = await Promise.all([import('../src/placestory/hook.js'), import('../src/placestory/save.js'), import('../src/placestory/cards.js')]);
+    expect(hook.storyRow('steppe')).toBeTruthy();
+    expect(save.STORY_PLACE_IDS).toContain('steppe');
+    expect(cards.STORY_CARDS.steppe.title).toBe('Where Did the Herd Go?');
+    for (const f of ['index', 'beats', 'farplaces', 'props', 'cue', 'camp', 'words']) {
+      const src = readSource(`src/placestory/steppe/${f}.js`);
+      expect(src, f).not.toMatch(/host\.(advance|finish|part|rank|setFlags|keep|best|time|setSlot)\b|savePlaceStory|writePlaceStory/);
+      expect(src, f).not.toMatch(/Date\.now\(|performance\.now\(|Math\.random\(|innerHTML|emissive|PointLight/);
+    }
+  });
+
+  it('plays whole in order, says what to press at each step, and writes nothing', async () => {
+    const rig = await rigUp();
+    expect(rig.said[0]).toBe(rig.phrase('steppe.story.look'));
+    const shown = rig.play();
+    expect(shown).toEqual(['hello', 'sit', 'look', 'listen'].map((k) => rig.phrase(`steppe.prompt.${k}`)));
+    for (const line of shown) expect(line).toMatch(/^E — /);
+    expect(rig.story.beat).toBe(rig.FB.BEAT.DONE);
+    expect(rig.story.state.jobs).toEqual({ dust: true, cranes: true, home: true });
+    for (const k of ['cranes', 'spring', 'landed', 'drank', 'top', 'called']) expect(rig.said, k).toContain(rig.phrase(`steppe.story.${k}`));
+    expect(rig.story.cue()).toBeNull();
+    expect(rig.story.prompt(rig.cat.position)).toBe(rig.phrase('steppe.prompt.nose'));
+    expect(rig.writes).toEqual([]);
+    rig.story.dispose();
+  });
+
+  it('always has a next goal and card until home, waits as long as she likes, and lets her ask Felt again', async () => {
+    const rig = await rigUp({ reducedMotion: false });
+    const check = () => { const c = rig.story.cue(); expect(c.goal, c.key).toBeTruthy(); expect(c.cueText.length).toBeGreaterThan(5); };
+    check();
+    rig.at(rig.far.FELT_AT); rig.press(); check();
+    rig.frames(200);
+    expect(rig.story.beat).toBe(rig.FB.BEAT.DUST);
+    expect(rig.story.prompt(rig.cat.position)).toBe(rig.phrase('steppe.prompt.ask'));
+    rig.at(rig.far.FAR.herd); check(); rig.frames(30);
+    expect(rig.story.beat).toBe(rig.FB.BEAT.CRANES);
+    rig.at(rig.far.FAR.spring); check(); rig.press(); rig.frames(20); check();
+    rig.at(rig.far.FAR.rise); check();
+  });
+
+  it('keeps Felt, the spring and the rise walkable and reached on foot, and the camp in sight from everywhere', async () => {
+    const rig = await rigUp();
+    const { FAR, FELT_AT, campInSight } = rig.far, { reaches } = floodAll();
+    for (const p of [FAR.herd, FAR.spring, FAR.rise, FELT_AT]) expect(reaches(p.x, p.z, 2.5), `reached ${p.x},${p.z}`).toBe(true);
+    for (const p of [FELT_AT, FAR.rise]) for (const c of P.steppeColliders()) expect(Math.hypot(p.x - c.x, p.z - c.z) - c.r, `clear ${p.x},${p.z}`).toBeGreaterThan(0.3);
+    for (let x = B.minX; x <= B.maxX; x += 20) for (let z = B.minZ; z <= B.maxZ; z += 20) expect(campInSight({ x, z }), `${x},${z}`).toBe(true);
+    for (const c of rig.solid) expect(Math.hypot(P.CAIRN.x - c.x, P.CAIRN.z - c.z)).toBeGreaterThan(3);
+  });
+
+  it('takes her back to camp from anywhere: beside Felt, on open ground', async () => {
+    const rig = await rigUp();
+    rig.at(rig.far.FAR.rise);
+    rig.story.backToCamp();
+    const p = rig.cat.position;
+    expect(Math.hypot(p.x - rig.far.FELT_AT.x, p.z - rig.far.FELT_AT.z)).toBeLessThanOrEqual(rig.FB.HELLO_REACH);
+    expect(OPEN(p.x, p.z)).toBe(true);
+    for (const c of [...P.steppeColliders(), ...rig.solid]) expect(Math.hypot(p.x - c.x, p.z - c.z) - c.r).toBeGreaterThan(CAT_R);
+  });
+
+  it('keeps its words plain: the same in both word sets, no series word, nothing sacred', async () => {
+    const { phrase } = await import('../src/clanphrases.js');
+    await import('../src/placestory/steppe/words.js');
+    const ids = [...readSource('src/placestory/steppe/words.js').matchAll(/'(steppe\.(?:story|prompt)\.\w+)'/g)].map((m) => m[1]);
+    expect(ids.length).toBeGreaterThan(20);
+    for (const id of ids) {
+      const line = phrase(id);
+      expect(line, id).not.toBe(id);
+      expect(line, id).not.toMatch(/\b(clan|warrior|apprentice|leader|medicine|kittypet)\b|blue|pray|shrine|offering|sacred|shaman/i);
+    }
+  });
+});

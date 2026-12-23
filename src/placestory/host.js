@@ -5,7 +5,7 @@ import { storyRecord, writePlaceStory } from './change.js';
 import { PLACE_STORIES } from './list.js';
 import { pick as pickUp } from '../carry.js';
 import { nearAny } from '../game/stepnear.js';
-import { coop } from '../coopseam.js';
+import { solo } from '../coopsolo.js';
 import { cuesOn } from '../cues.js';
 import { raiseRank } from '../catranks.js';
 import { walkedCatId } from '../walkedcat.js';
@@ -172,8 +172,8 @@ export function createPlaceStory(story, { place, session, resumed, note, walk, c
     if (gone) return otherwise;
     try { return fn(); } catch (err) { note('area', err); dispose(); return otherwise; }
   };
-  // A second cat joining on this screen pauses the story; what it has put in the world stays.
-  const on = () => !coop.two;
+  // A second cat on this screen that cannot play it (src/coop/acts.js not in) pauses the story; what it has put in the world stays.
+  const on = solo;
 
   // The shared marks and help ladder for the open step (cuestory.js; hook.js fetched it, null with ?cues=0). Without them the story keeps its old glints (host.marks).
   try { cues = (cuesOn() ? cueMod?.createStoryCues(host) : null) ?? null; } catch (err) { note('area', err); }
