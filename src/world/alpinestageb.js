@@ -13,7 +13,7 @@ import { addWoodpiles } from './alpinewoodpile.js';
 import { paintAlpineGround, withGround } from './alpineground.js';
 import { withTrees } from './alpinetrees.js'; import { withFirstView } from './alpinefirstview.js';
 import { withLight } from './alpinelight.js';
-import { withWind } from './alpinewind.js';
+import { withWind } from './alpinewind.js'; import { livelyStage } from './lively/plan.js'; import { PLAN as LIVELY } from './lively/plans/alpine.js';
 
 /** @typedef {import('./alpinekit.js').Ctx} Ctx */
 
@@ -98,6 +98,6 @@ ST.b = Object.freeze({
     drawBuildings(c);
     for (const m of c.kit.meshes()) scene.add(m);
   },
-  colliders: () => [],
+  colliders: () => [], lively: livelyStage(LIVELY), // the small things, finds, animals and strays (lively/plans/alpine.js)
   life: (/** @type {Parameters<typeof createAlpineLife>[0]} */ ctx) => withWind(withFirstView(withLight(withWalls(withTrees(withGround(withStone(addWoodpiles(createAlpineLife(ctx), ctx, P.CHALETS), ctx), ctx, painted.get(ctx.scene) ?? null), ctx), ctx), ctx), ctx), ctx), // the life, plus the firewood (alpinewoodpile.js), the weathering (alpinestone.js), the painted ground's tier and stones (alpineground.js), the big plants (alpinetrees.js) and the wind (alpinewind.js)
 });

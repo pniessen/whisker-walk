@@ -39,6 +39,14 @@ const WORLDS = {
       return build(new THREE.Scene());
     },
     water: async () => (await import('../src/world/fjordharbourplan.js')).inWater,
+  },  alpine: {
+    build: async () => {
+      const { loadAlpineStages } = await import('../src/world/alpinestages.js');
+      await loadAlpineStages();
+      const { build } = await import('../src/world/alpine.js');
+      return build(new THREE.Scene());
+    },
+    water: async () => (await import('../src/world/alpinevillageplan.js')).inWater,
   },
 };
 
