@@ -2,6 +2,8 @@
 // railing are kettlequayland.js; the ferry, blocks, doors, lane, garden, terrace props and quay props are kettlequayparts.js.
 import { ST } from './kettlequaystages.js';
 import { createKit } from './hollowkit.js';
+import { livelyStage } from './lively/plan.js';
+import { PLAN as LIVELY } from './lively/plans/kettlequay.js';
 import * as K from './kettlequayland.js';
 import * as S from './kettlequayparts.js';
 import * as P from './kettlequayplan.js';
@@ -26,6 +28,7 @@ const BUCKETS = new Set(['ground', 'levels', 'leaves']);
 /** @type {ReturnType<typeof paintKettlequayGround>} */ let painted = null; // the painted ground (kettlequayground.js): made in draw, given its tier in the life
 
 ST.b = Object.freeze({
+  lively: livelyStage(LIVELY),
   draw(/** @type {import('three').Scene} */ scene, /** @type {{ quality?: unknown, reducedMotion?: boolean } | undefined} */ water) {
     const M = K.kettlequayMaterials();
     const base = createKit('kettlequay');

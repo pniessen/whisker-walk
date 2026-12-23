@@ -20,7 +20,7 @@ import { rimGrassOk } from './kettleland.js';
 /** Where the low steam lies: over each pool (the rainbow pool's is the widest) and the mud pots. */
 const MIST_PATCHES = [...POOLS.map((p) => ({ x: p.x, z: p.z, r: p.w ? 5.5 : p.r + 1 })), { x: MUD_POTS.x, z: MUD_POTS.z, r: 3 }];
 const CAT_COATS = Object.freeze([catCoat('tabby', 0xd8c3a0, 0xf0e4cc, 0xb89c78), catCoat('tabby', 0xcdb690, 0xeadfc6, 0xa88c68)]); // the basin's pale dust coats
-const mark =(/** @type {THREE.Object3D} */ o) => { o.castShadow = false; o.receiveShadow = false; Object.assign(o.userData, { noMerge: true, noCast: true, noContactShadow: true }); return o; };
+const mark = (/** @type {THREE.Object3D} */ o) => { o.castShadow = false; o.receiveShadow = false; Object.assign(o.userData, { noMerge: true, noCast: true, noContactShadow: true }); return o; };
 /** @typedef {{ root: THREE.Group, head: THREE.Object3D, extra?: THREE.Object3D, arms?: THREE.Object3D[] }} Figure */
 
 export function createKettleLife(/** @type {{ scene: import('three').Scene, reducedMotion?: boolean, audio?: Record<string, ((volume?: number, pitch?: number) => void) | undefined> | null, tier?: { bare?: boolean, rung?: number } | null }} */ ctx) {

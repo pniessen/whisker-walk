@@ -12,6 +12,8 @@ import * as Q from '../src/world/kettlequaylifepose.js';
 stubCanvasDocument({ pointerLock: true });
 
 const R = await import('../src/world/istanbulcatsplan.js');
+const { clusterColliders } = await import('../src/world/lively/plan.js');
+const { PLAN: LIVELY } = await import('../src/world/lively/plans/kettlequay.js');
 const P = await import('../src/world/kettlequayplan.js');
 const { loadKettlequayStages } = await import('../src/world/kettlequaystages.js');
 await loadKettlequayStages(); // stage b (the drawn pieces) is part of the place
@@ -70,14 +72,16 @@ describe('Kettle Quay: the layout (slice 1)', () => {
   it('is a dev-switch place (?kettlequay=1 only) with no people, no story, no jobs, no catalogue row and no save key of its own', () => {
     expect(DEV_WORLD_IDS).toContain('kettlequay');
     expect(area.ground.flat).toBe(false);
-    expect(area.colliders).toEqual(R.istanbulCatsColliders());
+    const own = R.istanbulCatsColliders();
+    expect(area.colliders.slice(0, own.length)).toEqual(own);
+    expect(area.colliders).toHaveLength(own.length + clusterColliders(LIVELY).length + LIVELY.stacks.length); // the plan's own, then the lively plan's small things and stacks
     expect(area.pois).toEqual(R.ISTANBULCATS_POIS);
     expect(area.bounds).toEqual(R.ISTANBULCATS_BOUNDS);
     expect(area.spawn).toEqual(R.ISTANBULCATS_SPAWN);
     expect(area.waters).toEqual([]); // the strait is drawn only: the railing keeps her out
-    expect(area.perches).toEqual([]);
-    expect(area.collectibles).toEqual([]);
-    expect(area.critterSpawns).toEqual([]);
+    expect(area.perches).toHaveLength(LIVELY.stacks.length);
+    expect(area.collectibles).toHaveLength(LIVELY.finds.length);
+    expect(area.critterSpawns).toHaveLength(LIVELY.animals.length);
     expect(area.life).toBeTypeOf('function'); // the animals and boats (slice 2, the rows below); no person
     expect(area.evening).toBe(true);
   });
@@ -856,7 +860,7 @@ describe('Kettle Quay: the far view and the air', () => {
       expect(p.getY(i)).toBeLessThanOrEqual(13);
     }
     const { sc, a, life } = mk();
-    expect(a.colliders).toEqual(R.istanbulCatsColliders());
+    expect(a.colliders).toHaveLength(R.istanbulCatsColliders().length + clusterColliders(LIVELY).length + LIVELY.stacks.length); // the ridges add none
     expect(ridgeMesh(sc).castShadow).toBe(false);
     expect(ridgeMesh(sc).userData.noCast).toBe(true);
     for (const w of AIR.WINDOWS) for (const h of AIR.RIDGES) expect(AIR.crestAt(h, w)).toBeLessThanOrEqual(h.lo * 1.01); // the ferry stands against a low rise

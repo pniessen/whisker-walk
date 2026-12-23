@@ -47,7 +47,7 @@ export function build(/** @type {import('three').Scene} */ scene, { water = {} }
     band.traverse((m) => { /** @type {import('three').Mesh} */ (m).castShadow = false; });
     scene.add(band);
     ST.b?.draw?.(scene, water);
-    return {
+    const area = {
       name: P.KETTLEQUAY_NAME,
       bounds: { ...P.KETTLEQUAY_BOUNDS },
       spawn: { ...P.KETTLEQUAY_SPAWN },
@@ -59,7 +59,7 @@ export function build(/** @type {import('three').Scene} */ scene, { water = {} }
       pois: P.KETTLEQUAY_POIS.map((p) => ({ ...p })),
       collectibles: [],
       scenics: [],
-      goalTypes: Object.freeze(['photo', 'treasure', 'friend']), // only the errands that can be finished here (goals.js): nothing alive yet, so no spotting or pouncing; widen as the place gains things
+      goalTypes: Object.freeze(['critter', 'photo', 'treasure', 'friend']), // only the errands that can be finished here (goals.js): widen as the place gains things
       tippables: [],
       boxes: [],
       critterSpawns: [],
@@ -73,5 +73,6 @@ export function build(/** @type {import('three').Scene} */ scene, { water = {} }
       strayCap: 0,
       life: (/** @type {Record<string, unknown>} */ ctx) => ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, audio: ctx?.audio, tier: ctx?.tier, people: ctx?.people, lodNear: ctx?.lodNear }) ?? { update() {}, dispose() {} },
     };
+    return ST.b?.lively?.(scene, area) ?? area;
   });
 }
