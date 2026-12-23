@@ -41,7 +41,7 @@ describe('the catalogue', () => {
   it('is appended below the shipped rows: no shipped id moved or changed', () => {
     const keys = Object.keys(DEN_ITEMS);
     expect(keys.slice(0, 6)).toEqual(['rug', 'cattree', 'fishtank', 'bed', 'lamp', 'scratcher']);
-    expect(keys.slice(-IDS.length)).toEqual(IDS);
+    expect(keys.filter((k) => !DEN_ITEMS[k].shop).slice(-IDS.length)).toEqual(IDS); // (the bigger shop's rows come after: src/shophook.js)
     expect(DEN_ITEMS.cattree).toEqual({ name: 'Deluxe Cat Tree', price: 60 });
   });
   it('the switch is off by default and read at call time', () => {

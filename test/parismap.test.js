@@ -147,3 +147,22 @@ describe('The Zinc Quays on the maps: the switch', () => {
     expect(parisOn()).toBe(false);
   });
 });
+
+describe('The Zinc Quays on the corner map: the tower’s lawn still fits the picture', () => {
+  it('draws the old town and the lawn west of it in one edge, its walks inside it, the river’s water inside it, and every number finite', async () => {
+    const { stubCanvasDocument } = await import('./helpers/canvas.js');
+    stubCanvasDocument();
+    const THREE = await import('three');
+    const T = await import('../src/world/paristowerplan.js');
+    await (await import('../src/world/parisstages.js')).loadParisStages();
+    const sc = new THREE.Scene(), area = (await import('../src/world/paris.js')).build(sc);
+    const layer = (await import('../src/ui/minimap.js')).buildMapLayer(area, sc);
+    const e = layer.edge, inside = (x, z) => x >= e.minX - 0.01 && x <= e.maxX + 0.01 && z >= e.minZ - 0.01 && z <= e.maxZ + 0.01;
+    expect(e).toEqual(T.PARIS_WALK_BOUNDS);
+    expect(inside(T.TOWER.x - T.TOWER.half, T.TOWER.z - T.TOWER.half) && inside(T.TOWER.x + T.TOWER.half, T.TOWER.z + T.TOWER.half)).toBe(true);
+    expect((e.maxX - e.minX) / (e.maxZ - e.minZ)).toBeLessThan(2.2); // still a picture that fits the round map, not a thin strip
+    for (const w of layer.water) if (w.kind === 'rect') expect([w.minX, w.maxX, w.minZ, w.maxZ].every(Number.isFinite) && inside(w.minX, w.minZ) && inside(w.maxX, w.maxZ)).toBe(true);
+    expect(JSON.stringify(layer)).not.toMatch(/null|NaN/);
+    vi.unstubAllGlobals();
+  });
+});

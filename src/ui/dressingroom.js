@@ -440,10 +440,11 @@ function outfitsHtml(m, thumbs, ask = null) {
 // Home's Wearing panel: what she has on and one Dress up door; in the
 // wardrobe, the slot grid (the picker opens under a slot) and Done.
 function wearingHtml(m, ui, thumbs) {
+  if (ui.wardrobe && ui.shopHtml) return `<section class="dr-wearing dr-wardrobe-open dr-shop-open" aria-label="Shop">${ui.shopHtml}</section>`; // the bigger shop (src/ui/shopscreen.js), built escaped
   if (ui.wardrobe) {
     const openSlot = m.slots.some((s) => s.slot === ui.openSlot) ? ui.openSlot : null;
     return `<section class="dr-wearing dr-wardrobe-open" aria-label="Dress up">
-    <div class="dr-wardrobe-head"><p class="dr-label">Dress up</p><button class="dr-done" data-dr-wardrobe-done>Done ✓</button></div>
+    <div class="dr-wardrobe-head"><p class="dr-label">Dress up</p>${ui.shopDoor ?? ''}<button class="dr-done" data-dr-wardrobe-done>Done ✓</button></div>
     <div class="dr-slots">${m.slots.map((s) => slotHtml(s, openSlot, ui.pickerHtml, thumbs)).join('')}</div>
     <button class="dr-remove-all" data-dr-remove-all ${m.wearingCount ? '' : 'disabled'}>${escapeHtml(phrase('wear.removeAll'))}</button>
     ${outfitsHtml(m, thumbs, ui.outfitAsk)}

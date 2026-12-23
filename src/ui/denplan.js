@@ -47,6 +47,7 @@ export const ITEM_ICON = Object.freeze({
   ...CART_DEN_ICONS,
   rug: '🟫', cattree: '🌳', fishtank: '🐟', bed: '🍩', lamp: '💡', scratcher: '🪵',
   toybasket: '🧺', plant: '🪴', tunnel: '🛝', armchair: '🛋️', telly: '📺', dresser: '🗄️',
+  harbourcrate: '🧰', harbourbottle: '⛵', harbourlamp: '🐡', harbourwheel: '🛞', harbourseat: '🪟', cometrug: '🌌', cometmobile: '🪐', cometglobe: '🌍', cometrocket: '🚀', cometdome: '🔭', tunedrum: '🥁', tunestand: '🎼', tunebox: '🎶', tunepiano: '🎹', tunerecord: '💿', playblocks: '🧱', playtop: '🪀', playhorse: '🐴', playtent: '⛺', playtrain: '🚂', // the bigger shop's
   room1: '🚪', kickerfish: '🐠', toymobile: '🎐', tunnelmaze: '🌀', ropebridge: '🌉', climbwall: '🧗', ballpit: '🔴',
 });
 
