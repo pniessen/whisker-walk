@@ -16,6 +16,8 @@ const { isWalkableAt } = await import('../src/player.js');
 const { validateGround, STEP_MAX, MAX_PATH_GRADE } = await import('../src/ground.js');
 const { DEV_WORLD_IDS } = await import('../src/devworlds.js');
 const T = await import('../src/world/lavendertrees.js');
+const { clusterColliders } = await import('../src/world/lively/plan.js');
+const { PLAN: LIVELY } = await import('../src/world/lively/plans/lavender.js');
 
 const scene = new THREE.Scene();
 const area = build(scene);
@@ -66,13 +68,13 @@ describe('Lavender Valley: the layout (slice 1)', () => {
   it('is a dev-switch place (?lavender=1 only) with ambient life only (slice 2), no story, no jobs, no catalogue row and no save key of its own', () => {
     expect(DEV_WORLD_IDS).toContain('lavender');
     expect(area.ground.flat).toBe(false);
-    expect(area.colliders).toEqual(P.lavenderColliders());
+    expect(area.colliders.slice(0, P.lavenderColliders().length)).toEqual(P.lavenderColliders()); // the lively plan's clusters and perches add their own after these
     expect(area.pois).toEqual(P.LAVENDERVALLEY_POIS);
     expect(area.waters).toEqual([]); // the stream is dry: no water plane, no mirror, nothing that can hurt her
     expect(area.waterFx).toEqual([]);
-    expect(area.perches).toEqual([]);
-    expect(area.collectibles).toEqual([]);
-    expect(area.critterSpawns).toEqual([]);
+    expect(area.perches).toHaveLength(LIVELY.stacks.length); // the lively plan's perches
+    expect(area.collectibles.length).toBeGreaterThan(0); // the lively plan's finds
+    expect(area.critterSpawns.length).toBe(LIVELY.animals.length);
     expect(typeof area.life).toBe('function'); // the ambient life is slice 2 (the describe at the end); the story and the jobs are later
   });
   it('stands on a finite ground whose strips are no steeper than 1 in 3', () => {
@@ -453,7 +455,7 @@ describe('Lavender Valley: the landmark and walls beauty pass (the farmhouse and
     }
   });
   it('adds no collider and stays clear of every solid', () => {
-    expect(area.colliders.length).toBe(P.lavenderColliders().length);
+    expect(area.colliders.length).toBe(P.lavenderColliders().length + clusterColliders(LIVELY).length + LIVELY.stacks.length);
     const g = /** @type {THREE.BufferGeometry} */ (W.wallsGeometry(1)), pos = g.attributes.position;
     for (const c of P.lavenderColliders()) for (let i = 0; i < pos.count; i += 7) expect(Math.hypot(pos.getX(i) - c.x, pos.getZ(i) - c.z), `a wall stone inside a collider at ${c.x}, ${c.z}`).toBeGreaterThan(c.r - 0.05);
   });
