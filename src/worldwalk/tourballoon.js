@@ -8,7 +8,7 @@ import { MAP_SPOT } from '../tour/stops.js';
 import { tourWords } from '../tour/words.js';
 import { seam } from './lsseam.js';
 
-const SIZE = 2.3; // the map's landmarks are about 9 units tall; the balloon is 4.6 before this
+const SIZE = 3.45; // the map's landmarks are about 9 units tall; the balloon is 4.6 before this (half as big again, to be seen on a TV)
 const FLOAT = 5;
 
 /** Where it floats. The board's table is not laid out in map units, so there it hangs by the Fairground's space. */
@@ -34,17 +34,19 @@ export function createTourBalloon(/** @type {import('./features.js').FeatureCtx}
   label.style.cssText = 'position:absolute;left:0;top:0;visibility:hidden;font:inherit;border:0;padding:0 4px;min-height:44px;min-width:44px;display:flex;align-items:flex-start;justify-content:center;background:transparent;cursor:pointer';
   const pill = ctx.view.ownerDocument.createElement('span');
   pill.textContent = tourWords().balloon;
-  pill.style.cssText = 'font-size:13px;font-weight:800;border:2px solid #d9534f;border-radius:999px;padding:2px 8px;white-space:nowrap;background:#fff8e8;color:#33261c';
+  pill.style.cssText = 'font-size:14px;font-weight:800;border:2px solid #d9534f;border-radius:999px;padding:2px 8px;white-space:nowrap;background:#fff8e8;color:#33261c';
   label.appendChild(pill);
   for (const type of ['pointerdown', 'pointerup']) label.addEventListener(type, (ev) => ev.stopPropagation()); // a button, not a drag of the map
   label.addEventListener('click', () => tourSeam.open?.());
+  Object.assign(label.dataset, { x: String(at.x), z: String(at.z), h: String(at.h - FLOAT) }); // (where she stands under it: padmap.js)
   ctx.view.appendChild(label);
   let clock = 0;
   return {
     tick(dt) {
       if (ctx.reduced() || ctx.lite) return false;
       clock += dt > 0 ? dt : 0;
-      balloon.mesh.position.y = at.h + 0.5 * Math.sin(clock * 1.1);
+      const lit = label.hasAttribute('data-lit'); // (the pad's way is the balloon: it bobs toward her)
+      balloon.mesh.position.y = at.h + (lit ? 1.1 : 0.5) * Math.sin(clock * (lit ? 3 : 1.1));
       balloon.mesh.rotation.y = 0.15 * Math.sin(clock * 0.5);
       return true;
     },

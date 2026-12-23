@@ -19,7 +19,7 @@ const LOOK_RAD_PER_SEC = 3.2; // the hero cat's turn at full right-stick push
 /** @param {import('./types/padglue.js').PadGlueOptions} opts */
 export function createGamepad({
   win = window, nav = navigator,
-  getEngaged, getCameraMode, isFighting, isWalkingOn, canResume, stickWalks,
+  getEngaged, getCameraMode, isFighting, isWalkingOn, canResume, stickWalks, padOwned,
   onMove, onOrbit, onAction, onKick, onResume, toast, onPadUse, onPadConnect, onPadDisconnect, onMenuButton, onLook,
   menuNav: menuNavIn = /** @type {{ alt: (d: string) => void, step: (d: string, clock: number) => void, scroll: (x: number, y: number) => void, press: () => void, zoom?: (d: string) => void, settle?: () => void, enter: () => void } | null} */ (null), menuNavFactory = /** @type {(() => { alt: (d: string) => void, step: (d: string, clock: number) => void, scroll: (x: number, y: number) => void, press: () => void, zoom?: (d: string) => void, settle?: () => void, enter: () => void }) | null} */ (null), padBack = /** @type {(() => void) | null} */ (null), doc = typeof document === 'undefined' ? null : document,
 }) {
@@ -116,6 +116,7 @@ export function createGamepad({
     const sx = rs.x * SCROLL_PX_PER_SEC * dt, sy = rs.y * SCROLL_PX_PER_SEC * dt;
     const used = dir || rs.mag > 0 || down.some((d, i) => d && edge(i));
     if (used) setRing(true);
+    if (padOwned?.()) { if (edge(PAD_BUTTONS.B)) padBack?.(); return; } // the world map steers the pad itself (worldwalk/padmap.js); Circle is still back
     if (dir && r.fire) {
       const el = doc?.activeElement;
       const slider = (dir === 'left' || dir === 'right') && (/** @type {HTMLInputElement | null | undefined} */ (el)?.type === 'range' || el?.tagName === 'SELECT');

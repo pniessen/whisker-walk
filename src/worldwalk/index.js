@@ -244,7 +244,7 @@ export function createWalkMap(deps) {
   // ---- the frame and the hands (loop.js, input.js) ------------------------------------------------------------------
   const input = createMapInput({
     root, view, doc, walker, getScene: () => scene, getModel: () => model, attached: () => attached, listOpen: () => listOpen,
-    cardOpen: () => !!cardId, closeCard, forget: () => { wanted = null; }, go: (trip) => go(trip), visit, intents: (list) => features.intents(list), redraw: () => loop.invalidate(),
+    cardOpen: () => !!cardId, closeCard, forget: () => { wanted = null; }, go, visit, intents: (list) => features.intents(list), redraw: () => loop.invalidate(),
   });
   const loop = createMapLoop({
     raf, caf, walker, features, getScene: () => scene, reduced: () => reduced, hand: input.frame, positionStops,
