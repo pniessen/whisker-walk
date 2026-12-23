@@ -9,7 +9,7 @@ import { CART_DEN_ITEMS } from './cart.js';
 import { ROOM_ITEMS, PLAYROOM_ITEMS, ROOM_OF_SPOT } from './denrooms.js';
 import { upstairsOn } from './upstairsflag.js';
 import { DENPACK_ITEMS, STYLE_SPOT, STYLE_SPOT_IDS } from './denpacks.js';
-import { denPacksOn } from './denpackflag.js';
+import { denPacksOn } from './denpackflag.js'; import { SHOP_DEN, newshopOn } from './shophook.js';
 /** @typedef {import('./types/save.js').DenItem} DenItem */
 /** @typedef {import('./types/save.js').DenSpot} DenSpot */
 
@@ -47,7 +47,7 @@ export const DEN_ITEMS = {
   ...ROOM_ITEMS,
   ...PLAYROOM_ITEMS,
   // --- the den style packs (src/denpacks.js): four themed sets, each with a paper and a floor; sold only with ?denpacks=1. ---
-  ...DENPACK_ITEMS,
+  ...DENPACK_ITEMS, ...SHOP_DEN, // and the bigger shop's twenty (src/shophook.js), sold only with ?newshop=1
 };
 
 // May this piece stand on this spot, for a save that owns `owned`? A room is never placed. A room's piece stands only on
@@ -70,7 +70,7 @@ export function canPlaceDen(spotId, itemId, owned) {
 export function denForSale(id, owned) {
   const item = Object.hasOwn(DEN_ITEMS, id) ? DEN_ITEMS[id] : null;
   if (!item) return false;
-  if (item.pack) return denPacksOn();
+  if (item.pack) return denPacksOn(); if (item.shop) return newshopOn();
   if (!item.room && !item.forRoom) return true;
   return upstairsOn() && (!item.forRoom || owned.includes(item.forRoom));
 }

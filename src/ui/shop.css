@@ -1,0 +1,71 @@
+/* The bigger Shop (?newshop=1, src/ui/shopscreen.js): loaded with the screen, never at start-up.
+   Every button is at least 44 px (64 px on a TV), so a thumb or a pad's ring finds it. */
+.dr .dr-shop-door { min-height: 44px; padding: 6px 16px; border-radius: 999px; border: 1.5px solid var(--gold); color: var(--cream);
+  font-weight: 700; display: inline-flex; align-items: center; gap: 6px; margin-left: auto; position: relative; }
+.dr .dr-shop-door:hover { background: rgba(255, 255, 255, .06); }
+.shop-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--pink, #e87aa8); margin-left: 4px; flex: none; }
+
+.dr-shop-open { display: flex; flex-direction: column; min-height: 0; }
+.shop { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+/* Only the grid gives way when the panel is short: the tabs, the sort and the paint box keep their height. */
+.shop > :not(.shop-grid) { flex: none; }
+.shop-head { display: flex; align-items: center; gap: 10px; }
+.shop-head .dr-label { margin: 0; flex: 1; font-size: 18px; }
+.dr .shop-back { min-height: 44px; padding: 6px 16px; border-radius: 999px; background: var(--cream); color: var(--navy); font-weight: 700; }
+.shop-purse { display: inline-flex; align-items: center; gap: 5px; font-weight: 800; color: var(--gold); white-space: nowrap; }
+.shop-purse svg, .shop-buy svg { width: 1.1em; height: 1.1em; }
+
+.shop-tabs { display: flex; gap: 6px; overflow-x: auto; padding: 3px 2px 6px; scrollbar-width: thin; scrollbar-color: #5b6c88 transparent; }
+.dr .shop-tab { flex: none; min-height: 44px; padding: 4px 12px; border-radius: 999px; background: var(--panel); font-weight: 700; font-size: 13px;
+  display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.dr .shop-tab.on { background: var(--cream); color: var(--navy); }
+.shop-bar { display: flex; justify-content: flex-end; }
+.dr .shop-sort { min-height: 44px; padding: 4px 14px; border-radius: 999px; border: 1.5px solid #5b6c88; font-weight: 700; font-size: 13px; }
+.dr .shop-sort:hover { background: rgba(255, 255, 255, .06); }
+.shop-bought { margin: 0; padding: 8px 12px; border-radius: 10px; background: #2f5a3a; color: #fff; font-weight: 700; text-align: center; }
+.shop-empty { margin: 8px 0; opacity: .8; text-align: center; }
+
+.shop-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; overflow-y: auto; min-height: 0; padding: 2px;
+  flex: 1 1 auto; scrollbar-width: thin; scrollbar-color: #5b6c88 transparent; }
+.shop-tile { position: relative; background: var(--panel); border-radius: 12px; padding: 8px; display: flex; flex-direction: column;
+  align-items: center; gap: 4px; text-align: center; min-width: 0; }
+.shop-tile.owned { background: #2a3a4e; }
+.shop-tile.worn { outline: 2px solid var(--gold); }
+.shop-tile.trying { outline: 2px dashed var(--cream); }
+.shop-pic { width: 72px; height: 72px; border-radius: 10px; background: var(--cream); display: flex; align-items: center; justify-content: center;
+  font-size: 34px; overflow: hidden; }
+.shop-pic img { width: 100%; height: 100%; display: block; }
+.shop-name { font-weight: 700; font-size: 14px; line-height: 1.2; overflow-wrap: anywhere; }
+.shop-name small { display: block; font-size: 11px; font-weight: 400; opacity: .65; text-transform: uppercase; letter-spacing: .06em; }
+.shop-price { font-weight: 800; color: var(--gold); font-size: 14px; }
+.shop-price.yours { color: #9fd8a8; }
+.shop-new { position: absolute; top: 6px; left: 6px; padding: 1px 7px; border-radius: 999px; background: var(--pink, #e87aa8); color: #fff;
+  font-size: 11px; font-weight: 800; }
+.shop-acts { display: flex; flex-direction: column; gap: 8px; width: 100%; margin-top: auto; }
+.dr .shop-act { min-height: 44px; width: 100%; border-radius: 999px; background: rgba(255, 255, 255, .08); font-weight: 700; font-size: 13px;
+  padding: 4px 8px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
+.dr .shop-act.on { background: var(--gold); color: var(--navy); }
+.dr .shop-act.shop-try.on { background: transparent; border: 1.5px dashed var(--cream); color: var(--cream); }
+/* Buy: outlined, never pink (like the picker's Unlock) */
+.dr .shop-act.shop-buy { background: transparent; border: 1.5px solid var(--cream); color: var(--cream); }
+.shop-short { font-size: 12px; opacity: .75; min-height: 28px; display: flex; align-items: center; justify-content: center; }
+
+.shop-paintbox { background: #1a2436; border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+.shop-paint-title { margin: 0; font-weight: 800; }
+.shop-swatches, .shop-patterns { display: flex; flex-wrap: wrap; gap: 8px; }
+.dr .shop-swatch { width: 44px; height: 44px; border-radius: 50%; background: var(--sw, transparent); border: 2px solid rgba(255, 255, 255, .25); }
+.dr .shop-swatch.plain { border-style: dashed; font-size: 16px; }
+.dr .shop-swatch[aria-pressed="true"] { border: 3px solid var(--cream); box-shadow: 0 0 0 2px var(--navy) inset; }
+.dr .shop-pattern { min-height: 44px; padding: 4px 14px; border-radius: 999px; background: var(--panel); font-weight: 700; font-size: 13px; }
+.dr .shop-pattern[aria-pressed="true"] { background: var(--cream); color: var(--navy); }
+.dr .shop-paint-done { align-self: flex-end; min-height: 44px; padding: 6px 18px; border-radius: 999px; background: var(--cream); color: var(--navy); font-weight: 700; }
+
+/* On a TV (src/tv/tv.css's scale): 64 px targets, bigger words, four tiles a row at 1080p. */
+html.tv .dr .dr-shop-door, html.tv .dr .shop-back, html.tv .dr .shop-tab, html.tv .dr .shop-sort, html.tv .dr .shop-act,
+html.tv .dr .shop-pattern, html.tv .dr .shop-paint-done { min-height: calc(64px * var(--tv-s, 1)); font-size: var(--tv-body) !important;
+  padding-left: calc(20px * var(--tv-s, 1)); padding-right: calc(20px * var(--tv-s, 1)); }
+html.tv .dr .shop-swatch { width: calc(64px * var(--tv-s, 1)); height: calc(64px * var(--tv-s, 1)); }
+html.tv .shop-grid { grid-template-columns: repeat(auto-fill, minmax(calc(220px * var(--tv-s, 1)), 1fr)); gap: calc(10px * var(--tv-s, 1)); }
+html.tv .shop-pic { width: calc(96px * var(--tv-s, 1)); height: calc(96px * var(--tv-s, 1)); font-size: calc(46px * var(--tv-s, 1)); }
+html.tv .shop-name, html.tv .shop-price, html.tv .shop-purse, html.tv .shop-bought { font-size: var(--tv-body) !important; }
+html.tv .shop-head .dr-label { font-size: calc(30px * var(--tv-s, 1)) !important; }

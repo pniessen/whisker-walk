@@ -283,3 +283,15 @@ html.tv .postcard-text { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .postcard-postmark { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .postcard-from { font-size: calc(24px * var(--tv-s, 1)) !important; }
 html.tv .postcard-blank > p { font-size: calc(24px * var(--tv-s, 1)) !important; }
+html.tv .shop-head .dr-label { font-size: calc(24px * var(--tv-s, 1)) !important; }
+html.tv .dr .shop-tab { font-size: calc(24px * var(--tv-s, 1)) !important; }
+html.tv .dr .shop-sort { font-size: calc(24px * var(--tv-s, 1)) !important; }
+html.tv .shop-pic { font-size: calc(34px * var(--tv-s, 1)) !important; }
+html.tv .shop-name { font-size: calc(24px * var(--tv-s, 1)) !important; }
+html.tv .shop-name small { font-size: calc(24px * var(--tv-s, 1)) !important; }
+html.tv .shop-price { font-size: calc(24px * var(--tv-s, 1)) !important; }
+html.tv .shop-new { font-size: calc(24px * var(--tv-s, 1)) !important; }
+html.tv .dr .shop-act { font-size: calc(24px * var(--tv-s, 1)) !important; }
+html.tv .shop-short { font-size: calc(24px * var(--tv-s, 1)) !important; }
+html.tv .dr .shop-swatch.plain { font-size: calc(24px * var(--tv-s, 1)) !important; }
+html.tv .dr .shop-pattern { font-size: calc(24px * var(--tv-s, 1)) !important; }
