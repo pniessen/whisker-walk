@@ -17,6 +17,7 @@ export const LINES = Object.freeze({
   'coop.hints.one': (/** @type {string} */ name) => `${name}: ⟦move⟧ walk · ⟦jump⟧ jump · ⟦interact⟧ do it · ⟦pause⟧ pause`, // cat one's pad is the walk's own: its words are the one-player strip's
   'coop.hints.two': (/** @type {string} */ name) => `${name}: ⟦move⟧ walk · ⟦jump⟧ pounce · ⟦interact⟧ pick up · ⟦pause⟧ pause · hold ⟦select⟧ step out`,
   'coop.notready': 'Two cats do not play here yet',
+  'coop.waiting': 'The second controller is ready',
   'coop.lost.title': (/** @type {string} */ name) => `${name}'s controller went to sleep.`,
   'coop.lost.hint': 'Press any button on it to wake it up.',
   'coop.lost.wait': 'Wait for it',

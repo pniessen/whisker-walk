@@ -118,6 +118,7 @@ export interface CoopSeam {
   goalTwo?: number | null;
   /** Where a place's own goal mark stands (cuegoallive.js). */
   goalAt?: { x: number; z: number } | null;
+  splitEnd?: (() => boolean) | null;
   chipHook?: ((slots: number[], text?: string) => void) | null;
 }
 

@@ -2,7 +2,7 @@
   "row": {"budget":"staged","flag":null,"gate":null,"id":"tidepoolcove","jobs":null,"map":null,"modules":["src/world/tidepoolcove.js"],"nameKey":null,"region":null,"storyPlace":true,"storyRecord":"tidepoolcove","walksKey":"tidepoolcove"},
   "edition": {"id":"world-tidepoolcove","kind":"feature","desc":"Tidepool Cove (on the maps; slices 1 to 3: the place, its life and its story Button's New House)","switches":["?tidepoolcove"],"default":"on for everyone (on the maps); ?tidepoolcove=0 turns it off; ?tidepoolcove=1 still starts a solo walk there","status":{"web":"on","ios":"on","android":"on","board":"on","family":"on","swift":"missing"},"note":"swift: not built"},
   "gaps": {"catalog":"mapstep","region":"mapstep","map":"mapstep","layout":"mapstep","land":"mapstep","icon":"mapstep","jobplaces":"devswitch","jobloader":"devswitch"},
-  "coop": false,
+  "coop": true,
   "life": true,
   "staged": {"label":"tidepoolcove stages","stageCeiling":65,"totalCeiling":150,"stages":[["tidepoolcoveb","b",["src/world/tidepoolcovestageb.js"],"the drawn pieces: out of the landing"]]},
   "budget": {"meshes":33,"casters":9,"triangles":37300,"note":"slice 1 (the place): measured 29 meshes, 8 casters, 33,276 triangles at low water (31,434 at high); ceilings +12%"}

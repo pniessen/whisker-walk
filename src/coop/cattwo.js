@@ -1,5 +1,6 @@
 // Cat two coming into the walk and going out of it: join, leave, a change of place, and the walk-end tally.
 // Lifted out of start() (src/coop/index.js); `kit` is what the chunk's parts share, `kit.w` what they change.
+import { coop } from '../coopseam.js';
 import { createMarkers } from './markers.js';
 import { createFinds } from './finds.js';
 import { handleFairEvent } from '../game/fairplay.js';
@@ -57,6 +58,7 @@ export function createCatTwo(/** @type {CoopKit} */ kit, /** @type {{ release: (
 
   function switchSession(/** @type {typeof w.cur} */ next) {
     sayTally();
+    coop.splitEnd?.(); // the split picture's own pieces go with the walk
     fights.detach(); w.fightSaid = false;
     groom.cancel(); tagGame.reset(); air[0] = air[1] = false; own[0] = null;
     if (state.joined) { // its scene is being thrown away: nothing of the old walk is touched
