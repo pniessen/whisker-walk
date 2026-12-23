@@ -28,7 +28,7 @@ export function build(/** @type {import('three').Scene} */ scene) {
     fog.far = P.LOOK.fogFar;
     ST.b?.draw?.(scene);
     const ground = P.createGreatwallGround(); // the deck, the shoulder, the stairs and the platforms; every edge is a rim
-    return {
+    const area = {
       name: P.GREATWALL_NAME,
       bounds: { ...P.GREATWALL_BOUNDS },
       spawn: { ...P.GREATWALL_SPAWN },
@@ -50,5 +50,6 @@ export function build(/** @type {import('three').Scene} */ scene) {
       skyDusk: { top: 0x2b3a5c, horizon: 0x8a6a70 },
       life: (/** @type {Parameters<typeof createGreatwallLife>[0] & Partial<import('./greatwalllive.js').LiveCtx>} */ ctx) => withLive(createGreatwallLife(ctx), ctx.scene ? ST.life?.create?.(ctx, { ground }) : null),
     };
+    return ST.b?.lively?.(scene, area) ?? area;
   });
 }

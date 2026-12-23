@@ -12,6 +12,7 @@ import * as K from './hollowkit.js';
 import * as P from './parisplan.js';
 import * as L from './parislifeplan.js';
 import * as M from './parislifemove.js';
+import { createWorldCat, coat } from './lively/cat.js'; // the shared proper cat (Zinc and the baker's cat), the same two names as before
 
 const mark = (/** @type {THREE.Object3D} */ o) => { o.castShadow = false; o.receiveShadow = false; Object.assign(o.userData, { noMerge: true, noCast: true, noContactShadow: true }); return o; };
 const merged = (/** @type {THREE.BufferGeometry[]} */ parts) => { const g = mergeGeometries(parts) ?? new THREE.BufferGeometry(); for (const p of parts) p.dispose(); return g; };
@@ -77,13 +78,18 @@ export function createParisLife(/** @type {{ scene: import('three').Scene, reduc
   scene.add(group);
   const mat = litMaterial(0xffffff, { vertexColors: true, roughness: 0.9 });
   const cast = M.ANIMALS.filter((a) => !bare || (a.id !== 'pigeon2' && a.kind !== 'sparrow')).map((a) => {
+    if (a.kind === 'cat') { // the shared cat: Zinc blue-grey with copper eyes, the baker's cat ginger-cream
+      const wc = createWorldCat({ name: `paris:${a.id}`, coat: a.coat === 'zinc' ? coat('tabby', 0x6f7f92, 0x9aa8b8, 0x5c6c80) : coat('tabby', 0xc79a62, 0xf0e2c8, 0xa87c48, { stripes: 0xa87c48 }), seed: a.coat === 'zinc' ? 1 : 2, reducedMotion: still, notice: a.near });
+      group.add(wc.root);
+      return { a, root: wc.root, head: null, geos: [], wc };
+    }
     const f = figureFor(a), root = mark(new THREE.Group()), body = mark(new THREE.Mesh(f.body, mat)), head = mark(new THREE.Mesh(f.head, mat));
     root.name = `paris:${a.id}`;
     root.scale.setScalar(f.scale);
     head.position.set(f.neck[0], f.neck[1], f.neck[2]);
     root.add(body, head);
     group.add(root);
-    return { a, root, head, geos: [f.body, f.head] };
+    return { a, root, head, geos: [f.body, f.head], wc: null };
   });
 
   const pose = { x: 0, z: 0, yaw: 0, walk: 0, look: 0, near: false };
@@ -98,9 +104,10 @@ export function createParisLife(/** @type {{ scene: import('three').Scene, reduc
     for (const c of cast) {
       M.animalPose(c.a, T, cat, pose, still);
       const hop = !still && pose.walk > 0 && c.a.kind === 'sparrow' ? Math.abs(Math.sin(T * 9 + c.a.offset)) * 0.07 : 0;
+      if (c.wc) { c.wc.pose(T, { x: pose.x, y: P.PARIS_GROUND.y(pose.x, pose.z), z: pose.z, yaw: pose.yaw }, pose.walk > 0 ? 'walk' : 'sit', pose.walk > 0 ? c.a.speed : 0, cat); noticed[c.a.id] = pose.near; continue; }
       c.root.position.set(pose.x, P.PARIS_GROUND.y(pose.x, pose.z) + hop, pose.z);
       c.root.rotation.y = pose.yaw;
-      c.head.rotation.x = still ? 0 : c.a.kind === 'cat' ? -0.25 * pose.look : Math.sin(T * 5 + c.a.offset) * 0.18 * pose.walk - 0.12 * pose.look; // the cat's chin lifts toward the cat; a bird nods as it walks
+      if (c.head) c.head.rotation.x = still ? 0 : c.a.kind === 'cat' ? -0.25 * pose.look : Math.sin(T * 5 + c.a.offset) * 0.18 * pose.walk - 0.12 * pose.look; // the cat's chin lifts toward the cat; a bird nods as it walks
       noticed[c.a.id] = pose.near;
     }
     if (still) return;
@@ -125,7 +132,7 @@ export function createParisLife(/** @type {{ scene: import('three').Scene, reduc
       if (disposed) return;
       disposed = true;
       scene.remove(group);
-      for (const c of cast) for (const g of c.geos) g.dispose();
+      for (const c of cast) { c.wc?.dispose(); for (const g of c.geos) g.dispose(); }
       mat.dispose();
     },
   };

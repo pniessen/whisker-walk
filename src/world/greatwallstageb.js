@@ -3,8 +3,11 @@ import { ST } from './greatwallstages.js';
 import { createKit } from './hollowkit.js';
 import * as K from './greatwallparts.js';
 import * as P from './greatwallplan.js';
+import { livelyStage } from './lively/plan.js';
+import { PLAN as LIVELY } from './lively/plans/greatwall.js';
 
 ST.b = Object.freeze({
+  lively: livelyStage(LIVELY),
   draw(/** @type {import('three').Scene} */ scene) {
     const M = K.wallMaterials();
     scene.add(K.terrainMesh(M));
