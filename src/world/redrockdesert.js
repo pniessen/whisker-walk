@@ -46,7 +46,7 @@ export function build(/** @type {import('three').Scene} */ scene) {
     rock.updateMatrix();
     tintGround(rock, redrockdesertGroundTint);
     scene.add(rock);
-    addTrails(scene, P.PATHS.map((g) => ({ w: g.w, segs: g.segs })), { surface: 'sand', color: P.LOOK.path }, 'redrockdesert', { edge: P.REDROCKDESERT_BOUNDS.maxZ, extend: 4 });
+    addTrails(scene, P.PATHS.map((g) => ({ w: g.w, segs: g.segs })), { surface: 'sand', color: 0xc8906c }, 'redrockdesert', { edge: P.REDROCKDESERT_BOUNDS.maxZ, extend: 4 });
     const kit = K.createKit('redrockdesert'), M = K.hollowMaterials();
     drawGroundPaint(kit, M);
     for (const m of kit.meshes()) { m.userData.noCast = true; scene.add(m); }

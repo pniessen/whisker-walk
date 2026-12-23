@@ -478,6 +478,17 @@ describe('Red Rock Desert: the landmark stone (beauty pass)', async () => {
     expect(readSource('src/world/redrockdesertstageb.js')).toMatch(/colliders: \(\) => butteColliders\(\)/);
     expect(readSource('src/world/redrockdesert.js')).toMatch(/ST\.b\?\.colliders\?\.\(\)/);
   });
+  it('look pass round 2: the pool and its paint are round (no square slab), the dry cover is a round dish, and the water uses the kit pieces, not the barrel', async () => {
+    const GK = await import('../src/world/redrockdesertgroundkit.js');
+    const R = P.ROCK_POOL, cx = (R.minX + R.maxX) / 2, cz = (R.minZ + R.maxZ) / 2;
+    for (let a = 0; a < 6.28; a += 0.4) expect(GK.poolGap(cx + Math.cos(a) * 3.3, cz + Math.sin(a) * 3.3)).toBeCloseTo(0, 6); // the same at every angle: round, as the water is
+    expect(GK.poolGap(R.maxX, R.maxZ), 'the square\'s corner is dry sand').toBeGreaterThan(1.5);
+    const { dryPool } = await import('../src/placestory/redrockdesert/props.js');
+    const cover = dryPool().group;
+    cover.traverse((o) => { if (/** @type {THREE.Mesh} */ (o).isMesh) expect(/** @type {THREE.Mesh} */ (o).geometry.type, 'no square plane over the pool').not.toBe('PlaneGeometry'); });
+    expect(readSource('src/world/redrockdesertwater.js')).not.toMatch(/from '\.\/naturewater\.js'/);
+    expect(readSource('src/world/redrockdesertwater.js')).toMatch(/naturewatershore\.js/);
+  });
 });
 
 // ---- The water and weather pass (the rock pool, the dry wash's stones, the damp bank and the rings; src/world/redrockdesertwater.js) ----
