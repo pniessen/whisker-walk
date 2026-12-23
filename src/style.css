@@ -1963,10 +1963,10 @@ p.colony-empty, .colony-full { font-size: 0.9rem; color: #c0ccdd; margin: 8px 0;
     grid-template-areas: "header header" "hero hero" "wearing today" "dock dock"; }
   .dr:not(.dr-building) { min-height: 0; }
   .dr.dr-view-wardrobe { grid-template-areas: "header header" "hero hero" "wearing wearing" "dock dock"; }
-  .dr-view-wardrobe .dr-wearing { max-height: 52dvh; }
+  .dr-view-wardrobe .dr-wearing { max-height: 44dvh; } /* the shop's tiles scroll; the cat being dressed keeps a real stage (2026-12-23) */
   /* the wardrobe takes room from the cat, never the other way round */
   .dr-view-wardrobe .dr-hero { overflow: hidden; }
-  .dr-view-wardrobe .dr-stage { min-height: 120px; }
+  .dr-view-wardrobe .dr-stage { min-height: 196px; }
   .dr-stage { min-height: 200px; }
   .dr .dr-portrait { width: 46px; height: 46px; }
   .dr-make-more { display: none; } /* "＋ Make": the strip keeps "🔒 N more" in view */
@@ -2028,7 +2028,7 @@ p.colony-empty, .colony-full { font-size: 0.9rem; color: #c0ccdd; margin: 8px 0;
   .dr-hero-name { font-size: 20px; }
   /* under the name, the cat's personality, as on an iPad (the rank read like
      a breed there: "Calico · Mythical Feline"); the rank is in the Menu */
-  .dr-hero-blurb { font-size: 13px; }
+  .dr-hero-blurb { font-size: 13px; } .dr-view-wardrobe .hf-greet { display: none; } /* dressing up, the season's greeting would sit on the cat's head */
 }
 /* very short phones (an SE in a browser): a smaller cat, the same doors */
 @media (max-width: 600px) and (max-height: 640px) {

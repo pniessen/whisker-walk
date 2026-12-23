@@ -32,6 +32,14 @@ describe('the holiday greeting and the visit bubbles', () => {
   it('a long greeting is not cut short on a tablet: it may run up to the "Drag to spin" corner', () => {
     expect(FLAIR_CSS).toMatch(/\.hf-greet \{[^}]*max-width: calc\(100% - 112px\)/);
   });
+  // The bigger shop's phone check (390x844, 2026-12-23): the cat being dressed was a 120px strip with the greeting on its head.
+  it('on a phone, Dress up and the shop give the cat a real stage and keep the greeting off it', () => {
+    const css = read('../src/style.css');
+    const phone = css.slice(css.indexOf('@media (max-width: 600px), (orientation: portrait) and (max-width: 1100px) {'));
+    expect(px(/\.dr-view-wardrobe \.dr-stage \{([^}]*)\}/.exec(phone)?.[1] ?? '', 'min-height')).toBeGreaterThanOrEqual(190);
+    expect(Number(/\.dr-view-wardrobe \.dr-wearing \{ max-height: (\d+)dvh/.exec(phone)?.[1])).toBeLessThanOrEqual(46);
+    expect(css.slice(css.indexOf('phone only (an iPad in portrait keeps them)'))).toMatch(/^[^@]*@media \(max-width: 600px\) \{[^@]*\.dr-view-wardrobe \.hf-greet \{ display: none; \}/);
+  });
 });
 
 describe('"Skills ›" on the home screen', () => {
