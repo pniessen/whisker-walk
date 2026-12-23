@@ -4,7 +4,8 @@
 // stage (kettlequaystageb.js). Seeded; the clock is the walk's own; two draw calls, no light, no collider. LOW draws about half, LITE nothing; reduced motion holds one still frame.
 import * as R from './istanbulcatsplan.js';
 import * as P from './kettlequayplan.js';
-import { makeShoreline, makeRipples } from './naturewater.js';
+import { makeShoreline } from './naturewatershore.js';
+import { makeRipples } from './naturewaterripples.js';
 /** @import * as THREE from 'three' */
 
 export const KQ_WATER_SEED = 0x4b51;

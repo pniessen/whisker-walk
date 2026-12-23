@@ -2,7 +2,8 @@
 // sand, read by world x and z, so there is no new draw: wind-rippled dry sand in four warm tones, firmer packed sand along the boardwalk's foot, drier dune sand and grass-gold patches at the back of the
 // beach, grit and broken stone at the cliff's foot. The wet band, the foam and the sea are untouched (they lie over the ground's wet edge). Then one merged mesh of marram tufts, a few shell-pale stones and
 // pebbles in the life (LOW half, LITE none). Seeded, no light, no collider, nothing moves. Lazy: part of the Seaside's own chunk, never start-up.
-import { makePaintedGround, makeGroundDressing, dressingPlacements } from './natureground.js';
+import { makePaintedGround } from './naturegroundmat.js';
+import { makeGroundDressing, dressingPlacements } from './naturegrounddress.js';
 import { seasideSpots, PIER_DECK, BOARDWALK, REEF_GATE_END, SEASIDE_TOWELS, SEASIDE_UMBRELLA } from './seasideplan.js';
 
 /** @typedef {import('./naturegroundpaint.js').Zone} Zone */

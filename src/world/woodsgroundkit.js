@@ -3,7 +3,8 @@
 // pond and the two rivers, a trodden earth strip along each path. Then one merged mesh of a few tufts, half-sunk stones and pebbles (thicker at the paths and the tree feet). Seeded, no light, no
 // collider, nothing moves, nothing unseeded. The tier comes from the build's water.quality (the Woods has no life): LOW keeps the pattern with less grain and half the dressing, LITE the colours only.
 import { withLocalUuids } from './localuuids.js';
-import { makePaintedGround, makeGroundDressing, dressingPlacements } from './natureground.js';
+import { makePaintedGround } from './naturegroundmat.js';
+import { makeGroundDressing, dressingPlacements } from './naturegrounddress.js';
 
 /** @typedef {import('./naturegroundpaint.js').Zone} Zone */
 /** @typedef {{ x: number, z: number, scale: number }} TreeSpot */

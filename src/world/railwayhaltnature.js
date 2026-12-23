@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import * as P from './railwayhaltplan.js';
 import { hash01 } from './hashmath.js';
 import { createMesher, rgb, lerp3, arc } from './natureplantgeo.js';
-import { makePaintedGround } from './natureground.js';
+import { makePaintedGround } from './naturegroundmat.js';
 import { box } from './railwayhaltparts.js';
 
 /** @typedef {import('./natureplantgeo.js').V3} V3 */

@@ -4,7 +4,8 @@
 // Then one merged mesh of dry tufts, half-sunk red sandstone and pebbles (thicker at the path edges) in the life. The flat sheets that stood in for these (wash ribbon, pool rim, dishes, crust discs, shade)
 // are gone from redrockdesert.js: the floor carries them. Seeded, no light, no collider, nothing moves. Lazy: only the stage imports it.
 import * as P from './redrockdesertplan.js';
-import { makePaintedGround, makeGroundDressing, dressingPlacements } from './natureground.js';
+import { makePaintedGround } from './naturegroundmat.js';
+import { makeGroundDressing, dressingPlacements } from './naturegrounddress.js';
 
 /** @typedef {import('./naturegroundpaint.js').Zone} Zone */
 const R = P.ROCK_POOL, W = P.DRY_WASH, C = P.CRUST, H = P.POTHOLES, J = P.JUNIPER_SHADE;

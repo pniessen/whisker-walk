@@ -8,7 +8,8 @@
 import * as R from './istanbulcatsplan.js';
 import { hash01 } from './hashmath.js';
 import * as P from './kettlequayplan.js';
-import { makePaintedGround, makeGroundDressing, dressingPlacements } from './natureground.js';
+import { makePaintedGround } from './naturegroundmat.js';
+import { makeGroundDressing, dressingPlacements } from './naturegrounddress.js';
 
 /** @typedef {import('./naturegroundpaint.js').Zone} Zone */
 /** @typedef {import('./naturegroundmat.js').TierLike} TierLike */
