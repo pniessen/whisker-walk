@@ -164,6 +164,8 @@ export function createLendErrand(/** @type {LendCtx} */ ctx) {
     get stage() { return stage; },
     /** what the step under way is about (game/stepnear.js), or null */
     point: () => (stage === 'seek' ? spot : stage === 'carry' ? target : stage === 'greet' ? strayCat?.position ?? null : null),
+    /** where this one starts, for the words and the map: the one who has lost something, else the spot */
+    startSpot() { if (deed !== 'fetch') return spot; const at = whereFriend(0); return { x: at.x, z: at.z, look: 'lost' }; },
     start() {
       if (stage !== 'idle' || deed === 'greet') return;
       if (deed === 'fetch') {

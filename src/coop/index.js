@@ -263,13 +263,13 @@ export function start(/** @type {import('../types/coop.js').CoopContext} */ ctx)
     if (!state.joined || !w.mover || !s) return;
     w.acts?.frame(dt); // whose the story's step is this frame, and cat two's perch
     const cat = s.cat;
-    const area = s.areaData;
+    const area = s.areaData, walls = /** @type {{ x: number, z: number, r: number }[]} */ (w.acts?.walls ?? area.colliders);
     const fightAny = fights.on, fightTwo = fights.twoFights;
     w.carried = false;
     if (fightTwo) ctx.player.halt?.(); // cat one watches: the fight is cat two's
     else if (!rides.frame(dt, s, w.mover)) {
       w.carried = !!w.seat?.carry(dt, w.mover.body, w.mover.player); // a seal or Dot carries it: the stick does not walk it
-      if (!w.carried) w.mover.player.update(dt, area.colliders, area.bounds, area.waters, s.fair?.show?.bumps ?? s.critters?.bumps);
+      if (!w.carried) w.mover.player.update(dt, walls, area.bounds, area.waters, s.fair?.show?.bumps ?? s.critters?.bumps);
     }
     const body = w.mover.body;
     lens.fov = ctx.camera.fov;
@@ -287,13 +287,13 @@ export function start(/** @type {import('../types/coop.js').CoopContext} */ ctx)
     coop.shared = !split; // the skateboard leaves a shared camera alone (src/skate/boardlive.js)
     const limit = split ? 1e6 : w.tight ? Math.min(wide, Math.max(state.apart, 2)) : wide;
     state.leash = limit;
-    const ride = rides.busy || w.carried || s.fair?.riding || s.fair?.hopping || s.traversal?.busy; // a ride runs or cat one is on a crossing: the ride or the move carries the cat, so no leash holds it
+    const ride = rides.busy || w.carried || s.fair?.riding || s.fair?.hopping || s.traversal?.busy || w.acts?.busy; // a ride runs or a cat is on a crossing: the ride or the move carries the cat, so no leash holds it
     if (!fightAny && !ride) { // a fight puts the fighter where it stands and the other cat sits: no leash then
       stop(cat.position, prev.a, prev.b, limit);
       stop(body.position, prev.b, prev.a, limit);
     } else if (!fightAny && boarding(s) && !w.carried) stop(body.position, prev.b, prev.a, limit); // cat one on a skateboard: the leash still holds cat two
     const towed = !fightAny && keepUp(dt, s, wide); // cat two behind cat one's skateboard
-    if (!w.carried && !w.mover.player.perchY) for (let n = 0; n < 7; n++) pushOutOfColliders(body.position, /** @type {{ x: number, z: number, r: number }[]} */ (area.colliders)); // one push a frame (and the leash after it) can leave it a few cm inside the notch of two round walls
+    if (!w.carried && !w.mover.player.perchY && !w.acts?.busy) for (let n = 0; n < 7; n++) pushOutOfColliders(body.position, walls); // one push a frame (and the leash after it) can leave it a few cm inside the notch of two round walls
     vel.a.set((cat.position.x - prev.a.x) / Math.max(dt, 1e-3), (cat.position.z - prev.a.y) / Math.max(dt, 1e-3));
     vel.b.set((body.position.x - prev.b.x) / Math.max(dt, 1e-3), (body.position.z - prev.b.y) / Math.max(dt, 1e-3));
     prev.a.set(cat.position.x, cat.position.z);
@@ -315,7 +315,7 @@ export function start(/** @type {import('../types/coop.js').CoopContext} */ ctx)
 
     // Cat two, drawn: where its walker stands, how it stands.
     const gy = s.ground.y(body.position.x, body.position.z);
-    const speed = towed ? Math.max(w.mover.player.speed, vel.b.length()) : w.mover.player.speed; // (towed, it is drawn running)
+    const speed = towed ? Math.max(w.mover.player.speed, vel.b.length()) : w.acts?.pace ?? w.mover.player.speed; // (towed, it is drawn running)
     if (fightAny && !fightTwo) w.idle = SIT_AT + 0.5; // cat two sits and cheers
     else if (rides.busy || w.carried || speed > 0.3 || w.mover.player.inputActive || w.mover.player.hopY > 0.01) w.idle = 0; else w.idle += dt;
     msg.pos[0] = body.position.x; msg.pos[1] = body.position.z;

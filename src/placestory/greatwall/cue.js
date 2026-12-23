@@ -11,8 +11,8 @@ export const nextBeacon = (lit) => { const i = lit.findIndex((on) => !on); retur
 
 /** @param {{ beat: number, lit?: boolean[], perch?: number }} n @returns {Cue | null} */
 export function greatwallCue({ beat, lit = [false, false, false], perch = 0 }) {
-  if (beat === BEAT.MEET) return { key: 'greatwall-momo', cueText: 'Say hello to Momo by the Gate, at the foot of the wall', goal: at(MOMO_HOME), caller: at(MOMO_HOME), beat: false };
-  if (beat === BEAT.LIGHT) { const b = nextBeacon(lit); return b ? { key: `greatwall-beacon-${b.i}`, cueText: 'Climb a tower’s stair and light the cold beacon on top', goal: { x: b.x, z: b.z, level: b.y }, caller: at(MOMO_HOME), beat: false } : null; }
-  if (beat === BEAT.FOLLOW) { const s = MAGPIE_SPOTS[Math.min(perch, MAGPIE_SPOTS.length - 1)]; return { key: 'greatwall-magpie', cueText: 'Follow the magpie along the shoulder to the end of the ridge', goal: at(perch >= MAGPIE_SPOTS.length - 1 ? RIDGE_END : s), caller: at(s), beat: false }; }
+  if (beat === BEAT.MEET) return { key: 'greatwall-momo', cueText: 'Walk to Momo, the cat by the Gate at the foot of the wall, and say hello', goal: at(MOMO_HOME), caller: at(MOMO_HOME), beat: false };
+  if (beat === BEAT.LIGHT) { const b = nextBeacon(lit); return b ? { key: `greatwall-beacon-${b.i}`, cueText: 'Walk to the next cold beacon, climb the stair of its tower and light it on top', goal: { x: b.x, z: b.z, level: b.y }, caller: at(MOMO_HOME), beat: false } : null; }
+  if (beat === BEAT.FOLLOW) { const s = MAGPIE_SPOTS[Math.min(perch, MAGPIE_SPOTS.length - 1)]; return { key: 'greatwall-magpie', cueText: 'Follow the magpie, hop by hop, along the shoulder to the end of the ridge', goal: at(perch >= MAGPIE_SPOTS.length - 1 ? RIDGE_END : s), caller: at(s), beat: false }; }
   return null;
 }
