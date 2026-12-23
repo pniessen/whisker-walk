@@ -46,6 +46,7 @@ import { mangroveboardwalkOn } from './mangroveboardwalkflag.js';
 import { tidepoolcoveOn } from './tidepoolcoveflag.js';
 import { tumblefordOn } from './tumblefordflag.js';
 import { steppeOn } from './steppeflag.js';
+import { scentmeadowOn } from './scentmeadowflag.js';
 import { scottishhighlandsOn } from './scottishhighlandsflag.js';
 import { himalayantrailOn } from './himalayantrailflag.js';
 import { parisOn } from './parisflag.js';
@@ -114,6 +115,7 @@ export const REGIONS = Object.freeze([
     ...(tidepoolcoveOn() ? ['tidepoolcove'] : []),
     ...(tumblefordOn() ? ['tumbleford'] : []),
     ...(steppeOn() ? ['steppe'] : []),
+    ...(scentmeadowOn() ? ['scentmeadow'] : []),
     ...(scottishhighlandsOn() ? ['scottishhighlands'] : []),
     ...(himalayantrailOn() ? ['himalayantrail'] : []),
     ...(parisOn() ? ['paris'] : []),
