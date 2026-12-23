@@ -41,6 +41,9 @@ function inside(/** @type {ReturnType<typeof footprints>} */ F, /** @type {numbe
   return best;
 }
 
+/** How far (x, z) is inside the trail's rock, as a function built once (the yard's rim stones and plants use it). */
+export function trailInside() { const F = footprints(); return (/** @type {number} */ x, /** @type {number} */ z) => inside(F, x, z); }
+
 const S = P.STREAM;
 const water = (/** @type {number} */ x, /** @type {number} */ z) => Math.hypot(Math.max(S.minX - x, 0, x - S.maxX), Math.max(S.minZ - z, 0, z - S.maxZ)) - 0.1;
 

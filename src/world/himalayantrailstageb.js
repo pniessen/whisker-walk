@@ -17,6 +17,7 @@ import { paintTrailGround, withTrailGround } from './himalayantrailgroundkit.js'
 import { withTrailGreen, greenColliders } from './himalayantrailgreen.js';
 import { drawDress, dressColliders } from './himalayantraildress.js';
 import { drawShoulders } from './himalayantrailshoulders.js';
+import { drawYard, yardColliders } from './himalayantrailyard.js';
 import { bakeLight, withTrailLight } from './himalayantraillight.js';
 
 const G = P.HIMALAYANTRAIL_GROUND;
@@ -138,6 +139,7 @@ function drawGorgeFloor(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   const log = P.PLANK_LOG; // resting across the stream bed (its balance crossing is a later slice's press)
   kit.put('wood', M.paint, K.paint(K.place(new THREE.CylinderGeometry(0.2, 0.2, log.len, 7), log.x, P.PIT + 0.3, log.z, { roll: Math.PI / 2 }), L.timber, 0.2));
   drawDress(kit, M, 0x9c8c7c); // flagstones and steps, the low walls, scree at every cliff foot, rock groups in three sizes (himalayantraildress.js)
+  drawYard(kit, M); // rim stones half over the drop, rocks fallen to the foot, moss cushions, the yard's pots, wood stack and hay (himalayantrailyard.js)
 }
 
 /** The near mountains: ridged peaks of rock round the box (the trail is on a mountainside, not a desert), higher peaks capped white; none inside the bounds, none over the trail's view of the sky. */
@@ -201,4 +203,4 @@ function draw(/** @type {THREE.Scene} */ scene, /** @type {THREE.Mesh | undefine
   bakeLight(meshes, floor ?? null); // warm on the sunlit heights, cool low in the gorge (himalayantraillight.js)
 }
 
-ST.b = Object.freeze({ draw, colliders: () => [...P.propColliders(), ...greenColliders(), ...dressColliders(), ...brookColliders()], life: (/** @type {Parameters<typeof createHimalayantrailLife>[0] & { tier?: { name?: string, bare?: boolean, rung?: number } | null }} */ ctx) => withTrailLight(withTrailGreen(withTrailGround(createHimalayantrailLife(ctx), ctx), ctx), ctx) });
+ST.b = Object.freeze({ draw, colliders: () => [...P.propColliders(), ...greenColliders(), ...dressColliders(), ...brookColliders(), ...yardColliders()], life: (/** @type {Parameters<typeof createHimalayantrailLife>[0] & { tier?: { name?: string, bare?: boolean, rung?: number } | null }} */ ctx) => withTrailLight(withTrailGreen(withTrailGround(createHimalayantrailLife(ctx), ctx), ctx), ctx) });
