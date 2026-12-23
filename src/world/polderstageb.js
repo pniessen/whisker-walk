@@ -18,8 +18,6 @@ import { createPolderWings } from './polderbirds.js'; import { createPolderVerge
 import { createPolderWind } from './polderwind.js';
 import { createPolderUndergrowth, undergrowthSlot } from './polderundergrowth.js';
 import { createPolderWater } from './polderwater.js';
-import { livelyStage } from './lively/plan.js';
-import { PLAN as LIVELY } from './lively/plans/polder.js';
 
 /** The far view of each scene (drawn with the place; the life tunes it). */
 const FARS = /** @type {WeakMap<object, ReturnType<typeof createPolderFar>>} */ (new WeakMap());
@@ -61,7 +59,6 @@ function createPolderLifeAndTulips(/** @type {Parameters<typeof createPolderLife
 }
 
 ST.b = Object.freeze({
-  lively: livelyStage(LIVELY),
   draw(/** @type {import('three').Scene} */ scene, /** @type {unknown} */ quality = 'high') {
     const M = K.polderMaterials();
     const base = createKit('polder');
