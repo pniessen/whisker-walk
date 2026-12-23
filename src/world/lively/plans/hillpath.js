@@ -1,0 +1,70 @@
+// LIVELY PLAN: THE LONG HILL (a switchback climb from a tea house to a lookout). Pure data, read by ../plan.js and ../draw.js; see docs/new-world.md.
+// Farm and village things only (baskets, bales, logs, buckets, brooms, tools, sacks), set well off the path so no stack stands near a gate post
+// (the posts are never perches), and away from the work bell, the bench and the lookout. Squirrels, hares, birds and butterflies are the small life.
+
+/** @type {import('../plan.js').Plan} */
+export const PLAN = {
+  id: 'hillpath',
+  clusters: [
+    { x: -26, z: 52, pieces: [['basket', 0, 0], ['sack', 0.8, 0.2], ['broom', -0.7, 0.2]] },
+    { x: -18, z: 58, yaw: 0.3, pieces: [['bale', 0, 0], ['bucket', 0.9, 0.1], ['tool', -0.8, 0.3]] },
+    { x: 10, z: 56, pieces: [['logs', 0, 0], ['tool', 0.9, 0.2], ['basket', -0.8, 0.2]] },
+    { x: 26, z: 52, pieces: [['sack', 0, 0], ['sack', 0.7, 0.2, { s: 0.8 }], ['bucket', -0.7, 0.3]] },
+    { x: -8, z: 60, pieces: [['basket', 0, 0], ['basket', 0.8, 0.1, { s: 0.8 }], ['broom', -0.7, 0.3]] },
+    { x: 16, z: 36, pieces: [['bale', 0, 0], ['bale', 0.9, 0.2, { s: 0.8 }], ['tool', -0.8, 0.2]] },
+    { x: 22, z: 40, pieces: [['logs', 0, 0], ['bucket', 0.9, 0.2], ['sack', -0.7, 0.3]] },
+    { x: -24, z: 18, pieces: [['basket', 0, 0], ['bucket', 0.8, 0.2], ['tool', -0.7, 0.1]] },
+    { x: -24, z: 9, pieces: [['bale', 0, 0], ['sack', 0.8, 0.1], ['broom', -0.7, 0.3]] },
+    { x: 9, z: -60, pieces: [['logs', 0, 0], ['logs', 0.2, 0.7, { s: 0.8 }], ['tool', 1, 0]] },
+  ],
+  stacks: [
+    { id: 'f-low', x: -23, z: 56, kind: 'low' },
+    { id: 'f-high', x: -24.4, z: 56.8, kind: 'high', label: 'the tea crates', vantage: true },
+    { id: 'f-bales', x: -2, z: 55, kind: 'bales' },
+    { id: 'f-logs', x: 22, z: 58, kind: 'logs' },
+    { id: 'b-barrel', x: 20, z: 35, kind: 'barrel' },
+    { id: 'b-bales', x: 19, z: 43, kind: 'bales' },
+    { id: 'g-logs', x: -19, z: 24, kind: 'logs' },
+    { id: 'g-low', x: -26, z: 13, kind: 'low' },
+    { id: 'g-high', x: -27.4, z: 13.8, kind: 'high', label: 'the hay boxes', vantage: true },
+    { id: 'l-low', x: 9, z: -56, kind: 'low' },
+  ],
+  finds: [
+    { id: 'hillpath-bead', x: 0, z: 0, on: 'f-high', label: 'a glass bead' },
+    { id: 'hillpath-spool', x: 0, z: 0, on: 'g-high', label: 'a spool of thread' },
+    { id: 'hillpath-leaf', x: -23, z: 19, label: 'a red leaf' },
+    { id: 'hillpath-acorn', x: -2, z: 36, label: 'a shiny acorn' },
+    { id: 'hillpath-pebble', x: -8, z: 19.4, label: 'a round pebble' },
+    { id: 'hillpath-feather', x: 9.8, z: -3.8, label: 'a brown feather' },
+    { id: 'hillpath-cone', x: -7, z: -33, label: 'a small cone' },
+    { id: 'hillpath-button', x: 3, z: -50, label: 'a wooden button' },
+  ],
+  scenics: [
+    { id: 'hillpath-valley', x: 6, z: -55, label: 'the valley below' },
+    { id: 'hillpath-yard', x: -9, z: 56, label: 'the tea house yard' },
+    { id: 'hillpath-bamboo', x: 17, z: 38, label: 'the bamboo by the path' },
+    { id: 'hillpath-grove', x: -25, z: 14, label: 'the hidden grove' },
+    { id: 'hillpath-bench', x: 7, z: -6, label: 'the rest bench' },
+  ],
+  animals: [
+    { type: 'squirrel', x: -26, z: 50 }, { type: 'squirrel', x: 20, z: 38 }, { type: 'squirrel', x: -22, z: 20 }, { type: 'squirrel', x: 26, z: 56 },
+    { type: 'rabbit', x: 24, z: 50 }, { type: 'rabbit', x: -22, z: 12 }, { type: 'rabbit', x: 16, z: 42 }, { type: 'rabbit', x: -4, z: 58 },
+    { type: 'bird', x: -10, z: 28 }, { type: 'bird', x: 6, z: 8 }, { type: 'bird', x: -13, z: -23 }, { type: 'bird', x: 2, z: -48 },
+    { type: 'butterfly', x: 14, z: 38 }, { type: 'butterfly', x: -26, z: 16 },
+  ],
+  moments: [
+    { id: 'hillpath-hare', label: 'a hare in the grass', x: 24, z: 46, from: { x: 20, z: 44 }, type: 'rabbit' },
+    { id: 'hillpath-squirrel', label: 'a squirrel on the bank', x: -28, z: 20, from: { x: -23, z: 20 }, type: 'squirrel' },
+  ],
+  tips: [
+    { x: -17, z: 55, piece: 'bucket', prompt: 'Tip the bucket' },
+    { x: 24, z: 55, piece: 'basket', prompt: 'Push the basket' },
+    { x: 17, z: 40, piece: 'broom', prompt: 'Knock the broom' },
+    { x: -22, z: 22, piece: 'jar', prompt: 'Knock the jar' },
+  ],
+  boxes: [{ x: 24, z: 60 }, { x: -22, z: 12 }],
+  yarn: [{ x: 8, z: 54 }, { x: -22, z: 16 }],
+  strayCap: 3,
+  strayHomes: [{ x: -26, z: 58, roam: 3 }, { x: 22, z: 40, roam: 3 }, { x: -22, z: 20, roam: 3 }],
+};
+Object.freeze(PLAN);

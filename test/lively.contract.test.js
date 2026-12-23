@@ -56,6 +56,15 @@ const WORLDS = {
     },
     water: async () => () => false, // the bay is ice she can walk on
   },
+  hillpath: {
+    build: async () => {
+      const { loadHillpathStages } = await import('../src/world/hillpathstages.js');
+      await loadHillpathStages();
+      const { build } = await import('../src/world/hillpath.js');
+      return build(new THREE.Scene());
+    },
+    water: async () => (await import('../src/world/hillpathplan.js')).inWater,
+  },
 };
 
 const files = readdirSync(new URL('../src/world/lively/plans/', import.meta.url)).filter((f) => f.endsWith('.js'));
