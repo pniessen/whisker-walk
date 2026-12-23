@@ -253,6 +253,38 @@ describe('Castle Hill: the life (slice 2)', async () => {
     for (let T = 0; T < 80; T += 0.5) { S.merlonPose(T, undefined, o); if (o.walking) walked = true; }
     expect(walked).toBe(true);
   });
+  it('makes Merlon and the strays the game\'s own cats (buildCat, the coats, the folded ear) and keeps them out of the stone', async () => {
+    const C = await import('../src/world/castlehillcats.js');
+    const { life } = mk();
+    const byName = (n) => { let f; life.group.traverse((o) => { if (o.name === n) f = o; }); return f; };
+    for (const n of ['castlehill:merlon', 'castlehill:stray:ginger', 'castlehill:stray:bw']) { const p = byName(n).userData.parts; expect(p.head && p.tail && p.earL && p.earR, n).toBeTruthy(); }
+    expect([C.CAT_COATS.ginger.bib, C.CAT_COATS.ginger.socks, C.CAT_COATS.ginger.eyeColor]).toEqual([true, true, 0x63a83c]);
+    expect(C.CAT_COATS.bw.cow).toBe(true);
+    const ear = (m) => (m.geometry.computeBoundingBox(), m.geometry.boundingBox.max.y);
+    const mp = byName('castlehill:merlon').userData.parts;
+    expect(ear(mp.earR)).toBeLessThan(ear(mp.earL) - 0.01); // the folded ear sits lower
+    const o = {};
+    for (let T = 0; T < 300; T += 0.25) {
+      S.merlonPose(T, undefined, o); expect(P.inCastleSolid(o.x, o.z, 0.1), `Merlon at ${T}`).toBe(false);
+      for (let i = 0; i < 2; i++) { S.strayPose(i, T, undefined, o); expect(P.inCastleSolid(o.x, o.z, 0.1), `stray ${i} at ${T}`).toBe(false); }
+    }
+    life.dispose();
+  });
+  it('turns a cat\'s head to her and answers her hello (chin up, tail up), then settles', async () => {
+    const C = await import('../src/world/castlehillcats.js');
+    const mkCats = () => C.createCastleCats(new THREE.Group(), { merlon: 'm', strays: ['g', 'b:bw'] });
+    const a = mkCats(), b = mkCats(), her = { x: 3, z: 0 };
+    const pose = (greet, look) => ({ x: 0, y: 0, z: 0, yaw: 0, near: 1, look, greet });
+    a.pose(1, pose(false, 1), her, 10); b.pose(1, pose(false, 0), her, 10);
+    expect(a.cats[1].userData.parts.head.rotation.y - b.cats[1].userData.parts.head.rotation.y).toBeCloseTo(C.CAT_MOTION.turn, 3);
+    a.pose(1, pose(true, 0), her, 20); b.pose(1, pose(false, 0), her, 20);
+    a.pose(1, pose(true, 0), her, 20.8); b.pose(1, pose(false, 0), her, 20.8);
+    expect(a.greeting(1, 20.8)).toBe(true);
+    expect(a.cats[1].userData.parts.head.rotation.x).toBeLessThan(b.cats[1].userData.parts.head.rotation.x - 0.2);
+    expect(a.greeting(1, 23)).toBe(false);
+    a.dispose(); b.dispose();
+    expect(a.cats[0].parent).toBe(null);
+  });
   it('lifts a jackdaw away as the cat comes near and settles it again; a cat in the yard below the wall is far', () => {
     const o = {};
     S.jackdawPose(0, 1, undefined, o);
@@ -309,9 +341,13 @@ describe('Castle Hill: the life (slice 2)', async () => {
   it('disposes cleanly, twice, and stays a handful of draws (small meshes, one draw each for the leaves and the far critters)', () => {
     const scene = new THREE.Scene(), area = build(scene), before = scene.children.length, life = area.life({});
     expect(scene.children.length).toBe(before + 1);
-    let draws = 0;
+    let draws = 0, catDraws = 0;
+    const cats = life.group.children.filter((c) => /^castlehill:(merlon|stray:)/.test(c.name));
     life.group.traverse((o) => { if (o.isMesh || o.isPoints) draws++; });
-    expect(draws).toBeLessThanOrEqual(56);
+    for (const c of cats) c.traverse((o) => { if (o.isMesh) catDraws++; });
+    expect(cats).toHaveLength(3);
+    expect(draws - catDraws).toBeLessThanOrEqual(47); // the birds, the gardener, the leaves, the critters
+    expect(catDraws).toBeLessThanOrEqual(3 * 26); // three buildCat cats (simple rig, ~25 meshes each, as the strays elsewhere), unseen beyond 45 m
     expect(() => { life.update(0.016, 0, at(0, 20)); life.dispose(); life.dispose(); life.update(0.016, 0, undefined); }).not.toThrow();
     expect(scene.children.length).toBe(before);
   });
