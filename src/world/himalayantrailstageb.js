@@ -10,6 +10,7 @@ import * as K from './hollowkit.js';
 import { hash01 } from './hashmath.js';
 import { createHimalayantrailLife } from './himalayantraillife.js';
 import { rockSlab, rockDrum } from './himalayantrailrock.js';
+import { massif } from './himalayantrailmassif.js';
 import { paintTrailGround, withTrailGround } from './himalayantrailgroundkit.js';
 
 const G = P.HIMALAYANTRAIL_GROUND;
@@ -158,7 +159,7 @@ function drawGorgeFloor(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   }
 }
 
-/** The near mountains: truncated cones of rock round the box (the trail is on a mountainside, not a desert), higher peaks capped white; none inside the bounds, none over the trail's view of the sky. */
+/** The near mountains: ridged peaks of rock round the box (the trail is on a mountainside, not a desert), higher peaks capped white; none inside the bounds, none over the trail's view of the sky. */
 function drawMassifs(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   /** @type {number[][]} */ const spots = [];
   for (let i = 0; i < 9; i++) spots.push([-84 + i * 21 + hash01(i, 1, 80) * 8, -66 - hash01(i, 2, 80) * 16, 26 + hash01(i, 3, 80) * 10, 24 + hash01(i, 4, 80) * 22]); // the north range
@@ -166,8 +167,7 @@ function drawMassifs(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M) {
   for (let i = 0; i < 6; i++) spots.push([-70 + i * 28 + hash01(i, 9, 80) * 8, 78 + hash01(i, 10, 80) * 8, 20 + hash01(i, 11, 80) * 6, 8 + hash01(i, 12, 80) * 10]); // low hills behind the foot
   spots.forEach(([x, z, r, h], i) => {
     const shade = hash01(i, 13, 80) - 0.5;
-    kit.put('massif', M.paint, K.paint(K.place(new THREE.CylinderGeometry(r * 0.3, r, h, 6, 1), x, P.PIT + h / 2, z, { yaw: hash01(i, 14, 80) * 3 }), 0x8d8076, shade * 0.6));
-    if (h > 36) kit.put('massif', M.paint, K.paint(K.place(new THREE.ConeGeometry(r * 0.3, h * 0.14, 6), x, P.PIT + h + h * 0.07 - 0.1, z, { yaw: hash01(i, 14, 80) * 3 }), L.snow, 0));
+    kit.put('massif', M.paint, massif(x, z, r, h * (1.05 + 0.15 * shade), P.PIT, i)); // ridged, snow on the tall ones' gentle faces (himalayantrailmassif.js)
   });
 }
 
