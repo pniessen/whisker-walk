@@ -32,6 +32,7 @@ const ELSEWHERE = {
 const IN_SCRIPT = {
   'src/placestory/house/card.js': /pointerEvents: 'auto', zIndex: '3'/,
   'src/placestory/market/view.js': /pointer-events:auto;z-index:3;/,
+  'src/placestory/steppe/camp.js': /z-index:3;pointer-events:auto;/, // the Back to the tent button, above the layer (1)
   'src/placestory/mochi/hayloft.js': /z-index:40;pointer-events:auto/, // on document.body
   'src/ui/homestory.js': /zIndex: '60', pointerEvents: 'auto'/,
   'src/splash/swallow.js': /host\.style\.pointerEvents = 'auto'/, // the splash itself: position fixed, z-index 50 (style.css), above the layer (1)
