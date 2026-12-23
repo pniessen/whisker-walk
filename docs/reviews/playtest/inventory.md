@@ -1,8 +1,8 @@
 # Play-test inventory: every story, job and errand
 
-Written by `node scripts/playtest/inventory.mjs` from `scripts/playtest/items.mjs`, which reads the game's own tables where it has them. 263 items: 259 released, 4 behind a flag. Released ones run first.
+Written by `node scripts/playtest/inventory.mjs` from `scripts/playtest/items.mjs`, which reads the game's own tables where it has them. 273 items: 269 released, 4 behind a flag. Released ones run first.
 
-By kind: story 60, errand of the day 38, finds 12, neighbour quest 4, daily tallies 1, errand 125, job 23.
+By kind: story 63, errand of the day 38, finds 12, neighbour quest 4, daily tallies 1, errand 125, job 30.
 
 ## reef
 
@@ -496,6 +496,31 @@ By kind: story 60, errand of the day 38, finds 12, neighbour quest 4, daily tall
 | `piratecove-kite` | job | job: kite | yes | every step of the job (the game's own step counter) |
 | `piratecove-shells` | job | job: shells | yes | every step of the job (the game's own step counter) |
 | `piratecove-pads` | job | job: pads | yes | every step of the job (the game's own step counter) |
+
+## tumbleford
+
+| Item | Kind | What it is | Released | The judge watches |
+|---|---|---|---|---|
+| `tumbleford-story` | story | the story, from arrival | yes | each step the story names (its own cue) and its end |
+| `tumbleford-roundup` | job | job: roundup | yes | every step of the job (the game's own step counter) |
+| `tumbleford-calf` | job | job: calf | yes | every step of the job (the game's own step counter) |
+| `tumbleford-milk` | job | job: milk | yes | every step of the job (the game's own step counter) |
+
+## steppe
+
+| Item | Kind | What it is | Released | The judge watches |
+|---|---|---|---|---|
+| `steppe-story` | story | the story, from arrival | yes | each step the story names (its own cue) and its end |
+
+## redrockdesert
+
+| Item | Kind | What it is | Released | The judge watches |
+|---|---|---|---|---|
+| `redrockdesert-story` | story | the story, from arrival | yes | each step the story names (its own cue) and its end |
+| `redrockdesert-run` | job | job: run | yes | every step of the job (the game's own step counter) |
+| `redrockdesert-wash` | job | job: wash | yes | every step of the job (the game's own step counter) |
+| `redrockdesert-window` | job | job: window | yes | every step of the job (the game's own step counter) |
+| `redrockdesert-pools` | job | job: pools | yes | every step of the job (the game's own step counter) |
 
 ## Not judged
 
