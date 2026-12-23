@@ -14,6 +14,7 @@ export const FJORD_LINES = Object.freeze({
   'fjord.story.told': 'Fish on the racks, floats on the rail, and the walls still humming. The drying day is done, and Tangle is glad.',
   'fjord.prompt.greet': 'E — say hello to Tangle',
   'fjord.prompt.fish': 'E — hang the fish on the rack',
+  'fjord.prompt.take': 'E — pick up a silver fish',
   'fjord.prompt.float': 'E — pick up the glass float',
   'fjord.item.fish': 'a silver fish',
 });

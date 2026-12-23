@@ -46,7 +46,7 @@ export function glassFloat(/** @type {boolean} */ glint = true) {
   g.name = 'fjord-story:float';
   mesh(new THREE.SphereGeometry(0.16, 10, 8), new THREE.MeshStandardMaterial({ color: GREEN, roughness: 0.15, metalness: 0.1, transparent: true, opacity: 0.9 }), 0, 0.18, 0, g);
   mesh(new THREE.SphereGeometry(0.04, 6, 5), glow(0xffffff, 0.9), -0.06, 0.25, 0.1, g);
-  if (glint) mesh(new THREE.SphereGeometry(0.4, 10, 8), glow(0xbff5e0, 0.18), 0, 0.2, 0, g).userData.halo = true;
+  if (glint) mesh(new THREE.SphereGeometry(0.6, 10, 8), glow(0xbff5e0, 0.28), 0, 0.2, 0, g).userData.halo = true;
   g.scale.setScalar(1.3);
   return g;
 }

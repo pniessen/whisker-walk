@@ -1,6 +1,6 @@
 // =============================================================================
 // SCOTTISH HIGHLANDS (slice 1: the place). Behind ?scottishhighlands=1 only: no catalog row, no map place, no gate, no walk count. A still loch in a narrow glen between two heather
-// slopes. This file is the landing: the sky, the ground, the trails, the three waters and the solid things; the bothy, the stones, the footbridge, the wall, the ridge and the trees are
+// slopes. This file is the landing: the sky, the ground, the trails, the water (one smooth outline) and the solid things; the bothy, the stones, the footbridge, the wall, the ridge and the trees are
 // the lazy stage (scottishhighlandsstageb.js). Every number is scottishhighlandsplan.js's. Draws no random number and reads no clock; builds in withLocalUuids.
 // =============================================================================
 
@@ -8,7 +8,7 @@ import * as b from './builder.js';
 import { withLocalUuids } from './localuuids.js';
 import { addTrails } from './pathribbon.js';
 import { tintGround, smoothstep } from './dressing.js';
-import { createWater } from '../render/water.js';
+import { createShoreWater } from './scottishhighlandswater.js'; // one surface cut to the smooth shore
 import * as P from './scottishhighlandsplan.js';
 import { ST } from './scottishhighlandsstages.js'; // the stage's slot (filled by its chunk, loaded with this one: areas.js)
 
@@ -36,8 +36,8 @@ export function build(/** @type {import('three').Scene} */ scene, { water = {} }
     const waters = P.scottishhighlandsWaters();
     addTrails(scene, P.PATHS.map((g) => ({ w: g.w, segs: g.segs })), { surface: 'sand', color: P.LOOK.path }, 'scottishhighlands',
       { edge: P.SCOTTISHHIGHLANDS_BOUNDS.maxZ, extend: 14, decks: waters.flatMap((w) => w.decks), waters });
-    const opts = { quality: water.quality ?? 'high', reducedMotion: water.reducedMotion ?? false, waters, y: 0.03, color: P.LOOK.water, foamStrength: 0.06 };
-    const waterFx = waters.map((w) => createWater(w, opts));
+    const opts = { quality: water.quality ?? 'high', reducedMotion: water.reducedMotion ?? false, y: 0.03, color: P.LOOK.water, foamStrength: 0.06 };
+    const waterFx = [createShoreWater(opts)];
     for (const f of waterFx) scene.add(f.mesh);
     ST.b?.draw?.(scene);
     const area = {

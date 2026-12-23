@@ -75,6 +75,16 @@
     renderer.render(scene, camera);
     return name;
   };
+  window.__split = () => { // triangles in the camera's view per named object (no shadow pass): where a view's count goes
+    const fr = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)), sums = {};
+    scene.traverseVisible((m) => {
+      if (!m.isMesh || !m.geometry || (m.frustumCulled && !fr.intersectsObject(m))) return;
+      const g = m.geometry, n = (g.index ? g.index.count : g.attributes.position.count) / 3 * (m.isInstancedMesh ? m.count : 1);
+      let o = m; while (o.parent && o.parent !== scene && !o.name) o = o.parent;
+      const key = o.name || m.name || 'unnamed'; sums[key] = (sums[key] ?? 0) + n;
+    });
+    return Object.entries(sums).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([k, v]) => k + ':' + Math.round(v / 1000) + 'k').join(' ');
+  };
   window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, cat: [cat.position.x.toFixed(1), cat.position.z.toFixed(1)], density: life.state().density, lamb: life.state().lamb, heron: life.state().heron.away });
   window.__ready = true;
 </script>

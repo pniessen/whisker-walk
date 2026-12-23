@@ -19,6 +19,10 @@ const WORLDS = {
   scentmeadow: { stages: ['scentmeadowstages', 'loadScentmeadowStages'], plan: 'scentmeadowplan', water: null, ceiling: 5500, was: 10, drop: ['logs', 'snag'] },
   scottishhighlands: { stages: ['scottishhighlandsstages', 'loadScottishhighlandsStages'], plan: 'scottishhighlandsplan', water: 'inWater', ceiling: 5500, was: 11, drop: ['logs', 'snag', 'mushrooms', 'cones', 'fern', 'stick'] },
   steppe: { stages: ['steppestages', 'loadSteppeStages'], plan: 'steppeplan', water: 'inWater', ceiling: 7000, was: 24, drop: ['logs', 'snag', 'mushrooms', 'cones', 'fern', 'stick'] },
+  arches: { stages: ['archesstages', 'loadArchesStages'], plan: 'archesplan', water: 'inWater', ceiling: 6000, was: 12 },
+  kettle: { stages: ['kettlestages', 'loadKettleStages'], plan: 'kettleplan', water: 'inWater', ceiling: 3410, was: 13 },
+  kettlequay: { stages: ['kettlequaystages', 'loadKettlequayStages'], plan: 'istanbulcatsplan', water: 'inWater', ceiling: 6000, was: 13 },
+  lavender: { stages: ['lavenderstages', 'loadLavenderStages'], plan: 'lavendervalleyplan', water: 'inWater', ceiling: 6000, was: 12 },
 };
 const id = process.argv[2], dry = process.argv.includes('--dry');
 const w = WORLDS[id];

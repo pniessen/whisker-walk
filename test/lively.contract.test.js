@@ -35,6 +35,42 @@ const WORLDS = {
     },
     water: async () => (await import('../src/world/marrakechsoukplan.js')).inWater,
   },
+  arches: {
+    build: async () => {
+      const { loadArchesStages } = await import('../src/world/archesstages.js');
+      await loadArchesStages();
+      const { build } = await import('../src/world/arches.js');
+      return build(new THREE.Scene());
+    },
+    water: async () => (await import('../src/world/archesplan.js')).inWater,
+  },
+  kettlequay: {
+    build: async () => {
+      const { loadKettlequayStages } = await import('../src/world/kettlequaystages.js');
+      await loadKettlequayStages();
+      const { build } = await import('../src/world/kettlequay.js');
+      return build(new THREE.Scene());
+    },
+    water: async () => (await import('../src/world/istanbulcatsplan.js')).inWater,
+  },
+  kettle: {
+    build: async () => {
+      const { loadKettleStages } = await import('../src/world/kettlestages.js');
+      await loadKettleStages();
+      const { build } = await import('../src/world/kettle.js');
+      return build(new THREE.Scene());
+    },
+    water: async () => (await import('../src/world/geyserbasinplan.js')).inWater,
+  },
+  lavender: {
+    build: async () => {
+      const { loadLavenderStages } = await import('../src/world/lavenderstages.js');
+      await loadLavenderStages();
+      const { build } = await import('../src/world/lavender.js');
+      return build(new THREE.Scene());
+    },
+    water: async () => (await import('../src/world/lavendervalleyplan.js')).inWater,
+  },
   fjord: {
     build: async () => {
       const { loadFjordStages } = await import('../src/world/fjordstages.js');
