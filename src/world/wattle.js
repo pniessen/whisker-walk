@@ -48,7 +48,7 @@ export function build(/** @type {import('three').Scene} */ scene) {
     drawEdges(kit, M);
     for (const m of kit.meshes()) scene.add(m);
     ST.b?.draw?.(scene);
-    return {
+    const area = {
       name: P.WATTLE_NAME,
       bounds: { ...P.WATTLE_BOUNDS },
       spawn: { ...P.WATTLE_SPAWN },
@@ -73,5 +73,6 @@ export function build(/** @type {import('three').Scene} */ scene) {
       strayCap: 0,
       life: (/** @type {Record<string, unknown>} */ ctx) => ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, audio: ctx?.audio, tier: ctx?.tier }) ?? { update() {}, dispose() {} },
     };
+    return ST.lively?.lively?.(scene, area) ?? area; // the lively plan (lively/plans/wattle.js), drawn and added by its lazy stage (wattlestagelively.js)
   });
 }

@@ -60,7 +60,7 @@ export function build(/** @type {import('three').Scene} */ scene) {
     drawFalls(kit, M);
     addKit(scene, kit);
     ST.b?.draw?.(scene);
-    return {
+    const area = {
       name: P.GRANITE_NAME,
       bounds: { ...P.GRANITE_BOUNDS },
       spawn: { ...P.GRANITE_SPAWN },
@@ -82,5 +82,6 @@ export function build(/** @type {import('three').Scene} */ scene) {
       skyDusk: { top: 0x2b3a5c, horizon: 0x8a6a70 },
       life: (/** @type {Partial<import('./granitelive.js').LifeCtx>} */ ctx = {}) => (ctx.scene ? ST.life?.create?.(ctx, { ground: P.GRANITE_GROUND }) : null) ?? { update() {}, dispose() {} }, // slice 2: the cast, the gags, the float, the mist and the glow (granitelive.js)
     };
+    return ST.b?.lively?.(scene, area) ?? area; // the lively plan (lively/plans/granite.js), added by the stage that draws it
   });
 }

@@ -1,8 +1,8 @@
 # Play-test inventory: every story, job and errand
 
-Written by `node scripts/playtest/inventory.mjs` from `scripts/playtest/items.mjs`, which reads the game's own tables where it has them. 274 items: 270 released, 4 behind a flag. Released ones run first.
+Written by `node scripts/playtest/inventory.mjs` from `scripts/playtest/items.mjs`, which reads the game's own tables where it has them. 276 items: 272 released, 4 behind a flag. Released ones run first.
 
-By kind: story 64, errand of the day 38, finds 12, neighbour quest 4, daily tallies 1, errand 125, job 30.
+By kind: story 66, errand of the day 38, finds 12, neighbour quest 4, daily tallies 1, errand 125, job 30.
 
 ## reef
 
@@ -527,6 +527,18 @@ By kind: story 64, errand of the day 38, finds 12, neighbour quest 4, daily tall
 | Item | Kind | What it is | Released | The judge watches |
 |---|---|---|---|---|
 | `scentmeadow-trails` | story | the three trails and the picnic | yes | the three finds and the family at the rug |
+
+## fjord
+
+| Item | Kind | What it is | Released | The judge watches |
+|---|---|---|---|---|
+| `fjord-story` | story | the story, from arrival | yes | each step the story names (its own cue) and its end |
+
+## redwoodfog
+
+| Item | Kind | What it is | Released | The judge watches |
+|---|---|---|---|---|
+| `redwoodfog-story` | story | the story, from arrival | yes | each step the story names (its own cue) and its end |
 
 ## Not judged
 

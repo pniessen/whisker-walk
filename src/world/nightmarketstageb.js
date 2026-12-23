@@ -12,6 +12,7 @@ import { createNightmarketLife } from './nightmarketlife.js';
 import { addWashSway } from './nightmarketwash.js';
 import { addRockBark, rockBarkTier } from './nightmarketrock.js'; import { addLandmark, landmarkTier } from './nightmarketlandmark.js'; // the texture pass (worn stone, wood, plaster) and the landmark pass (gate, tree, roofs, timber): one mesh each
 import { createNightmarketGround } from './nightmarketground.js'; import { addFront, frontTier } from './nightmarketfront.js'; import { addShade, shadeTier } from './nightmarketshade.js'; // the light and colour pass: soft shade where things meet the ground (one mesh)
+import { livelyStage } from './lively/plan.js'; import { PLAN as LIVELY } from './lively/plans/nightmarket.js'; // the small things, finds, animals and strays
 
 const WALL = [0x54464e, 0x4a4256, 0x56463e, 0x424c56], TRIM = 0x2e2830, WOOD = 0x5a3e2c, IRON = 0x34383e, TANK = 0x6a7c84, RED = 0xa8402e, CLOTH = [0xc46a3a, 0x3a7a8a, 0xd0a040, 0x7a9a4a, 0xb85a7a];
 const WINDOW = [0xffb040, 0xff9a30, 0xffc860]; // lit windows, painted: glow without a light
@@ -144,7 +145,7 @@ function drawStairs(/** @type {K.Kit} */ kit, /** @type {Mats} */ M) {
   }
   box(kit, M, 'iron', R.w - 0.2, 0.06, 0.5, R.x, 2.45, -18.35 + 0.05, 0x8a7a68); // the mezzanine landing's plate
   const mz = P.CLIMB[0].z;
-  for (let k = 0; k < 3; k++) box(kit, M, 'awning', 0.62, 0.05, 2.6, -19.3 + k * 0.62, 2.9 - k * 0.04, mz, k % 2 ? 0xf0e0c0 : 0xc46a3a, { roll: -0.1 }); // the mezzanine awnings, striped, standing out from the wall at the level of the landing
+  for (let k = 0; k < 3; k++) box(kit, M, 'wood', 0.62, 0.05, 2.6, -19.3 + k * 0.62, 2.9 - k * 0.04, mz, k % 2 ? 0xf0e0c0 : 0xc46a3a, { roll: -0.1 }); // the mezzanine awnings, striped, standing out from the wall at the level of the landing
 }
 
 function drawRoof(/** @type {K.Kit} */ kit, /** @type {Mats} */ M) {
@@ -180,9 +181,9 @@ function drawTemple(/** @type {K.Kit} */ kit, /** @type {Mats} */ M, /** @type {
   }
   box(kit, M, 'walls', w, 4.2 - T.up, 0.5, (T.xMin + T.xMax) / 2, T.up + (4.2 - T.up) / 2, T.zMin - 0.15, WALL[2]); // the back wall
   box(kit, M, 'walls', 3.6, 0.3, 1.6, 30, 4.3, T.zMin + 0.3, TRIM, { pitch: 0.12 }); // the eaves over the doors
-  box(kit, M, 'doors', 2.4, 2.6, 0.12, 30, T.up + 1.3, T.zMin + 0.1, RED); // the closed red doors: no figure, no sign, no writing
-  box(kit, M, 'doors', 0.06, 2.6, 0.16, 30, T.up + 1.3, T.zMin + 0.08, 0x3a2a28); // where the two leaves meet
-  box(kit, M, 'doors', 2.7, 0.14, 0.2, 30, T.up + 2.7, T.zMin + 0.1, 0x3a2a28); // the frame's top
+  box(kit, M, 'wood', 2.4, 2.6, 0.12, 30, T.up + 1.3, T.zMin + 0.1, RED); // the closed red doors: no figure, no sign, no writing
+  box(kit, M, 'wood', 0.06, 2.6, 0.16, 30, T.up + 1.3, T.zMin + 0.08, 0x3a2a28); // where the two leaves meet
+  box(kit, M, 'wood', 2.7, 0.14, 0.2, 30, T.up + 2.7, T.zMin + 0.1, 0x3a2a28); // the frame's top
   box(kit, M, 'wood', 1.6, 0.1, 0.5, 25.5, T.up + 0.5, -24.4, WOOD); // the bench: its seat...
   for (const sx of [-0.7, 0.7]) box(kit, M, 'wood', 0.1, 0.5, 0.45, 25.5 + sx, T.up + 0.25, -24.4, WOOD); // ...and its two ends
   lamps.push(new THREE.Vector3(28.3, T.up + 2.6, T.zMin + 0.7)); // the one lantern, beside the doors
@@ -255,4 +256,4 @@ function draw(/** @type {THREE.Scene} */ scene) {
   addKit(scene, kit);
 }
 
-ST.b = Object.freeze({ draw, life: (/** @type {Parameters<typeof createNightmarketLife>[0]} */ ctx) => { rockBarkTier(ctx.scene, ctx.tier); landmarkTier(ctx.scene, ctx.tier); shadeTier(ctx.scene, ctx.tier); frontTier(ctx.scene, ctx.tier); return createNightmarketLife(ctx); } });
+ST.b = Object.freeze({ draw, lively: livelyStage(LIVELY), life: (/** @type {Parameters<typeof createNightmarketLife>[0]} */ ctx) => { rockBarkTier(ctx.scene, ctx.tier); landmarkTier(ctx.scene, ctx.tier); shadeTier(ctx.scene, ctx.tier); frontTier(ctx.scene, ctx.tier); return createNightmarketLife(ctx); } });

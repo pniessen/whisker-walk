@@ -7,8 +7,11 @@ import * as K from './hollowkit.js';
 import { drawLand } from './canyonland.js';
 import { drawProps } from './canyonprops.js';
 import { createCanyonLife } from './canyonlife.js';
+import { livelyStage } from './lively/plan.js';
+import { PLAN as LIVELY } from './lively/plans/canyon.js';
 
 ST.b = Object.freeze({
+  lively: livelyStage(LIVELY), // the lively plan (lively/plans/canyon.js): finds, animals, perches and small things, built in the landing's last step
   draw(/** @type {import('three').Scene} */ scene) {
     const M = K.hollowMaterials();
     const kit = K.createKit('canyon');

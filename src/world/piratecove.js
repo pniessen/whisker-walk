@@ -43,7 +43,7 @@ export function build(/** @type {import('three').Scene} */ scene) {
     scene.add(sand);
     addTrails(scene, [{ w: P.PATHS[0].w, segs: P.PATHS[0].segs }], { surface: 'sand', color: 0xc9ad7f }, 'piratecove', { edge: P.PIRATECOVE_BOUNDS.maxZ }); // the beach spine; the ramp, deck, boardwalk and bridge are drawn as planks
     ST.b?.draw?.(scene);
-    return {
+    const area = {
       name: P.PIRATECOVE_NAME,
       bounds: { ...P.PIRATECOVE_BOUNDS },
       spawn: { ...P.PIRATECOVE_SPAWN },
@@ -65,5 +65,6 @@ export function build(/** @type {import('three').Scene} */ scene) {
       skyDusk: { top: 0x2b3a5c, horizon: 0x8a6a70 },
       life: (/** @type {Record<string, unknown>} */ ctx) => ST.b?.life?.({ scene, reducedMotion: !!ctx?.reducedMotion, audio: ctx?.audio, tier: ctx?.tier }) ?? { update() {}, dispose() {} }, // slice 2: the gulls, crabs, pool props, sound spots and tide (piratecovelife.js, lazy)
     };
+    return ST.b?.lively?.(scene, area) ?? area; // the lively plan (lively/plans/piratecove.js), added by the stage that draws it
   });
 }

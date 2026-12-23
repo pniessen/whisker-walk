@@ -14,11 +14,23 @@ const WORLDS = {
   bamboo: { stages: ['bamboostages', 'loadBambooStages'], plan: 'bamboomistplan', water: 'inWater', ceiling: 7416, was: 16 },
   cenote: { stages: ['cenotestages', 'loadCenoteStages'], plan: 'cenotepuebloplan', water: 'inWater', ceiling: 8540, was: 19 },
   fjord: { stages: ['fjordstages', 'loadFjordStages'], plan: 'fjordharbourplan', water: 'inWater', ceiling: 6300, was: 12 },
-  tidepoolcove: { stages: ['tidepoolcovestages', 'loadTidepoolcoveStages'], plan: 'tidepoolcoveplan', water: 'inWater', ceiling: 6628, was: 12, gap: 2 },
-  mangroveboardwalk: { stages: ['mangroveboardwalkstages', 'loadMangroveboardwalkStages'], plan: 'mangroveboardwalkplan', water: 'inWater', ceiling: 5996, was: 12 },
-  tinytown: { stages: ['tinytownstages', 'loadTinytownStages'], plan: 'tinytownplan', water: 'inWater', ceiling: 5932, was: 12 },
-  starobservatory: { stages: ['starobservatorystages', 'loadStarobservatoryStages'], plan: 'starobservatoryplan', water: 'inWater', ceiling: 3608, was: 8 },
+  canallock: { stages: ['canallockstages', 'loadCanallockStages'], plan: 'canallockplan', water: 'inWater', ceiling: 2280, was: 10 },
+  chimneyvale: { stages: ['chimneyvalestages', 'loadChimneyvaleStages'], plan: 'chimneyvaleplan', water: null, ceiling: 4396, was: 12 },
+  lakefen: { stages: ['lakefenstages', 'loadLakefenStages'], plan: 'lakefenplan', water: 'waters', ceiling: 3240, was: 12 },
+  polder: { stages: ['polderstages', 'loadPolderStages'], plan: 'polderplan', water: 'inWater', ceiling: 3692, was: 12 },
+  dunes: { stages: ['dunesstages', 'loadDunesStages'], plan: 'dunesplan', water: 'inPool', ceiling: 5900, was: 14 },
+  savanna: { stages: ['savannastages', 'loadSavannaStages'], plan: 'savannaplan', water: 'hole', ceiling: 5804, was: 14 },
+  canyon: { stages: ['canyonstages', 'loadCanyonStages'], plan: 'canyonplan', water: null, ceiling: 4424, was: 12, min: 8, gap: 3 },
+  sunreed: { stages: ['sunreedstages', 'loadSunreedStages'], plan: 'sunreedplan', water: 'inWater', ceiling: 4696, was: 12, min: 8 },
   souk: { stages: ['soukstages', 'loadSoukStages'], plan: 'marrakechsoukplan', water: 'inWater', ceiling: 9850, was: 12 },
+  piratecove: { stages: ['piratecovestages', 'loadPiratecoveStages'], plan: 'piratecoveplan', water: 'inWater', ceiling: 4244, was: 8 },
+  castlehill: { stages: ['castlehillstages', 'loadCastlehillStages'], plan: 'castlehillplan', water: 'inWater', ceiling: 5484, was: 10 },
+  railwayhalt: { stages: ['railwayhaltstages', 'loadRailwayhaltStages'], plan: 'railwayhaltplan', water: 'inWater', ceiling: 4932, was: 10 },
+  clockbend: { stages: ['clockbendstages', 'loadClockbendStages'], plan: 'clockbendplan', water: 'inWater', ceiling: 5000, was: 15 },
+  nightmarket: { stages: ['nightmarketstages', 'loadNightmarketStages'], plan: 'nightmarketplan', water: 'inWater', ceiling: 6304, was: 13 },
+  floatingmarket: { stages: ['floatingmarketstages', 'loadFloatingmarketStages'], plan: 'floatingmarketplan', water: 'inWater', ceiling: 9188, was: 14 },
+  paris: { stages: ['parisstages', 'loadParisStages'], plan: 'parisplan', water: 'inWater', ceiling: 8932, was: 13 },
+  greatwall: { stages: ['greatwallstages', 'loadGreatwallStages'], plan: 'greatwallplan', water: null, ceiling: 4376, was: 12 },
   alpine: { stages: ['alpinestages', 'loadAlpineStages'], plan: 'alpinevillageplan', water: 'inWater', ceiling: 6726, was: 14 },
   aurora: { stages: ['aurorastages', 'loadAuroraStages'], plan: 'auroraplan', water: null, ceiling: 4688, was: 12 },
   hillpath: { stages: ['hillpathstages', 'loadHillpathStages'], plan: 'hillpathplan', water: 'inWater', ceiling: 4636, was: 8 },
@@ -31,10 +43,19 @@ const WORLDS = {
   kettle: { stages: ['kettlestages', 'loadKettleStages'], plan: 'kettleplan', water: 'inWater', ceiling: 3410, was: 13 },
   kettlequay: { stages: ['kettlequaystages', 'loadKettlequayStages'], plan: 'istanbulcatsplan', water: 'inWater', ceiling: 6000, was: 13 },
   lavender: { stages: ['lavenderstages', 'loadLavenderStages'], plan: 'lavendervalleyplan', water: 'inWater', ceiling: 6000, was: 12 },
+  granite: { stages: ['granitestages', 'loadGraniteStages'], plan: 'graniteplan', water: 'granite', ceiling: 2617, was: 10 },
+  terraces: { stages: ['terracesstages', 'loadTerracesStages'], plan: 'terracesplan', water: 'terraces', ceiling: 3276, was: 13 },
+  wattle: { stages: ['wattlestages', 'loadWattleStages'], plan: 'wattleplan', water: 'inWater', ceiling: 3116, was: 15 },
+  windisle: { stages: ['windislestages', 'loadWindisleStages'], plan: 'windisleplan', water: 'inWater', ceiling: 2228, was: 12 },
+  tidepoolcove: { stages: ['tidepoolcovestages', 'loadTidepoolcoveStages'], plan: 'tidepoolcoveplan', water: 'inWater', ceiling: 6628, was: 12, gap: 2 },
+  mangroveboardwalk: { stages: ['mangroveboardwalkstages', 'loadMangroveboardwalkStages'], plan: 'mangroveboardwalkplan', water: 'inWater', ceiling: 5996, was: 12 },
+  tinytown: { stages: ['tinytownstages', 'loadTinytownStages'], plan: 'tinytownplan', water: 'inWater', ceiling: 5932, was: 12 },
+  starobservatory: { stages: ['starobservatorystages', 'loadStarobservatoryStages'], plan: 'starobservatoryplan', water: 'inWater', ceiling: 3608, was: 8 },
 };
 const id =process.argv[2], dry = process.argv.includes('--dry');
 const w = WORLDS[id];
 if (!w) { console.error(`usage: node scripts/livelyplace.mjs <${Object.keys(WORLDS).join('|')}> [--dry] [--tris N]`); process.exit(2); }
+const mi = process.argv.indexOf('--min'), minPieces = mi > 0 ? Number(process.argv[mi + 1]) : 3;
 const ti = process.argv.indexOf('--tris'), ceiling = ti > 0 ? Number(process.argv[ti + 1]) : w.ceiling;
 
 const ctx = () => new Proxy({}, { get: (_t, k) => k === 'getImageData' ? (_x, _y, ww, h) => ({ data: new Uint8ClampedArray(ww * h * 4) }) : (k === 'createLinearGradient' || k === 'createRadialGradient') ? () => ({ addColorStop() {} }) : () => {} });
@@ -60,8 +81,22 @@ try {
   const { SOLID_R } = await load('/src/world/lively/pieces.js');
   const { anchorSpots, composeCluster } = await load('/src/world/lively/anchor.js');
 
-  const water = w.water === 'brook' ? (x, z) => wp.brookGap(x, z) < 0.4 : w.water ? wp.inWater : () => false;
-  const pathGap = wp.pathGap;
+  const inSlab = (x, z, m) => wp.SLABS.some((k) => x > k.x0 + m && x < k.x1 - m && z > k.z0 + m && z < k.z1 - m);
+  const stairGap = (x, z) => Math.min(...wp.STAIRS.map((k) => Math.max(Math.abs(x - k.x0) - k.w / 2, Math.min(k.z0, k.z1) - z, z - Math.max(k.z0, k.z1))));
+  const fenIn = w.water === 'waters' ? (await load('/src/world/water.js')).inWater : null; // lakefen's water is a list of shapes, not one function
+  const inWaterOf = fenIn ? (x, z) => fenIn(wp.lakefenWaters(), x, z) : wp.inWater;
+  const water = w.water === 'brook' ? (x, z) => wp.brookGap(x, z) < 0.4
+    : w.water === 'granite' ? (x, z) => wp.riverGap(x, z) < 0.3 || Math.hypot(x - wp.POOL.x, z - wp.POOL.z) < wp.POOL.r // the shallow river and the falls pool
+    : w.water === 'terraces' ? (x, z) => !inSlab(x, z, 1.8) || Math.hypot(x - wp.POOL.x, z - wp.POOL.z) < wp.POOL.r + 0.5 || (x > wp.GAP.x0 - 1 && x < wp.GAP.x1 + 1 && z > wp.GAP.z0 - 1 && z < wp.GAP.z1 + 1) // the terraces' edges, the pool and the pit are not ground to dress
+    : w.water === 'hole' ? (x, z) => Math.hypot(x - wp.HOLE.cx, z - wp.HOLE.cz) < wp.HOLE.r
+    : w.water === 'waters' || w.water === 'inWater' ? inWaterOf : w.water ? wp[w.water] : () => false;
+  // The Great Wall has no path function: its walks are the deck, the Gate's stair and the three tower stairs (bands, measured edge to edge).
+  const band = (x, z, cx, bw, z0, z1) => Math.max(Math.abs(x - cx) - bw / 2, z0 - z, z - z1);
+  const deckGap = (x, z) => Math.min(Math.abs(z - wp.DECK.z) - wp.DECK.w / 2, band(x, z, wp.GATE.x, wp.GATE.w, wp.GATE.zHead, wp.GATE.zFoot), ...wp.TOWER_XS.map((cx) => band(x, z, cx, wp.TOWER.stairW, wp.TOWER.zFoot, wp.TOWER.platZ1))); // a deck with stairs and towers
+  // dunes: the slide's runs; savanna: the trail (a trail is about 2 m wide); canyon: anywhere off the walkable floor counts as "path" (refused)
+  const pathGap = wp.pathGap ?? (wp.DECK ? deckGap : wp.STAIRS && wp.SLABS ? stairGap // the Wall's walks; the terraces have no paths, only the four flights of stairs
+    : id === 'dunes' ? (await load('/src/world/dunesboardplan.js')).runDist
+    : id === 'savanna' ? (x, z) => wp.trailDistance(x, z) - 1.5 : (x, z) => (wp.canWalk(x, z) ? 99 : -1));
   const gy = (x, z) => area.ground?.y?.(x, z) ?? 0;
   const B = area.bounds;
   const stacks = PLAN.stacks ?? [];
@@ -70,12 +105,13 @@ try {
   const isStack = (c) => stacks.some((s) => s.x === c.x && s.z === c.z);
   const theirs = area.colliders.filter((c) => c.r != null && !isStack(c) && !mineOld.some((k) => k.x === c.x && k.z === c.z));
   const kept = old.filter((cl) => cl.y != null); // a cluster up on a roof stays where its plan put it
-  const N = (w.few ?? Math.max(8, Math.round(((w.was ?? old.length) * 2) / 3))) - kept.length; // `was`: the count before the first bake, so a re-bake does not cut again
+  const ni = process.argv.indexOf('--n');
+  const N = ni > 0 ? Number(process.argv[ni + 1]) : w.few != null ? w.few - kept.length : Math.max(w.min ?? 8, Math.round(((w.was ?? old.length) * 2) / 3)) - kept.length; // `--n` sets the count by hand (a world whose area budget cannot hold the usual one) // `was`: the count before the first bake, so a re-bake does not cut again
 
   // The things a cluster keeps its distance from, each [x, z, gap].
   const avoid = [
-    [area.spawn.x, area.spawn.z, 4],
     ...[...(area.pois ?? []), ...tidePois].map((p) => [p.x, p.z, 0.6]),
+    [area.spawn.x, area.spawn.z, 4],
     ...[...(PLAN.tips ?? []), ...(PLAN.boxes ?? []), ...(PLAN.yarn ?? []), ...(PLAN.playthings ?? [])].map((p) => [p.x, p.z, 2.5]),
     ...(PLAN.finds ?? []).filter((f) => !f.on).map((f) => [f.x, f.z, 1.5]),
     ...[...(PLAN.animals ?? []), ...(PLAN.strayHomes ?? []), ...(PLAN.moments ?? []).map((m) => m.from)].map((p) => [p.x, p.z, 1.2]),
@@ -90,7 +126,7 @@ try {
   const blocked = new Uint8Array(nx * nz);
   for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
     const x = cx(i), z = cz(j);
-    if (water === wp.inWater && water(x, z)) blocked[i * nz + j] = 1; // (bonebrook's brook is waded, so it blocks no walk)
+    if (w.water !== 'brook' && water(x, z)) blocked[i * nz + j] = 1; // (bonebrook's brook is waded, so it blocks no walk)
     else if (fixed.some((c) => Math.hypot(x - c.x, z - c.z) < c.r + CAT_R)) blocked[i * nz + j] = 1;
   }
   const H = new Float32Array(nx * nz);
@@ -141,6 +177,7 @@ try {
     for (const p of ps) {
       if (p.x < B.minX + 1 || p.x > B.maxX - 1 || p.z < B.minZ + 1 || p.z > B.maxZ - 1) return no('bounds');
       if (water(p.x, p.z)) return no('water');
+      if (!base[Math.round((p.x - B.minX) / STEP) * nz + Math.round((p.z - B.minZ) / STEP)]) return no('unreachable'); // ground the cat cannot walk from the spawn (the Wall's pit under the deck, a cell inside a wall)
       if (pathGap(p.x, p.z) < p.r + 0.3) return no('path');
       for (const c of theirs) if (Math.hypot(p.x - c.x, p.z - c.z) < c.r + p.r + 0.02) return no('collider');
       for (const s of stacks) if (Math.hypot(p.x - s.x, p.z - s.z) < STACKS[s.kind].r + p.r + 0.05) return no('stack');
@@ -182,12 +219,24 @@ try {
   const clean = (cl) => { const { anchor, ...rest } = cl; void anchor; return rest; };
   const planOf = () => ({ ...PLAN, clusters: [...kept, ...accepted.map(clean)] });
   const count = () => tris(drawPlan(planOf(), { y: gy })) + extra;
+  const pieceTrisOf = (cl) => tris(drawPlan({ ...PLAN, clusters: [clean(cl)], stacks: [], boxes: [], walls: [], roofs: [] }, { y: gy }));
   let t = count(), guard = 0;
   while (t > ceiling && guard++ < 200) {
     const pieceTris = (cl) => tris(drawPlan({ ...PLAN, clusters: [clean(cl)], stacks: [], boxes: [], walls: [], roofs: [] }, { y: gy }));
-    const heavy = accepted.filter((cl) => cl.pieces.length > 4).sort((a, b) => pieceTris(b) - pieceTris(a))[0];
+    const heavy = accepted.filter((cl) => cl.pieces.length > minPieces).sort((a, b) => pieceTris(b) - pieceTris(a))[0];
     if (!heavy) break;
-    heavy.pieces.splice(heavy.pieces.length - 1, 1);
+    const one = (i) => pieceTris({ ...heavy, pieces: [heavy.pieces[i]] });
+    let at = heavy.pieces.length - 1; for (let i = 1; i < heavy.pieces.length; i++) if (one(i) > one(at)) at = i; // the dearest piece goes, never the first (the big one that holds the picture)
+    heavy.pieces.splice(Math.max(at, 1), 1);
+    t = count();
+  }
+  // Still over with the fewest pieces: the dearest piece after the first becomes a small stone (never a piece twice but stones).
+  for (let g = 0; t > ceiling && g < 100; g++) {
+    const costOf = (cl, i) => pieceTrisOf({ ...cl, pieces: [cl.pieces[i]] });
+    let best = null;
+    for (const cl of accepted) for (let i = 0; i < cl.pieces.length; i++) if (!(i === 0 ? ['stone'] : ['stone', 'stick', 'branch']).includes(cl.pieces[i][0]) && (!best || costOf(cl, i) > best.c)) best = { cl, i, c: costOf(cl, i) };
+    if (!best) break;
+    const p = best.cl.pieces[best.i], has = (k) => best.cl.pieces.some((q) => q[0] === k); best.cl.pieces[best.i] = [best.i === 0 ? (p[0] === 'mossrock' ? 'stone' : 'mossrock') : !has('branch') ? 'branch' : !has('stick') ? 'stick' : 'stone', p[1], p[2]];
     t = count();
   }
   console.log(`${id}: lively triangles ${Math.round(livelyNow)} before, ${Math.round(t)} now (ceiling ${ceiling}); pieces ${accepted.map((c) => c.pieces.length).join(' ')}`);

@@ -8,6 +8,7 @@ import { readSource } from './helpers/readsrc.js';
 import * as P from '../src/world/canyonplan.js';
 import * as R from '../src/world/rockcanyonplan.js';
 import { createCanyonGround } from '../src/world/canyonground.js';
+import { PLAN as LIVELY } from '../src/world/lively/plans/canyon.js';
 
 stubCanvasDocument();
 const { loadCanyonStages } = await import('../src/world/canyonstages.js');
@@ -154,13 +155,13 @@ describe('Rock Canyon: the built place', () => {
     expect(area.name).toBe('Rock Canyon');
     expect(area.bounds).toEqual(P.CANYON_BOUNDS);
     expect(area.spawn).toEqual(P.CANYON_SPAWN);
-    expect(area.colliders).toEqual(colliders);
+    expect(area.colliders.slice(0, colliders.length)).toEqual(colliders); // (the lively plan's small things follow the plan's)
     expect(area.pois).toHaveLength(P.CANYON_POIS.length);
     expect(area.ground.flat).toBe(false);
     expect(area.ground.y(P.CANYON_SPAWN.x, P.CANYON_SPAWN.z)).toBe(P.relief(P.CANYON_SPAWN.x, P.CANYON_SPAWN.z));
     expect(area.evening).toBe(true);
-    expect(area.strayCap).toBe(0);
-    for (const k of ['collectibles', 'scenics', 'critterSpawns', 'moments', 'waters', 'perches']) expect(area[k], k).toHaveLength(0);
+    expect(area.strayCap).toBe(LIVELY.strayCap);
+    for (const k of ['waters']) expect(area[k], k).toHaveLength(0);
   });
   it('draws the land, the walls, the facades and the water in a handful of meshes under a triangle ceiling', () => {
     const names = scene.children.map((c) => c.name);
@@ -693,6 +694,42 @@ describe('Rock Canyon: the story (The Canyon Lamp)', () => {
     expect(SR.touch([2, 0, 1], 0, 2)).toEqual({ kind: 'right', got: 1, done: false });
     expect(SR.touch([2, 0, 1], 1, 1)).toEqual({ kind: 'wrong', got: 0, done: false });
     expect(SR.touch([2, 0, 1], 2, 1)).toEqual({ kind: 'right', got: 3, done: true });
+  });
+  it('keeps the stones already right through a wrong touch and a slow pace, and a wrong touch is no step forward (play-fix 17)', () => {
+    const rig = storyRig({ rng: () => 0.2 });
+    SS.GLINT_SPOTS.forEach((p) => rig.at(p));
+    rig.at(SS.RIM); rig.press(); rig.frames(SR.BRIM_S + 0.5);
+    rig.at(SS.STONE_SPOTS[1]); rig.frames(SR.showLength(rig.story.order) + 1);
+    const [a, b, c] = rig.story.order;
+    rig.at(SS.STONE_SPOTS[a]); rig.press(); rig.frames(SR.SHOW_AGAIN_S - 1); // (slow: nearly the whole wait before the next)
+    rig.at(SS.STONE_SPOTS[b]); rig.press(); rig.frames(SR.SHOW_AGAIN_S - 1);
+    expect(rig.story.state.got).toBe(2);
+    const idle = rig.story.state.idle;
+    rig.at(SS.STONE_SPOTS[a]); rig.press(); rig.frame(); // (a wrong one: the third is c)
+    expect(rig.story.state).toMatchObject({ got: 2 });
+    expect(rig.story.state.idle).toBeGreaterThan(idle);
+    rig.frames(SR.SHOW_AGAIN_S + 4); // (the tune shows again; the two stay right)
+    expect(rig.story.state.got).toBe(2);
+    rig.at(SS.STONE_SPOTS[c]); rig.press();
+    expect(rig.story.state.door).toBe(true);
+    for (const [key, r] of Object.entries({ glint: SS.GLINT_R, rim: SS.RIM_REACH, show: SR.SHOW_R })) expect(r, key).toBeGreaterThanOrEqual({ glint: 3.5, rim: 3.2, show: 11 }[key]);
+  });
+  it('stands a tall light over the nearest place wanted, seen from afar, gone when she is there and once the lamp is lit (play-fix 17)', () => {
+    const rig = storyRig();
+    const col = rig.scene.getObjectByName('canyon-story:light-column');
+    const from = rig.area.spawn ?? { x: -52, z: 0 };
+    rig.at(from);
+    const near = SS.GLINT_SPOTS.reduce((a, g) => (Math.hypot(from.x - g.x, from.z - g.z) < Math.hypot(from.x - a.x, from.z - a.z) ? g : a));
+    expect(col.visible).toBe(true);
+    expect(Math.hypot(col.position.x - near.x, col.position.z - near.z)).toBeLessThan(0.5);
+    rig.at(near); // (woken: the light moves on to the next glint)
+    expect(Math.hypot(col.position.x - near.x, col.position.z - near.z)).toBeGreaterThan(1);
+    rig.at({ x: SS.STONE_SPOTS[1].x, z: SS.STONE_SPOTS[1].z + 0.5 });
+    if (rig.story.beat === SR.BEAT.WATER) expect(col.visible).toBe(Math.hypot(col.position.x - rig.cat.position.x, col.position.z - rig.cat.position.z) > 5);
+    SS.GLINT_SPOTS.forEach((p) => rig.at(p)); rig.at(SS.LAMP);
+    expect(Math.hypot(col.position.x - SS.RIM.x, col.position.z - SS.RIM.z)).toBeLessThan(0.5); // (the rim next, lit from the lamp's terrace)
+    rig.play();
+    expect(col.visible).toBe(false);
   });
   it('says what to press at each thing, and never before the thing is ready', () => {
     const rig = storyRig();

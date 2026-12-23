@@ -161,7 +161,7 @@ export function createMoves(/** @type {CoopKit} */ kit) {
     // Follow when idle: a cat whose stick has rested for 3 s trots to a friend farther than 8 m (any stick ends it).
     // Not while the picture is split: each player has a half and a camera of their own there, and neither cat is walked off by itself (the owner, 2026-12-22).
     const each = splitCtl.ctl === 'split' || !!coop.splitRes?.active;
-    const on = !each && follow && playing && !s.cameraMode && !rides.busy && !s.fair?.riding && !s.fair?.hopping && !s.traversal?.busy && !w.acts?.busy; // a cat on a ride or a crossing, or its friend, is not called away: cat two waits at the start
+    const on = !each && follow && playing && !s.cameraMode && !rides.busy && !w.carried && !s.fair?.riding && !s.fair?.hopping && !s.traversal?.busy && !w.acts?.busy; // a cat on a ride or a crossing, or its friend, is not called away: cat two waits at the start (and cat one, while a seat carries cat two: SkyReach's parachute)
     const sticks = [STICK(hub.padOf(0, pads)), STICK(hub.padOf(1, pads))];
     const seat0 = state.seats[0] && !state.seats[0].lost;
     const reach = w.tight ? TIGHT_FOLLOW : null; // a tight place holds the pair as close as they stand: the idle cat comes along at once, or the walking one is pinned

@@ -78,8 +78,9 @@ const flush = () => new Promise((r) => setTimeout(r, 0));
 afterEach(() => { setBalloonView(null); tourSeam.close = null; tourSeam.open = null; vi.unstubAllGlobals(); vi.useRealTimers(); });
 
 describe('the switch', () => {
-  it('is off unless the address says ?balloonview=1 (or 2: never handed to the drawing)', () => {
-    vi.stubGlobal('location', { search: '' }); expect(balloonViewMode()).toBe(0);
+  it('is on unless the address says ?balloonview=0 (2: never handed to the drawing; no address bar: off)', () => {
+    vi.stubGlobal('location', { search: '' }); expect(balloonViewMode()).toBe(1);
+    vi.stubGlobal('location', undefined); expect(balloonViewMode()).toBe(0);
     vi.stubGlobal('location', { search: '?tour=1&balloonview=1' }); expect(balloonViewMode()).toBe(1);
     vi.stubGlobal('location', { search: '?balloonview=2' }); expect(balloonViewMode()).toBe(2);
     vi.stubGlobal('location', { search: '?balloonview=0' }); expect(balloonViewMode()).toBe(0);
@@ -88,7 +89,7 @@ describe('the switch', () => {
     const { entries } = JSON.parse(readFileSync('features/editions.json', 'utf8'));
     const e = entries.find((x) => x.id === 'feature-balloon-view');
     expect(e?.switches).toEqual(['?balloonview']);
-    expect(e?.status.web).toBe('flag');
+    expect(e?.status.web).toBe('on');
   });
   it('is lazy: start-up never names it; the tour fetches it only behind the switch; it brings no sound file and writes no save', () => {
     expect(readSource('src/main.js')).not.toMatch(/tour\/view/);
