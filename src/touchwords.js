@@ -28,7 +28,7 @@ let wired = false;
 /** True while touch is the input last used: a key press after it (a keyboard on an iPad) gives the keys back. Start-up, tiny, no chunk needed. */
 export function touchNow() {
   const doc = typeof document !== 'undefined' ? document : null;
-  if (!doc) return false;
+  if (!doc || typeof doc.addEventListener !== 'function') return false;
   if (!wired) {
     wired = true;
     doc.addEventListener('keydown', (e) => { if (e.key && e.key.length > 0) last = 'keys'; }, true);
@@ -36,7 +36,7 @@ export function touchNow() {
     doc.addEventListener('pointerdown', (e) => { last = e.pointerType === 'touch' || e.pointerType === 'pen' ? 'touch' : 'keys'; }, true);
   }
   if (last) return last === 'touch';
-  return !!doc.body?.classList.contains('touch-mode');
+  return !!doc.body?.classList?.contains('touch-mode');
 }
 
 /** Tests: forget the last input. */
