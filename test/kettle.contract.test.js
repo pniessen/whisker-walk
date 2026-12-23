@@ -509,4 +509,13 @@ describe('Geyser Basin: the colour pass (the land round the basin, the pools\' r
     expect(readSource('src/world/kettlelife.js')).toMatch(/from '\.\/natureplantmeadow\.js'/);
     hi.dispose();
   });
+  it('dots little coloured hot puddles over the open floor (flat, off the boards, merged into the flat bucket)', async () => {
+    const { drawPuddles } = await import('../src/world/kettleland.js');
+    /** @type {{ bucket: string, geo: any }[]} */ const put = [];
+    const kit = /** @type {any} */ ({ put: (/** @type {string} */ bucket, /** @type {any} */ _m, /** @type {any} */ geo) => put.push({ bucket, geo }) });
+    const made = drawPuddles(kit, /** @type {any} */ ({ paint: null }));
+    expect(made).toBeGreaterThanOrEqual(10);
+    expect(put.length).toBe(made * 4);
+    for (const p of put) { p.geo.computeBoundingBox(); expect(p.bucket).toBe('f'); expect(p.geo.boundingBox.max.y).toBeLessThan(0.05); }
+  });
 });

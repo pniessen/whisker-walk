@@ -99,10 +99,24 @@ export function rimGrassOk(/** @type {number} */ x, /** @type {number} */ z) {
   return !P.POOLS.some((p) => Math.hypot(x - p.x, z - p.z) < p.keep + 2);
 }
 
+/** Little hot puddles across the open floor, so the basin between the boards is not empty sand: flat rings, blue in the middle, then yellow, orange and rust. */
+export function drawPuddles(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
+  const B = P.KETTLE_BOUNDS, rings = /** @type {[number, number][]} */ ([[1, RUSTY], [0.78, ORANGE], [0.56, AMBER], [0.36, 0x3f8fb8]]);
+  let made = 0;
+  for (let i = 0; i < 90 && made < 16; i++) {
+    const x = B.minX + 10 + hash01(i, 3, 21) * (B.maxX - B.minX - 20), z = B.minZ + 10 + hash01(i, 5, 22) * (B.maxZ - B.minZ - 20), r = 1.1 + hash01(i, 7, 23) * 1.4;
+    if (P.pathGap(x, z) < r + 1.5 || P.POOLS.some((p) => Math.hypot(x - p.x, z - p.z) < p.keep + r + 2)) continue;
+    made++;
+    rings.forEach(([k, hex], j) => kit.put('f', M.paint, K.paint(K.place(new THREE.CircleGeometry(r * k, 12), x, 0.016 + j * 0.004, z, { sy: 0.8 + hash01(i, 9, 24) * 0.3, pitch: -Math.PI / 2 }), hex, 0.05), { noCast: true }));
+  }
+  return made;
+}
+
 /** All of it. */
 export function drawLand(/** @type {Kit} */ kit, /** @type {Mats} */ M) {
   drawHills(kit, M);
   drawTerraces(kit, M);
   drawRunoff(kit, M);
+  drawPuddles(kit, M);
   return drawPines(kit, M);
 }
