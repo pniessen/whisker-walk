@@ -10,6 +10,7 @@ import * as K from './hollowkit.js';
 import { hash01 } from './hashmath.js';
 import { createHimalayantrailLife } from './himalayantraillife.js';
 import { rockSlab, rockDrum } from './himalayantrailrock.js';
+import { paintTrailGround, withTrailGround } from './himalayantrailgroundkit.js';
 
 const G = P.HIMALAYANTRAIL_GROUND;
 const L = P.LOOK;
@@ -40,7 +41,7 @@ function slab(/** @type {{ x0: number, z0: number, y0: number, x1: number, z1: n
 
 /** A round landing: a column from the gorge floor to `y`, its top painted. */
 function drumAt(/** @type {K.Kit} */ kit, /** @type {K.Mats} */ M, /** @type {{ x: number, z: number, r: number, y: number }} */ d, /** @type {number} */ topHex, /** @type {number} */ salt, /** @type {number} */ lift = TOP.disc) {
-  kit.put('rock', M.paint, rockDrum(d, P.PIT, d.y + lift, salt));
+  kit.put('rock', M.paint, rockDrum(d, P.PIT, d.y, salt)); // the walls stop at the walk's own height (as before), only the painted top stands over it
   kit.put('trail', M.paint, K.paint(K.place(new THREE.CircleGeometry(d.r, 30), d.x, d.y + lift, d.z, { pitch: -Math.PI / 2 }), topHex, hash01(d.z, d.x, salt) - 0.5));
 }
 
@@ -198,10 +199,12 @@ function drawRidges(/** @type {K.Kit} */ kit, /** @type {THREE.Material} */ far)
 }
 
 function addKit(/** @type {THREE.Scene} */ scene, /** @type {K.Kit} */ kit) {
-  for (const m of kit.meshes()) { if (!m.castShadow) m.userData.noCast = true; scene.add(m); }
+  const meshes = kit.meshes();
+  for (const m of meshes) { if (!m.castShadow) m.userData.noCast = true; scene.add(m); }
+  return meshes;
 }
 
-function draw(/** @type {THREE.Scene} */ scene) {
+function draw(/** @type {THREE.Scene} */ scene, /** @type {THREE.Mesh | undefined} */ floor) {
   const M = K.hollowMaterials(), far = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, side: THREE.DoubleSide });
   const kit = K.createKit('himalayantrail');
   drawTrailRock(kit, M);
@@ -211,7 +214,8 @@ function draw(/** @type {THREE.Scene} */ scene) {
   drawGorgeFloor(kit, M);
   drawMassifs(kit, M);
   drawRidges(kit, far);
-  addKit(scene, kit);
+  const meshes = addKit(scene, kit);
+  paintTrailGround(scene, floor ?? null, meshes.find((m) => m.name === 'himalayantrail:trail') ?? null); // the painted ground on the gorge floor and the trail's tops (no new draw)
 }
 
-ST.b = Object.freeze({ draw, colliders: () => P.propColliders(), life: createHimalayantrailLife });
+ST.b = Object.freeze({ draw, colliders: () => P.propColliders(), life: (/** @type {Parameters<typeof createHimalayantrailLife>[0] & { tier?: unknown }} */ ctx) => withTrailGround(createHimalayantrailLife(ctx), ctx) });

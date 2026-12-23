@@ -21,7 +21,7 @@ export function build(/** @type {import('three').Scene} */ scene) {
     const floor = b.ground(360, FLOOR, { surface: 'sand' }); // the gorge floor, far below the trail (PIT): nobody stands on it
     floor.position.y = P.PIT;
     scene.add(floor);
-    ST.b?.draw?.(scene);
+    ST.b?.draw?.(scene, floor);
     return {
       name: P.HIMALAYANTRAIL_NAME,
       bounds: { ...P.HIMALAYANTRAIL_BOUNDS },

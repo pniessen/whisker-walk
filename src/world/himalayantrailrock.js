@@ -104,7 +104,8 @@ function face(/** @type {ReturnType<typeof collector>} */ C, /** @type {number[]
  */
 export function rockSlab(k, bot, lift, salt) {
   const len = Math.hypot(k.x1 - k.x0, k.z1 - k.z0), ux = (k.x1 - k.x0) / len, uz = (k.z1 - k.z0) / len, nx = -uz * (k.width / 2), nz = ux * (k.width / 2);
-  const V = [[k.x0 + nx, k.y0 + lift, k.z0 + nz], [k.x0 - nx, k.y0 + lift, k.z0 - nz], [k.x1 - nx, k.y1 + lift, k.z1 - nz], [k.x1 + nx, k.y1 + lift, k.z1 + nz]];
+  const e = 0.005, ax = k.x0 + ux * e, az = k.z0 + uz * e, bx = k.x1 - ux * e, bz = k.z1 - uz * e; // each block stops 5 mm short of its ends, so two blocks meeting are two pieces, not one welded wall
+  const V = [[ax + nx, k.y0 + lift, az + nz], [ax - nx, k.y0 + lift, az - nz], [bx - nx, k.y1 + lift, bz - nz], [bx + nx, k.y1 + lift, bz + nz]];
   const C = collector();
   face(C, V[0], V[1], bot, [-ux, 0, -uz], salt, false); // the near end: no lean (it meets a landing or the next strip)
   face(C, V[1], V[2], bot, [uz, 0, -ux], salt + 1);
