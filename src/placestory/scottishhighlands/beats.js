@@ -4,8 +4,6 @@
 //   4 LEAD  Bramble trots behind her to the bothy      5 HANG   hang the lantern on its hook            6 TOLD   the window lights, the ewe comes
 // As data and pure functions (no THREE, no clock).
 import * as P from '../../world/scottishhighlandsplan.js';
-import { LAMB_SPOT } from '../../world/scottishhighlandslifeplan.js';
-
 /** @typedef {{ x: number, z: number }} Pt */
 
 export const BEAT = Object.freeze({ TAKE: 1, LIGHT: 2, CROSS: 3, LEAD: 4, HANG: 5, TOLD: 6 });
@@ -20,7 +18,7 @@ export const PORCH = pt(P.BOTHY.porch.x, P.BOTHY.porch.z);
 export const GLOW = pt(P.BOTHY.porch.x + 0.2, P.BOTHY.porch.z); // the middle of the peat fire's glow
 export const GLOW_R = 1.6;
 export const HOLD_S = 2; // seconds of standing still in the glow
-export const LAMB_AT = pt(LAMB_SPOT.x, LAMB_SPOT.z);
+export const LAMB_AT = pt(P.LAMB_SPOT.x, P.LAMB_SPOT.z);
 export const FIND_REACH = 2.6; // metres: E shows Bramble the light
 export const FOUND_ALONE = 1.4; // and this close she is found without a press
 export const GAP = 1.5; // metres Bramble keeps behind the cat
