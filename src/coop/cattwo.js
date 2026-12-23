@@ -10,7 +10,7 @@ import { phrase } from '../clanphrases.js';
 import { makeNameTag } from '../nametag.js';
 /** @typedef {import('../types/coop.js').CoopKit} CoopKit */
 
-const SEAT_AREAS = new Set(['moon', 'reef', 'crystal', 'snowville', 'greenhouse', 'lighthouse', 'jungle', 'treehouse']); // the places with a seat for cat two (src/coop/seats.js)
+const SEAT_AREAS = new Set(['moon', 'reef', 'crystal', 'snowville', 'greenhouse', 'lighthouse', 'jungle', 'treehouse', 'skyreach']); // the places with a seat for cat two (src/coop/seats.js)
 const TAG_SCALE = 0.75; // cat one's own name tag, as game/owntag.js
 const FIND_TYPES = new Set(['collectible', 'legend', 'treasure', 'hunt']);
 const isFind = (/** @type {{ type?: string, key?: string } | null | undefined} */ e) => FIND_TYPES.has(/** @type {string} */ (e?.type)) || (e?.type === 'perk' && e.key === 'catch');
