@@ -35,7 +35,7 @@ export const ROUTES = Object.freeze({
 export const RELAY = Object.freeze({ z: -107.2, x0: -122, x1: 118, towerZ: -106.8, towerD: 4.4 });
 const WALL = Object.freeze({ up: 4, down: 3, w: 3.6 }), TOWER = Object.freeze({ w: 6, h: 11.5, sink: 3 });
 const COL = Object.freeze({ forest: 0x4c7148, meadow: 0x7d9a5c, rock: 0x8a8576, pale: 0xa9a493, wall: 0xc4baa1, body: 0xcdc3ab, roof: 0x5b5d60, pine: 0x2f5135, stone: 0x8d887a, mist: 0xdce7e3 });
-const MIST = Object.freeze([[-52, -68, -84, -13, 0.42], [-114, -128, -143, 11, 0.42]]);
+const MIST = Object.freeze([[-52, -68, -84, -9, 0.3], [-114, -128, -143, 11, 0.42]]);
 
 const clamp = (/** @type {number} */ v, /** @type {number} */ a, /** @type {number} */ b) => Math.min(b, Math.max(a, v));
 /** Height between keys [z, y] (z falling). */
@@ -56,7 +56,7 @@ function landY(/** @type {number} */ x, /** @type {number} */ z) {
   if (z >= NEAR.z0 && z <= NEAR.z1) return P.terrainY(cx, z) - 1.2 + band;
   if (z > NEAR.z1) return P.terrainY(cx, NEAR.z1) - 1.2 + keyed([[48, 0], [75, 8], [105, 18], [140, 30], [180, 42], [225, 50], [270, 46]], z) + band * 0.6;
   const side = 0.2 * Math.max(0, ax - 95), peak = 22 * (0.5 + 0.5 * Math.sin(x * 0.017 + 0.8)) + 8 * hash01(Math.round(x / 40), 0, 7);
-  return keyed([[-44, P.terrainY(cx, NEAR.z0) - 1.2 + band], [-66, -20 + side], [-86, -9 + side], [-105, P.ridgeCrest(1, x) + side], [-128, 2 + side], [-150, 30 + side],
+  return keyed([[-44, P.terrainY(cx, NEAR.z0) - 1.2 + band], [-66, -16 + side], [-86, 6 + side], [-105, P.ridgeCrest(1, x) + side], [-128, 2 + side], [-150, 30 + side],
     [-175, 58 + side], [-200, 80 + side], [-225, 92 + side], [-255, 112 + side + peak], [-290, 96 + side]], z);
 }
 
@@ -78,7 +78,8 @@ export function vertexY(/** @type {number} */ x, /** @type {number} */ z) {
   if (far <= 0) return y;
   const crest = z === -105 && Math.abs(x) <= 95;
   const n = 9 * Math.sin(0.031 * x + 0.017 * z + 1) + 6 * Math.sin(0.067 * x - 0.041 * z + 2) + 5 * (hash01(x, z, 61) - 0.5);
-  if (!crest) y += n * clamp(far / 40, 0, 1) * (0.7 + far / 250);
+  const face = z < NEAR.z0 && z > -105 ? 0.35 : 1; // the face the walk looks at stays even enough to hold its woods
+  if (!crest) y += n * face * clamp(far / 40, 0, 1) * (0.7 + far / 250);
   const r = nearRoute(x, z);
   return Math.max(y, r.y - 0.5 * r.d);
 }
@@ -130,11 +131,11 @@ export function rangePlan(/** @type {string} */ level) {
     const x = gx + (hash01(gx, gz, 71) - 0.5) * G.woods * 0.9, z = gz + (hash01(gx, gz, 72) - 0.5) * G.woods * 0.9;
     if (outside(x, z) < 9 || !awayFromWall(x, z, 6)) continue;
     const clump = 0.5 + 0.3 * Math.sin(x * 0.043 + z * 0.029) + 0.2 * Math.sin(x * 0.011 - z * 0.057 + 1.3);
-    if (clump + 0.35 * hash01(gx, gz, 73) < 0.72) continue;
+    if (clump + 0.35 * hash01(gx, gz, 73) < (z < NEAR.z0 && z > -103 ? 0.45 : 0.72)) continue; // the face in view of the walk is wooded thickly
     const y = gridY(lv, x, z), s = slope(x, z);
-    if (y > 84 || s > 0.75 || (z < NEAR.z0 && y < -36)) continue;
+    if (y > 84 || s > 1.15 || (z < NEAR.z0 && y < -36)) continue;
     const h = 9 + 6 * hash01(gx, gz, 74);
-    woods.push([x, y - 1, z, h, h * (0.62 + 0.12 * hash01(gx, gz, 75)), 0.8 + 0.35 * hash01(gx, gz, 76)]);
+    woods.push([x, y - 1 - 2.5 * s, z, h, h * (0.62 + 0.12 * hash01(gx, gz, 75)), 0.8 + 0.35 * hash01(gx, gz, 76)]);
   }
   for (let gx = -280; gx <= 280; gx += G.rocks) for (let gz = -280; gz <= 260; gz += G.rocks) {
     const x = gx + (hash01(gx, gz, 81) - 0.5) * G.rocks * 0.8, z = gz + (hash01(gx, gz, 82) - 0.5) * G.rocks * 0.8;
