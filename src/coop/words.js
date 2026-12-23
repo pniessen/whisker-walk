@@ -30,6 +30,7 @@ export const LINES = Object.freeze({
   'coop.pick': (/** @type {string} */ what) => `⟦interact⟧ pick up ${what}`,
   'coop.carry': (/** @type {string} */ what) => `⟦interact⟧ carry the ${what}`,
   'coop.drop': (/** @type {string} */ what) => `⟦interact⟧ put the ${what} down`,
+  'coop.onecan': (/** @type {string} */ name) => `${name} can do this`, // what only cat one's body can do (src/coop/acts.js)
   'coop.dig': '⟦interact⟧ dig it up',
   'coop.sniffed': 'You smell something… follow the paw prints!',
   'coop.nosniff': 'Nothing on the breeze.',
