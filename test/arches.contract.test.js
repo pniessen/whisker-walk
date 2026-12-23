@@ -439,6 +439,23 @@ describe('Arches: the story (Rain on the Rocks, slice 3)', () => {
     rig.at(SR.FRAME_AT); rig.press(); rig.frames(1);
     expect(rig.story.cue()).toBeNull();
   });
+  it('says action, thing and where at every step, and leads past the rocks by way-points on the bare path (play-test 2026-12-22)', () => {
+    const rig = storyRig();
+    const c = () => rig.story.cue();
+    expect(c().via.length).toBeGreaterThanOrEqual(2); // the ramp: round the flats and along the maze's west side
+    for (const v of c().via) expect(P.pathGap(v.x, v.z), 'on the bare path').toBeLessThanOrEqual(0);
+    expect(c().cueText).toMatch(/follow the pin/i);
+    rig.at(SR.RAMP); rig.at(SR.FAR_SIDE);
+    expect(c().cueText).toMatch(/window/); expect(c().cueText).toMatch(/press E/);
+    rig.at(SR.WINDOW_LOOK); rig.press();
+    rig.at(SR.ROCK_SHADE); rig.press(); rig.frames(SR.CLOUD_S + SR.SHOWER_S + 3);
+    expect(c().via, 'the pools: a way-point on the path').toBeTruthy();
+    expect(c().cueText).toMatch(/round the rocks/);
+    rig.at(SR.POOLS[0]); rig.press(); rig.at(SR.POOLS[1]); rig.press();
+    expect(c().key).toBe('6.frame');
+    expect(c().cueText).toMatch(/follow the pin/i); expect(c().cueText).toMatch(/press E to sit/);
+    expect(P.pathGap(c().via.x, c().via.z)).toBeLessThanOrEqual(0); // (the bowl's rim, where the path runs)
+  });
   it('shows the end states under reduced motion (no streaks, the dishes full, the sun in the arch) and has every line in the phrase table', () => {
     const rig = storyRig({ reducedMotion: true });
     rig.play();
