@@ -269,9 +269,9 @@ describe('the parts', () => {
     expect(Object.getOwnPropertyDescriptor(a, 'perchY').value).toBe(3);
     expect(a.speed).toBe(1);
   });
-  it('only a walk to another place, the yarn, the fair, the market\'s treats, a crossing and a vehicle are cat one\'s: never a story', () => {
-    for (const k of ['story', 'lift', 'stray', 'scratch', 'carry', 'quest-accept', 'race', 'star', 'kitten', 'rest']) expect(oneOnly(k, 'E — hop in Dot'), k).toBe(false);
-    for (const k of ['gate', 'border', 'yarn-pick', 'fair', 'market', 'move']) expect(oneOnly(k, ''), k).toBe(true);
+  it('only a walk to another place, the yarn, the fair, the market\'s treats and a vehicle are cat one\'s: never a story', () => {
+    for (const k of ['story', 'lift', 'stray', 'scratch', 'carry', 'quest-accept', 'race', 'star', 'kitten', 'rest', 'move']) expect(oneOnly(k, 'E — hop in Dot'), k).toBe(false);
+    for (const k of ['gate', 'border', 'yarn-pick', 'fair', 'market']) expect(oneOnly(k, ''), k).toBe(true);
     expect(oneOnly('area-life', 'E — climb into the punt')).toBe(true);
     expect(oneOnly('area-life', 'E — say hello to Tufty')).toBe(false);
   });

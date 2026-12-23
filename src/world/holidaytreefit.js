@@ -9,8 +9,8 @@
 
 const SINK = 0.35; // the bulb's centre stands this share of its radius out of the leaves, so it is half in them
 
-// A leaf mesh: lit, vertex-coloured (every crown is; plain trunks, limbs and the unlit glows are not), and not our own decor.
-const leafy = (/** @type {Mesh & { material: { isMeshBasicMaterial?: boolean }, isInstancedMesh?: boolean }} */ o) => o.isMesh && !o.isInstancedMesh && !!o.geometry?.attributes?.color && !o.material?.isMeshBasicMaterial && !o.userData.holidayDecor;
+// A leaf mesh (a merged one, or the kit's instanced crowns, read one instance at a time): lit, vertex-coloured (every crown is; plain trunks, limbs and the unlit glows are not), and not our own decor.
+const leafy = (/** @type {Mesh & { material: { isMeshBasicMaterial?: boolean }, isInstancedMesh?: boolean }} */ o) => o.isMesh && !!o.geometry?.attributes?.color && !o.material?.isMeshBasicMaterial && !o.userData.holidayDecor;
 
 /** The scene's leaf triangles round each tree: one list a tree, in the trees' order. */
 export function crownTriangles(/** @type {import('three').Object3D} */ scene, /** @type {readonly Tree[]} */ trees) {
@@ -22,14 +22,18 @@ export function crownTriangles(/** @type {import('three').Object3D} */ scene, /*
     if (!leafy(o)) return;
     const g = o.geometry;
     if (!g.boundingSphere) g.computeBoundingSphere();
-    const m = o.matrixWorld.elements, s = /** @type {import('three').Sphere} */ (g.boundingSphere);
+    const inst = /** @type {import('three').InstancedMesh} */ (/** @type {unknown} */ (o)), many = o.isInstancedMesh ? inst.count : 1;
+    const W = o.matrixWorld.elements, put = new Array(16).fill(0);
+    for (let q = 0; q < many; q++) {
+    if (o.isInstancedMesh) { const I = inst.instanceMatrix.array; for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) { let v = 0; for (let k = 0; k < 4; k++) v += W[k * 4 + r] * I[q * 16 + c * 4 + k]; put[c * 4 + r] = v; } } else for (let k = 0; k < 16; k++) put[k] = W[k];
+    const m = put, s = /** @type {import('three').Sphere} */ (g.boundingSphere);
     const wx = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => m[0] * x + m[4] * y + m[8] * z + m[12];
     const wy = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => m[1] * x + m[5] * y + m[9] * z + m[13];
     const wz = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => m[2] * x + m[6] * y + m[10] * z + m[14];
     const cx = wx(s.center.x, s.center.y, s.center.z), cz = wz(s.center.x, s.center.y, s.center.z);
-    const wide = s.radius * o.matrixWorld.getMaxScaleOnAxis();
+    const wide = s.radius * Math.max(Math.hypot(m[0], m[1], m[2]), Math.hypot(m[4], m[5], m[6]), Math.hypot(m[8], m[9], m[10]));
     const near = trees.map((t, i) => (Math.hypot(cx - t.x, cz - t.z) < wide + t.crownR + 1 ? i : -1)).filter((i) => i >= 0);
-    if (!near.length) return;
+    if (!near.length) continue;
     const p = g.attributes.position, ix = g.index, n = (ix ? ix.count : p.count) / 3;
     for (let f = 0; f < n; f++) {
       /** @type {number[]} */ const tri = [];
@@ -44,6 +48,7 @@ export function crownTriangles(/** @type {import('three').Object3D} */ scene, /*
         if (hi < t.base - 0.4 || lo > t.base + t.height + 0.6) continue;
         if ([0, 3, 6].every((k) => Math.hypot(tri[k] - t.x, tri[k + 2] - t.z) < reach)) out[i].push(tri);
       }
+    }
     }
   });
   return out;

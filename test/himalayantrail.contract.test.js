@@ -119,6 +119,47 @@ describe('Himalayan Trail: the plan', () => {
 });
 
 // ---- slice 3: the story (Tufty at the Bridge, src/placestory/himalayantrail/) ------------------------------------------------------------------------------------------------------------------------
+describe('Himalayan Trail: the look pass (pure geometry)', () => {
+  const box = (g) => { g.computeBoundingBox(); return g.boundingBox; };
+  it('raises each near peak from the gorge floor, no wider than its radius, with snow only on the tall ones', async () => {
+    const { massif } = await import('../src/world/himalayantrailmassif.js');
+    for (const [h, snowy] of [[24, false], [44, true]]) {
+      const g = massif(10, -40, 12, h, P.PIT, 3), pos = g.getAttribute('position'), col = g.getAttribute('color');
+      let far = 0, white = 0;
+      for (let i = 0; i < pos.count; i++) { far = Math.max(far, Math.hypot(pos.getX(i) - 10, pos.getZ(i) + 40)); if (Math.min(col.getX(i), col.getY(i), col.getZ(i)) > 0.5) white++; }
+      expect(far).toBeLessThanOrEqual(12 + 1e-6);
+      expect(box(g).min.y).toBeCloseTo(P.PIT, 5);
+      expect(box(g).max.y).toBeLessThanOrEqual(P.PIT + h + 1e-6);
+      expect(white > 0, `h ${h}`).toBe(snowy);
+    }
+  });
+  it('lays the stream sheet flat inside its own water rect, with its riffles in the water', async () => {
+    const { streamSheet, riffles } = await import('../src/world/himalayantrailstream.js');
+    const S = P.STREAM, b = box(streamSheet(S, P.PIT + 0.05));
+    expect(b.min.x).toBeGreaterThanOrEqual(S.minX); expect(b.max.x).toBeLessThanOrEqual(S.maxX);
+    expect(b.min.z).toBeGreaterThanOrEqual(S.minZ); expect(b.max.z).toBeLessThanOrEqual(S.maxZ);
+    expect(b.max.y - b.min.y).toBeLessThan(1e-6);
+    const R = riffles(S);
+    expect(R.length).toBeGreaterThan(2);
+    for (const z of R) { expect(z).toBeGreaterThan(S.minZ); expect(z).toBeLessThan(S.maxZ); }
+  });
+  it('keeps the tea house and the shed on their footprints: nothing low reaches past the walls by more than a sill, the door step stays under a step', async () => {
+    const THREE = await import('three');
+    const { drawTeaHouse, drawYakShed } = await import('../src/world/himalayantrailhouse.js');
+    const parts = [];
+    const kit = { put: (key, mat, g) => parts.push(box(g).clone()) };
+    const T = P.TEA_HOUSE, S = P.YAK_SHED;
+    drawTeaHouse(kit, { paint: new THREE.MeshBasicMaterial() }, T);
+    for (const b of parts.splice(0)) if (b.min.y < T.y + 1.5) { expect(Math.max(Math.abs(b.min.x - T.x), Math.abs(b.max.x - T.x))).toBeLessThan(2.15); expect(b.min.z - T.z).toBeGreaterThan(-2.15); expect(b.max.z - T.z).toBeLessThan(2.7); if (b.max.z - T.z > 2.15) expect(b.max.y - T.y).toBeLessThan(0.15); }
+    drawYakShed(kit, { paint: new THREE.MeshBasicMaterial() }, S, S.y);
+    for (const b of parts) { expect(Math.max(Math.abs(b.min.x - S.x), Math.abs(b.max.x - S.x))).toBeLessThan(1.75); expect(Math.max(Math.abs(b.min.z - S.z), Math.abs(b.max.z - S.z))).toBeLessThan(1.6); }
+  });
+  it('keeps the look modules plain: nothing sacred, no flag, no script', async () => {
+    const { readSource } = await import('./helpers/readsrc.js');
+    for (const f of ['rock', 'massif', 'stream', 'house', 'groundkit']) expect(readSource(`src/world/himalayantrail${f}.js`), f).not.toMatch(/pray|shrine|temple|sacred|stupa|monk|monastery|chant|\bflags?\b/i);
+  });
+});
+
 describe('Himalayan Trail: the story (Tufty at the Bridge)', () => {
   let FB, lines, startStory, hook, saveMod, cardsMod, cueMod, THREE, readSource, phrase;
   const G = P.HIMALAYANTRAIL_GROUND;

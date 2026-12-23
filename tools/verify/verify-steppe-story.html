@@ -1,0 +1,128 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>The Steppe story: Where Did the Herd Go?, from the cat's eye</title>
+<style>
+  html,body{margin:0;overflow:hidden;background:#000;font-family:system-ui,sans-serif;color:#fff} /* (the game's own body type: the story's answer line inherits it) */
+  canvas{display:block}
+  #hud{position:fixed;inset:0;pointer-events:none;font-family:system-ui,sans-serif;color:#fff;z-index:5}
+  #say,#press{position:absolute;left:50%;transform:translateX(-50%);width:max-content;max-width:min(520px,calc(100vw - 48px));text-align:center;background:rgba(20,26,38,.72);border-radius:12px;padding:8px 14px;font-weight:700}
+  #say{bottom:96px;font-size:16px}
+  #press{bottom:36px;font-size:18px;background:rgba(255,250,235,.94);color:#222}
+  #say:empty,#press:empty{display:none}
+</style>
+<div id="hud"><div id="say"></div><div id="press"></div></div>
+<!-- The Steppe's story slice. The built place with its life (as verify-steppe-layout.html), and the REAL story started through src/placestory/hook.js and the story host, with the shared cue marks, camera beat and cue card;
+     a scripted cat plays it from start to end by walking into each place and pressing what is offered. Driven by tools/verify/steppe-story-shot.mjs: window.__shot(name), names in order.
+     Needs ?steppe=1. Not the whole walk: no post effects or sound, and the story line and prompt boxes are stand-ins for the game's HUD. -->
+<script type="module">
+  import * as THREE from 'three';
+  import { setUpRenderer } from '/src/boot/rendersetup.js';
+  import { createSun, createFill } from '/src/render/rig.js';
+  import { createPlayer } from '/src/player.js';
+  import { applyDusk } from '/src/render/dusk.js';
+  import { buildCat } from '/src/cat/model.js';
+  import { loadSteppeStages } from '/src/world/steppestages.js';
+  import { build } from '/src/world/steppe.js';
+  import { startPlaceStory, loadPlaceStory } from '/src/placestory/hook.js';
+  import { createStoryCard } from '/src/ui/storycard.js';
+  import { FAR, FELT_AT } from '/src/placestory/steppe/farplaces.js';
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.prepend(renderer.domElement);
+  const env = setUpRenderer(renderer, true);
+  renderer.setPixelRatio(1);
+  renderer.setSize(innerWidth, innerHeight);
+  await loadSteppeStages();
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.Fog(0xdfe3d6, 80, 400);
+  const area = build(scene, {});
+  scene.environment = env;
+  scene.environmentIntensity = 0.45;
+  const sun = createSun();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 160 });
+  sun.position.setLength(60);
+  const fill = createFill(area.groundBounce);
+  scene.add(sun, sun.target, fill);
+  applyDusk({ scene, sun, fill, areaData: area });
+  const sunOffset = sun.position.clone();
+  const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 700);
+  const player = createPlayer(camera, null, { headless: true });
+  const cat = buildCat('tabby');
+  scene.add(cat);
+  player.setAvatar(cat, 3.5);
+  player.setGround(area.ground);
+  player.enable();
+  const life = area.life({ scene, ground: area.ground });
+
+  const state = { placeStories: {}, walks: { steppe: 0 } };
+  const say = document.getElementById('say');
+  let sayLeft = 0;
+  const toasts = [];
+  const walk = {
+    scene, areaData: area, ground: area.ground, reducedMotion: false, seed: 11, camera, player,
+    progression: { state, savePlaceStory: () => false },
+    hud: { toast: (text, pts, opts) => { toasts.push(text); say.textContent = text; sayLeft = 6; opts?.onShown?.(); }, setToastHold() {} },
+    log: { awardOnce: () => 0 }, audio: {},
+  };
+  const session = { cat, carry: { items: { list: [] }, mouth: {} }, story: null, fx: { burst() {} }, pounceTime: 0, areaLife: life };
+  await loadPlaceStory('steppe', false);
+  startPlaceStory(session, { sessionStore: { isCurrent: () => true }, areaId: 'steppe', note: (where, err) => console.error(where, err), walk });
+  const story = session.story;
+  if (!story) throw new Error('no story: is ?steppe=1 in the address?');
+  const { running } = await import('/src/placestory/steppe/index.js');
+
+  let clock = 0, line = '';
+  const press = document.getElementById('press');
+  const frame = (dt = 1 / 30) => {
+    player.update(dt, area.colliders, area.bounds, area.waters);
+    cat.position.y = area.ground.y(cat.position.x, cat.position.z);
+    life.update(dt, clock, cat.position, camera, null);
+    story.update(dt, (clock += dt), cat.position);
+    story.afterCamera(dt);
+    line = '';
+    story.offer({ cat, prompt: null }, (text) => { line = text ?? ''; });
+    press.textContent = line;
+    if (sayLeft > 0 && (sayLeft -= dt) <= 0) say.textContent = '';
+  };
+  const wait = (secs, until = () => false) => { for (let i = 0; i < secs * 30 && !until(); i++) frame(); };
+  const yawTo = (p) => Math.atan2(cat.position.x - p.x, cat.position.z - p.z); // (yaw 0 looks toward -z, as the cat model does)
+  const toward = (p) => { const y = yawTo(p); cat.rotation.y = y; player.setViewYaw(y); };
+  const go = (x, z, face, secs = 0.4) => { document.getElementById('hud-answer-line')?.classList.remove('on'); player.halt();cat.position.set(x, area.ground.y(x, z), z); toward(face); wait(secs); toward(face); wait(0.1); };
+  const act = () => { frame(); if (!line) throw new Error('nothing is offered here'); story.interact(); wait(0.2); };
+  const beatIs = (n) => { if (running.now.beat !== n) throw new Error(`beat ${running.now.beat}, wanted ${n}`); };
+
+  const SHOTS = {
+    '01-arrival': () => { beatIs(0); go(68.5, 190.5, FELT_AT, 6); }, // the walk begins beside the tent: Felt, the horse bubble, the call rings, the prompt
+    '02-say-hello': () => { go(67.6, 188, FELT_AT, 1); },
+    '02b-hello-dust': () => { act(); beatIs(1); go(68, 189, FAR.herd, 1); },
+    '03-dust-from-track': () => { wait(9); go(105, 168, FAR.herd, 3); },
+    '04-the-herd': () => { go(176, 127, FAR.herd, 0.6); beatIs(2); wait(1); },
+    '05-follow-the-cranes': () => { wait(9, () => false); go(190, 126, { x: 210, z: 143 }, 3.5); },
+    '06-the-spring': () => { go(240, 196, FAR.spring, 5); go(FAR.spring.x - 4.5, FAR.spring.z + 1.5, FAR.spring, 1); beatIs(3); },
+    '07-cranes-land-foal': () => { go(FAR.spring.x - 3.5, FAR.spring.z + 0.8, FAR.spring, 0.3); act(); wait(8); },
+    '08-up-the-rise': () => { wait(12, () => running.now.beat === 4); beatIs(4); wait(8); go(290, 100, FAR.rise, 2); },
+    '09-the-top': () => { go(FAR.rise.x - 1, FAR.rise.z + 2, { x: 340, z: 50 }, 1); beatIs(5); wait(6); toward({ x: 340, z: 50 }); wait(0.2); },
+    '10-look-around': () => { act(); wait(1.5); },
+    '11-sit-and-listen': () => { wait(4); act(); wait(7); beatIs(6); },
+    '12-home-by-the-sun': () => { wait(4); go(150, 150, FELT_AT, 4); },
+    '13-the-lit-tent': () => { wait(6); go(92, 178, FELT_AT, 3); },
+    '14-home': () => { go(68.3, 187.6, FELT_AT, 0.5); beatIs(7); wait(1.5); },
+  };
+  window.__spots = [...Object.keys(SHOTS), '15-card'];
+  window.__shot = (name) => {
+    if (name === '15-card') {
+      createStoryCard({ place: 'steppe', progression: { state }, touch: innerWidth < 600 }).open();
+    } else SHOTS[name]();
+    sun.position.copy(sunOffset).add(cat.position);
+    sun.target.position.copy(cat.position);
+    sun.target.updateMatrixWorld();
+    for (const w of area.waterFx) w.update?.(2);
+    renderer.render(scene, camera);
+    return name;
+  };
+  window.__stats = () => ({ beat: running.now.beat, line, toasts: toasts.length, at: [Math.round(cat.position.x), Math.round(cat.position.z)], calls: renderer.info.render.calls, triangles: renderer.info.render.triangles });
+  window.__ready = true;
+</script>

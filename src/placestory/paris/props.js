@@ -1,8 +1,6 @@
 // The Zinc Quays story's things, drawn plain (primitives and one lit or basic material each; the host frees them when the walk ends): Zinc's own figure (the life's cat, borrowed), a postcard, the long loaf, the pigeon on the zinc terrace,
 // the postcards standing in the box, the four lamps' round glows, the stamp, Zinc's icon bubble (a postcard, a loaf, a lamp, a stamp). Warm colours, round shapes; nothing sharp: a young reader's place.
 import * as THREE from 'three';
-import { litMaterial } from '../../render/materials.js';
-import { catBody, catHead } from '../../world/parislife.js';
 
 const lit = (/** @type {number} */ color, roughness = 0.9) => new THREE.MeshStandardMaterial({ color, roughness });
 const glow = (/** @type {number} */ color, opacity = 1) => new THREE.MeshBasicMaterial({ color, transparent: opacity < 1, opacity, depthWrite: false });
@@ -15,19 +13,6 @@ const mesh = (/** @type {THREE.BufferGeometry} */ geo, /** @type {THREE.Material
   return o;
 };
 const CREAM = 0xf6efe0, RED = 0xb8402c, CRUST = 0xc98a45, GOLD = 0xe0b050, SLATE = 0x8c95a0;
-
-/** Zinc as the life draws him (the same body and head), scaled up a little so he reads from the bridge. `look(a)` turns the head. Faces +z at yaw 0. */
-export function zincFigure() {
-  const g = new THREE.Group();
-  g.name = 'paris-story:zinc';
-  const m = litMaterial(0xffffff, { vertexColors: true, roughness: 0.9 });
-  const body = new THREE.Mesh(catBody('zinc'), m), head = new THREE.Mesh(catHead('zinc'), m);
-  for (const o of [body, head]) { o.castShadow = false; o.userData.noCast = true; }
-  head.position.set(0, 0.34, 0.27);
-  g.add(body, head);
-  g.scale.setScalar(1.8);
-  return { group: g, look(/** @type {number} */ a) { head.rotation.y = a; }, dispose() { body.geometry.dispose(); head.geometry.dispose(); m.dispose(); } };
-}
 
 /** A postcard lying on the ground: a cream card with a red stripe and a round stamp-mark, about 0.5 m across, with a faint glint so a small thing is seen. */
 export function postcard() {

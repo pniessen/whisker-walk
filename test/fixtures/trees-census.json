@@ -4,7 +4,7 @@
     "park": { "treeCount": 17, "treeTris": 4512, "treeMeshes": 35, "worldTris": 38923, "worldMeshes": 190 },
     "woods": { "treeCount": 71, "treeTris": 14396, "treeMeshes": 143, "worldTris": 70778, "worldMeshes": 186 },
     "pines": { "treeCount": 107, "treeTris": 12924, "treeMeshes": 53, "worldTris": 68703, "worldMeshes": 127 },
-    "river": { "treeCount": 49, "treeTris": 12864, "treeMeshes": 124, "worldTris": 64457, "worldMeshes": 172 },
+    "river": { "treeCount": 49, "treeTris": 12864, "treeMeshes": 124, "worldTris": 64457, "worldMeshes": 174 },
     "neighborhood": { "treeCount": 12, "treeTris": 2464, "treeMeshes": 24, "worldTris": 43114, "worldMeshes": 325 },
     "farm": { "treeCount": 22, "treeTris": 7848, "treeMeshes": 60, "worldTris": 59778, "worldMeshes": 259 },
     "seaside": { "treeCount": 0, "treeTris": 0, "treeMeshes": 0, "worldTris": 34859, "worldMeshes": 73 },

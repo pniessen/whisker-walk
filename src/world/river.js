@@ -15,7 +15,7 @@ import { addCamp } from './camp.js';
 import { tintGround } from './dressing.js'; import { paintRiverGround, withRiverGround, painted } from './riverground.js';
 import { withLocalUuids } from './localuuids.js';
 import {
-  addRiverDressing, riverGroundTint, riverTussocks, riverCattails, riverShrubs, riverExtraPads, riverFlowers, riverBankClumps, riverSwaySpots,
+  addRiverDressing, riverGroundTint, riverTussocks, riverCattails, riverShrubs, riverExtraPads, riverFlowers, riverBankClumps, riverSwaySpots, CORNER_COLLIDERS, thinReeds,
 } from './riverdress.js';
 import { marshMist, dragonflies, riverDragonflyHomes, createMarshLife } from './marshlife.js'; import { addFarView } from './riverfar.js'; // the far ridges and clouds (a beauty pass)
 import { phrase } from '../clanphrases.js';
@@ -628,7 +628,7 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /
   // --- the reeds and the lily pads -------------------------------------------------
   const reedSpots = riverReeds();
   const reeds = b.reedBed(reedSpots, seedFromCode('river-reeds'));
-  reeds.name = 'reeds';
+  thinReeds(reeds, 360).name = 'reeds'; // pays for the nature corners: one blade of 360 of the 560 clumps goes
   scene.add(reeds);
   const lilies = b.lilyPads(riverLilyPads(), seedFromCode('river-lilies'));
   lilies.name = 'lilyPads';
@@ -709,13 +709,13 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /
   // --- the camp -------------------------------------------------------------------
   // The clan's den and the leader's rock, in the camp disc (camp.js). Every
   // device draws it, Legacy too, whatever the picks.
-  addCamp(scene, { colliders }, 'river');
+  addCamp(scene, { colliders }, 'river'); for (const c of CORNER_COLLIDERS) addC(c.x, c.z, c.r); // the nature corners' small colliders (rivercorners.js)
 
   // --- the marsh dressing -------------------------------------------------------
   // Mud banks, tussocks, cattails, osiers, flowering lilies, the mossy log and
   // stones: two noCast meshes, looks only. Its uuids come from a local stream
   // so the build's Math.random draws stay what they were.
-  const dress = withLocalUuids('river-dressing', () => addRiverDressing(scene, water.quality));
+  const dress = withLocalUuids('river-dressing', () => addRiverDressing(scene, water.quality, water.reducedMotion));
 
   // --- the marsh's life -----------------------------------------------------------
   // A soft low mist over the water at dusk and sunset, and dragonflies darting
@@ -725,7 +725,7 @@ export function build(/** @type {THREE.Scene} */ scene, { water = {}, wind } = /
     const mist = marshMist(waters, bounds);
     const flies = dragonflies(riverDragonflyHomes());
     scene.add(mist, flies);
-    return { mist, flies };
+    return { mist, flies, corners: dress.corners };
   });
 
   // --- the west strip (bigger areas) ----------------------------------------------

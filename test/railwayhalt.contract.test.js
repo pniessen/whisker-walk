@@ -298,3 +298,10 @@ describe('Railway Halt: the story, The Ticket Cat (slice 4)', () => {
     }
   });
 });
+
+describe('Railway Halt: the signal box roof (world faults 2026-12-23)', () => {
+  it('keeps the roof\'s overhang short, so the follow camera on the veranda stair is not under it', async () => {
+    const { readSource } = await import('./helpers/readsrc.js');
+    expect(readSource('src/world/railwayhaltparts.js')).toMatch(/gable\(kit, M, 'roof', 0x6b5a50, B\.x, top \+ 2\.2, B\.z, B\.w \+ 0\.5, B\.d \+ 0\.2, 0\.9\)/);
+  });
+});

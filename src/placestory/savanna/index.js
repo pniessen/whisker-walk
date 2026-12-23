@@ -20,7 +20,7 @@ export function start(host) {
   const c = { host, S, audio: walk.audio };
   const cued = host.marks; // (?cues=1: the shared marks and ladder replace the glints)
   let beat = /** @type {number} */ (BEAT.SNEAK);
-  /** @type {{ update(dt: number, p: At, sp: number, stalking: boolean): void, targets?(): { x: number, z: number, h?: number }[], found?: boolean, roared?: boolean, home?: boolean, golden?: boolean, phase?: string }} */
+  /** @type {{ update(dt: number, p: At, sp: number, stalking: boolean): void, targets?(): { x: number, z: number, h?: number }[], found?: boolean, roared?: boolean, home?: boolean, golden?: boolean, phase?: string, waiting?: { x: number, z: number } | null }} */
   let stage = createSneak(c);
 
   function enter(/** @type {number} */ next) {

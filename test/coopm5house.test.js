@@ -7,7 +7,7 @@ import { routeFrom, stickFor } from './helpers/couchroute.js';
 // Couch play M5(d): the Old House. Real house build, real plan ground (levels, stairs, ledges), real house life, real
 // player code for both cats, real discovery log and progression; fake pads. Cat two walks the stairs, the dollhouse
 // walls sink and the levels are drawn for BOTH cats (inside the worst-spot ceiling), the east wing's zones draw where
-// either cat is, the finds are the household's, and the save is a solo walk's. The furniture climbs (ledge tops) stay cat one's.
+// either cat is, the finds are the household's, and the save is a solo walk's. The furniture climbs by cat two: coopcross.test.js.
 stubCanvasDocument({ pointerLock: true, measureText: 10 });
 await (await import('../src/world/housestages.js')).loadHouseStages(); // the wing's lazy stage fills the house's wing slots
 const { build } = await import('../src/world/house.js');
