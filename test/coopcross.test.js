@@ -53,9 +53,8 @@ describe.each(PLACES)('%s: every move of the place, by cat two', (place) => {
       expect(c.moves(1).busy, `${h.id}: Cross starts it`).toBe(true);
       settle(1);
       const p = c.mover().body.position;
-      const to = c.landed ?? h;
-      expect(Math.hypot(p.x - to.x1, p.z - to.z1), `${h.id}: the landing`).toBeLessThan(0.6);
-      expect(p.y, `${h.id}: the level`).toBeCloseTo(g.y(to.x1, to.z1), 1);
+      expect(Math.hypot(p.x - h.x1, p.z - h.z1), `${h.id}: the landing`).toBeLessThan(0.6);
+      expect(p.y, `${h.id}: the level`).toBeCloseTo(g.y(h.x1, h.z1), 1);
     }
     expect(c.session.cat.position.distanceTo(one), 'cat one never moved').toBeLessThan(0.01);
     expect(c.session.traversal.busy).toBe(false);
