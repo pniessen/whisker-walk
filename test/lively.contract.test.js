@@ -225,6 +225,43 @@ const WORLDS = {
     },
     water: async () => (await import('../src/world/scottishhighlandsplan.js')).inWater,
   },
+  tidepoolcove: {
+    build: async () => {
+      const { loadTidepoolcoveStages } = await import('../src/world/tidepoolcovestages.js');
+      await loadTidepoolcoveStages();
+      const { build } = await import('../src/world/tidepoolcove.js');
+      return build(new THREE.Scene());
+    },
+    // the sea comes and goes with the real clock: the plan must be dry at the HIGHEST tide (level 1), so the walk is too
+    water: async () => { const { inSea } = await import('../src/world/tidepoolcovetide.js'); return (/** @type {number} */ x, /** @type {number} */ z) => inSea(x, z, 1); },
+  },
+  mangroveboardwalk: {
+    build: async () => {
+      const { loadMangroveboardwalkStages } = await import('../src/world/mangroveboardwalkstages.js');
+      await loadMangroveboardwalkStages();
+      const { build } = await import('../src/world/mangroveboardwalk.js');
+      return build(new THREE.Scene());
+    },
+    water: async () => (await import('../src/world/mangroveboardwalkplan.js')).inWater,
+  },
+  tinytown: {
+    build: async () => {
+      const { loadTinytownStages } = await import('../src/world/tinytownstages.js');
+      await loadTinytownStages();
+      const { build } = await import('../src/world/tinytown.js');
+      return build(new THREE.Scene());
+    },
+    water: async () => (await import('../src/world/tinytownplan.js')).inWater,
+  },
+  starobservatory: {
+    build: async () => {
+      const { loadStarobservatoryStages } = await import('../src/world/starobservatorystages.js');
+      await loadStarobservatoryStages();
+      const { build } = await import('../src/world/starobservatory.js');
+      return build(new THREE.Scene());
+    },
+    water: async () => (await import('../src/world/starobservatoryplan.js')).inWater,
+  },
   windisle: {
     build: async () => {
       const { loadWindisleStages } = await import('../src/world/windislestages.js');
@@ -436,12 +473,12 @@ function walk(area, inWater) {
       todo.push([p, q]);
     }
   }
-  const near = (x, z, r) => {
+  const near = (x, z, r, only) => {
     for (let i = Math.floor((x - r - B.minX) / step); i <= Math.ceil((x + r - B.minX) / step); i++) {
       for (let j = Math.floor((z - r - B.minZ) / step); j <= Math.ceil((z + r - B.minZ) / step); j++) {
         if (i < 0 || j < 0 || i >= nx || j >= nz || !seen[i * nz + j]) continue;
         const [a, b] = xz(i, j);
-        if (Math.hypot(a - x, b - z) <= r) return true;
+        if (Math.hypot(a - x, b - z) <= r && (!only || only(a, b))) return true;
       }
     }
     return false;
@@ -539,6 +576,21 @@ for (const file of files) {
         expect(anchorOf(c, anchors), `cluster at ${c.x},${c.z} stands on open grass`).not.toBe(null);
         expect(new Set(c.pieces.filter((q) => q[0] !== 'stone').map((q) => q[0])).size, `cluster at ${c.x},${c.z}: no piece twice but stones`).toBe(c.pieces.filter((q) => q[0] !== 'stone').length);
       }
+    });
+
+    it('stands every cluster on ground she can walk to, each piece within 0.15 m of the walk\'s height (none over a drop, none in the air)', () => {
+      const gy = (x, z) => area.ground?.y?.(x, z) ?? 0;
+      const bad = [];
+      for (const c of PLAN.clusters ?? []) {
+        const cy = Math.cos(c.yaw ?? 0), sy = Math.sin(c.yaw ?? 0), h = c.y ?? gy(c.x, c.z);
+        if (!reach.near(c.x, c.z, 3.5, (a, b) => Math.abs(gy(a, b) - h) <= 0.15)) bad.push(`${c.x},${c.z}: no ground she reaches within 3.5 m at its height ${h}`);
+        if (c.y != null && Math.abs(c.y - gy(c.x, c.z)) > 0.15) bad.push(`${c.x},${c.z}: y ${c.y} vs the walk ${gy(c.x, c.z)}`);
+        for (const [kind, dx, dz] of c.pieces) {
+          const x = c.x + dx * cy + dz * sy, z = c.z - dx * sy + dz * cy;
+          if (Math.abs(gy(x, z) - h) > 0.15) bad.push(`${c.x},${c.z}: ${kind} at ${x.toFixed(2)},${z.toFixed(2)} stands at walk height ${gy(x, z).toFixed(2)}, the cluster at ${h.toFixed(2)}`);
+        }
+      }
+      expect(bad).toEqual([]);
     });
 
     it('lets her walk to every ground thing, and hop to every high find', () => {

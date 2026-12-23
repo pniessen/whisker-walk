@@ -8,6 +8,7 @@
 import { crumb } from '../diagnostics.js';
 import { cuesOn } from '../cues.js';
 import { onTv } from '../tvseam.js';
+import { touchNow } from '../touchwords.js';
 import { chapterLines, STORY_TEXT, BUTTONS, JOB_CARD_TEXT, JOB_LINES } from './storycardwords.js';
 import { cardsNow, placeStoryCard } from '../placestory/cards.js';
 import { placeStoryHere } from '../placestory/hook.js';
@@ -245,7 +246,7 @@ export function createStoryCard({ doc = globalThis.document, win = globalThis.wi
     title.style.display = ok.style.display = short ? 'none' : '';
     body.textContent = '';
     (short ? [(text.lines[0] ?? '').replace(/^(.*?[.!?])\s.*$/s, '$1')] : text.lines).forEach((l, i) => { const p = doc.createElement('div'); p.textContent = l; if (i === 0) p.style.fontSize = '1.1em'; p.style.marginTop = i ? '0.25em' : '0'; body.appendChild(p); });
-    hint.textContent = touch ? '' : padOf() ? BUTTONS.footerPad : BUTTONS.footerKeys;
+    hint.textContent = touch || touchNow() ? '' : padOf() ? BUTTONS.footerPad : BUTTONS.footerKeys;
   }
   function hideOthers() { for (const e of [...(doc.querySelectorAll?.('[data-arrival-card]') ?? [])]) e.style.display = 'none'; }
   // The page's overlay (the pause card, the Ready? card, a join) is up: the card waits for it, so it never sits over one. Only the overlay's own "hidden" says so: it keeps the
