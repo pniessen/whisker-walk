@@ -304,3 +304,92 @@ describe('Steppe: the story (Where Did the Herd Go?)', () => {
     }
   });
 });
+
+// ---- the horses pass: horses that look like horses (src/world/steppehorses.js) ----------------------------------------------------------------------------------------------------------------------------
+describe('Steppe: the horses', async () => {
+  const HS = await import('../src/world/steppehorses.js');
+  const SL = await import('../src/world/steppelife.js');
+  const H = await import('../src/world/steppeherd.js');
+  const tri = (/** @type {THREE.BufferGeometry} */ g) => (g.index ? g.index.count : g.attributes.position.count) / 3;
+  const live = (/** @type {{x:number,z:number}} */ at, seconds = 1) => {
+    const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera();
+    cam.position.set(at.x, 1.4, at.z);
+    const life = SL.createSteppeLife({ scene });
+    for (let i = 0; i < seconds * 10; i++) life.update(0.1, i / 10, at, cam);
+    const byName = (/** @type {string} */ n) => /** @type {THREE.InstancedMesh} */ (scene.getObjectByName(n));
+    return { scene, life, byName, cam };
+  };
+  const spots = (/** @type {THREE.InstancedMesh} */ m) => { const out = [], M = new THREE.Matrix4(), v = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3(); for (let i = 0; i < m.count; i++) { m.getMatrixAt(i, M); M.decompose(v, q, s); out.push({ x: v.x, z: v.z, s: s.clone() }); } return out; };
+
+  it('builds a near horse from a body, a neck with head and mane, ears, a tail, a back stripe and legs with a hoof, each small enough for the frame', () => {
+    const s = HS.horseShapes();
+    for (const k of ['body', 'neck', 'ears', 'tail', 'stripe', 'leg']) expect([k, tri(s[k]) > 0]).toEqual([k, true]);
+    const each = tri(s.body) + tri(s.neck) + tri(s.ears) + tri(s.tail) + tri(s.stripe) + 4 * tri(s.leg);
+    expect(each).toBeLessThan(450); // 418 when written: twelve of them sit beside the arrival's 39,831-triangle frame
+    const leg = s.leg, pos = leg.attributes.position, col = leg.attributes.color;
+    let lo = 0, hi = 0; for (let i = 0; i < pos.count; i++) { if (pos.getY(i) < pos.getY(lo)) lo = i; if (pos.getY(i) > pos.getY(hi)) hi = i; }
+    expect(col.getX(lo) + col.getY(lo) + col.getZ(lo)).toBeLessThan(col.getX(hi) + col.getY(hi) + col.getZ(hi)); // a dark hoof under the coat
+    expect(tri(HS.midHorse(false))).toBeLessThanOrEqual(48); expect(tri(HS.midHorse(true))).toBeLessThanOrEqual(48);
+  });
+
+  it('has four coats (dun, bay, grey, chestnut) and gives the dun alone its dark back stripe', () => {
+    expect(HS.COATS.length).toBe(4); expect(HS.MANES.length).toBe(4);
+    const herd = H.buildHerd(), near = herd.slice(0, 12);
+    expect(new Set(herd.map((h) => h.coat)).size).toBe(4);
+    const at = H.horsePose(near[0], 1), { byName, life } = live(at);
+    const shaped = byName('steppe-horses').count, stripes = byName('steppe-horse-stripes').count;
+    expect(shaped).toBeGreaterThan(0); expect(stripes).toBeLessThanOrEqual(shaped);
+    expect(byName('steppe-horse-legs').count).toBe(shaped * 4);
+    life.dispose();
+  });
+
+  it('draws the middle herd as lit solids yawed with the walk, never a flat card that turns edge-on', () => {
+    const { byName, life } = live({ x: 188, z: 114 });
+    for (const n of ['steppe-mid-up', 'steppe-mid-down']) {
+      const m = byName(n);
+      expect([n, !!m, /** @type {THREE.Material} */ (m.material).type === 'MeshBasicMaterial']).toEqual([n, true, false]); // lit, so it has a shaded side
+      m.geometry.computeBoundingBox(); const b = /** @type {THREE.Box3} */ (m.geometry.boundingBox);
+      expect([n, b.max.x - b.min.x > 0.2, b.max.z - b.min.z > 0.8]).toEqual([n, true, true]); // a solid with width, not a cut-out
+    }
+    life.dispose();
+  });
+
+  it('never draws a horse inside the eye\'s own few metres, so the camera cannot cut one into spikes', () => {
+    const herd = H.buildHerd(), at = H.horsePose(herd[0], 1);
+    const { byName, life, cam } = live(at);
+    for (const n of ['steppe-horses', 'steppe-mid-up', 'steppe-mid-down']) for (const p of spots(byName(n))) expect([n, Math.hypot(p.x - cam.position.x, p.z - cam.position.z) >= SL.EYE_ROOM - 0.01]).toEqual([n, true]);
+    life.dispose();
+  });
+
+  it('gives the foal longer legs for its size than any grown horse', () => {
+    const herd = H.buildHerd(), foal = herd[1];
+    expect(foal.size).toBeLessThan(0.75);
+    const { byName, life } = live(H.horsePose(foal, 1));
+    const legs = spots(byName('steppe-horse-legs')), body = spots(byName('steppe-horses'));
+    const ratio = body.map((b, i) => legs[i * 4].s.y / b.s.y);
+    expect(Math.max(...ratio)).toBeGreaterThan(1.2); expect(Math.min(...ratio)).toBeCloseTo(1, 5);
+    life.dispose();
+  });
+
+  it('flies the cranes with broad wings and never turns their V over', () => {
+    const c = HS.craneShape(); c.computeBoundingBox(); const b = /** @type {THREE.Box3} */ (c.boundingBox);
+    expect(b.max.x - b.min.x).toBeGreaterThan(b.max.z - b.min.z); // wider in the wing than long in the body
+    const { byName, life } = live({ x: 188, z: 114 }, 6);
+    for (const p of spots(byName('steppe-cranes'))) expect(p.s.y).toBeGreaterThanOrEqual(0);
+    life.dispose();
+  });
+});
+
+// ---- play-test 13: the ford's cue line names what is drawn (the pin), never stones that are not there --------------------------------------------------
+describe('the ford cue (play-test 13)', () => {
+  it('says "at the pin" when the river lies between her and the goal, and the pin is on the near bank, then the far one', async () => {
+    const { steppeCue } = await import('../src/placestory/steppe/cue.js');
+    const { BEAT } = await import('../src/placestory/steppe/beats.js');
+    const { FELT_AT, WEST_BANK, EAST_BANK, wayTo } = await import('../src/placestory/steppe/farplaces.js');
+    const across = wayTo(WEST_BANK, FELT_AT).ford ? WEST_BANK : EAST_BANK; // the side of the river the tent is not on
+    const c = steppeCue({ beat: BEAT.HELLO, cat: { x: across.x + (across === WEST_BANK ? -30 : 30), z: across.z }, sat: false, looked: false, listening: false });
+    expect(c.cueText).toBe('Cross the river at the pin');
+    expect(c.cueText).not.toMatch(/stones/i);
+    expect(Number.isFinite(c.goal.x) && Number.isFinite(c.goal.z)).toBe(true);
+  });
+});

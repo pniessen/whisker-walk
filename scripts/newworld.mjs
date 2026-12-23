@@ -108,6 +108,7 @@ export function generate({ id, name, desc = `${name} (a new world, behind a dev 
       'export const STRINGS = [', '  { points: [[-2.2, 2.6, 22], [2.2, 2.6, 22]], sag: 0.2 },', '];']),
     [`features/worlds/${id}.json`]: cardText(card),
     [`test/budgetworlds/${id}.js`]: budgetText(id, name),
+    [`src/world/lively/plans/${id}.js`]: livelyText(id, name),
   };
   for (const p of Object.keys(creates)) if (exists(p)) throw new Error(`${p} is already there`);
   return { edits: {}, creates };
@@ -120,6 +121,39 @@ function budgetText(id, name) {
 const { load${C}Stages } = await import('../../src/world/${id}stages.js');
 await load${C}Stages(); // ${name}'s stage b is part of its build
 export { build } from '../../src/world/${id}.js';
+`;
+}
+
+/** src/world/lively/plans/<id>.js: the starter lively plan (finds, animals, cats and small things; docs/new-world.md "The lively standard"). */
+function livelyText(id, name) {
+  return `// LIVELY PLAN: ${name.toUpperCase()}. Pure data, read by ../plan.js and ../draw.js; the standard and how to fill this in: docs/new-world.md ("The lively standard").
+// Fill every list to the standard for the place's area, keep everything clear of the story spots, wire it (two lines, docs/new-world.md) and add the world's
+// line to WORLDS in test/lively.contract.test.js. North is -z, east is +x.
+
+/** @type {import('../plan.js').Plan} */
+export const PLAN = {
+  id: '${id}',
+  clusters: [
+    // { x: 4, z: 10, pieces: [['crate', 0, 0], ['sack', 0.7, 0], ['bucket', -0.6, 0.2]] }, // 3 to 7 pieces each, about 12 clusters
+  ],
+  walls: [], // { x0, z0, x1, z1, nx, nz, y0, y1 }: a wall face to dress (nx, nz point out of the wall)
+  roofs: [], // { x0, z0, x1, z1, nx, nz, y }: an eave to dress
+  stacks: [
+    // { id: 'n-low', x: 6, z: -8, kind: 'low' }, { id: 'n-high', x: 7.4, z: -8.8, kind: 'high', label: 'the crate tower', vantage: true },
+  ],
+  finds: [
+    // { id: '${id}-bell', x: 0, z: 0, on: 'n-high', label: 'a little bell' }, { id: '${id}-button', x: -6, z: 4, label: 'a lost button' },
+  ],
+  scenics: [], // { id: '${id}-view', x, z, label: 'the view from the wall' }
+  animals: [], // { type: 'bird', x, z }: existing critter types only
+  moments: [], // { id: '${id}-mouse', label: 'a mouse by the pots', x, z, from: { x, z }, type: 'mouse' }
+  tips: [], // { x, z, piece: 'pot', prompt: 'Tip the pot' }
+  boxes: [], // { x, z }
+  yarn: [], // { x, z }
+  strayCap: 3,
+  strayHomes: [], // { x, z, roam }: as many homes as strayCap, clear of the story cast
+};
+Object.freeze(PLAN);
 `;
 }
 

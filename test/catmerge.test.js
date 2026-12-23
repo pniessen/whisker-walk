@@ -207,6 +207,11 @@ describe('her own cats and outfits, slot by slot', () => {
     expect(r.save.customCats[0].look.coat).toBe('black');
     expect(r.save.sleepingCats).toEqual([]);
   });
+  it('two identical cats: one removed on this device stays removed (its twin in its own slot does not keep it)', () => {
+    const cloud = { customCats: [cat('mine1', 'Twin'), cat('mine2', 'Twin')] };
+    const r = merge({ customCats: [cat('mine1', 'Twin')] }, cloud, { base: trimBase(fresh(cloud)) });
+    expect(r.save.customCats.map((c) => c.id)).toEqual(['mine1']);
+  });
   it('slots she bought stay bought, and outfits fill free slots', () => {
     const wear = (id) => ({ collar: id });
     const collars = Object.entries(CATALOG.accessories).filter(([, a]) => a.slot === 'collar').map(([id]) => id);

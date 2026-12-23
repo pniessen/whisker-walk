@@ -7,13 +7,13 @@ import { Soup } from '../soup.js';
 /** @typedef {import('../landmarkkit.js').Kit} Kit */
 /** @type {Record<string, (k: Kit) => void>} */
 const MARKS = {
-  himalayantrail(k) { // a snowy peak with a stone stair, prayer flags on a line and a small stupa
+  himalayantrail(k) { // a snowy peak with a stone stair, a rope bridge over a gap and a little tea house
     const { x, y, z } = k;
     k.ball(x, y, z - 2.6, 3.6, 0x8a8a96, 3, 6, 1.5); k.ball(x, y + 3.2, z - 2.6, 1.9, 0xf4f8fb, 3, 6, 1.2);
     for (let i = 0; i < 4; i++) k.box(x + 2.4 - i * 0.5, y + i * 0.35, z + 0.6 - i * 0.6, 1.4, 0.35, 0.6, 0xb8b0a0);
-    for (let i = 0; i < 5; i++) k.box(x - 3.6 + i * 0.7, y + 2.4 - Math.abs(i - 2) * 0.15, z + 1.2, 0.5, 0.4, 0.05, [0x3d6fb0, 0xffffff, 0xe5484d, 0x4cc38a, 0xf2d24a][i]);
-    k.box(x - 4, y, z + 1.2, 0.12, 2.6, 0.12, 0x7a5230); k.box(x - 0.7, y, z + 1.2, 0.12, 2.6, 0.12, 0x7a5230);
-    k.ball(x + 3.4, y + 0.5, z + 2.2, 0.8, 0xf3efe6, 3, 6); k.box(x + 3.4, y + 1.2, z + 2.2, 0.2, 0.9, 0.2, 0xd4a020);
+    for (let i = 0; i < 5; i++) k.box(x - 3.6 + i * 0.7, y + 1.4 - Math.abs(i - 2) * 0.08, z + 1.2, 0.6, 0.08, 0.6, 0x8a6a44); // (the bridge's planks, sagging; its ropes:)
+    k.box(x - 2.2, y + 1.9, z + 0.9, 3.6, 0.05, 0.05, 0xc8b48a); k.box(x - 4, y, z + 1.2, 0.12, 2.0, 0.12, 0x7a5230); k.box(x - 0.4, y, z + 1.2, 0.12, 2.0, 0.12, 0x7a5230);
+    k.house(x + 3.4, z + 2.2, 1.6, 1.2, 1.0, 0xe8dcc4, 0x6a4a3a); // (the tea house)
   },
   scottishhighlands(k) { // a grey stone tower house on a heather hill, a loch, a stag's rock and a lone pine
     const { x, y, z } = k;

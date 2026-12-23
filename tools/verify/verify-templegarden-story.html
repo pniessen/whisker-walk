@@ -3,6 +3,7 @@
 <title>Temple Garden slice 3: the story (Moss Sees the Koi), from the cat's eye</title>
 <style>html,body{margin:0;overflow:hidden;background:#000}#say{position:fixed;left:50%;bottom:4%;transform:translateX(-50%);max-width:80%;text-align:center;font:700 20px/1.3 system-ui,sans-serif;color:#fff;background:rgba(20,26,38,0.66);border-radius:12px;padding:8px 14px;text-shadow:0 1px 1px rgba(0,0,0,0.6)}#say:empty{display:none}@media(max-width:600px){#say{font-size:16px;max-width:92%}}</style>
 <div id="say"></div>
+<div id="hud" style="position:fixed;inset:0;pointer-events:none"></div>
 <!-- Temple Garden slice 3 (the story). The built place with its life (Moss, the heron, the koi), and the REAL story started through src/placestory/hook.js and the story host, a scripted cat playing it start to end:
      Moss and her picture bubble, the walk to the bank with Moss at her heels, the sit (what to press), the koi gathered and the heron back on its rock, the fallen leaf, Moss riding it among the koi,
      the veranda with its cushion and the lanterns' late glow, and Moss asleep. The line at the bottom is the story's own prompt or its last spoken line (the real HUD is not drawn here).
@@ -16,6 +17,7 @@
   import { loadTemplegardenStages } from '/src/world/templegardenstages.js';
   import { build } from '/src/world/templegarden.js';
   import { startPlaceStory, loadPlaceStory } from '/src/placestory/hook.js';
+  import { createStoryCues } from '/src/placestory/cuestory.js';
   import * as SR from '/src/placestory/templegarden/beats.js';
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
@@ -69,6 +71,7 @@
   if (!story) throw new Error('no story for templegarden');
   const { running } = await import('/src/placestory/templegarden/index.js');
 
+  const cues = createStoryCues({ place: 'templegarden', cat, ground: area.ground, walk: { camera, audio: {} }, reducedMotion: false, scene, add: (o) => { scene.add(o); return o; }, marks: true, say() {}, session: { fx: { burst() {} } } });
   let clock = 0, heading = 0, fixed = null, prompt = null;
   const place = () => {
     const c = cat.position;
@@ -85,6 +88,7 @@
     life.update(dt, clock, cat.position);
     story.update(dt, (clock += dt), cat.position);
     story.afterCamera?.(dt);
+    cues.update(dt, cat.position, running.now); cues.afterCamera(dt); // (the real cue engine: the pin, the Call rings, the Pillar, the Twinkle)
     const s = { cat: { position: cat.position }, prompt: null };
     story.offer(s, (t) => { prompt = t; });
     if (!s.prompt) prompt = null;
@@ -105,6 +109,12 @@
   const mossP = () => { const m = running.now.moss; return m.mode === 'idle' ? life.state().moss : m; };
   const cam = (at, lk, widen = true) => { const f = widen && innerWidth < 600 ? 1.5 : 1; fixed = { at: [lk[0] + (at[0] - lk[0]) * f, at[1] + (f - 1) * 1.2, lk[2] + (at[2] - lk[2]) * f], look: lk }; place(); };
   const SHOTS = {
+    'cue-t1': () => { fixed = null; put({ x: 0, z: 22 }); toward({ x: 12, z: 18 }); wait(1); }, // the first seconds at the gate
+    'cue-t5': () => { wait(4); },
+    'cue-t10': () => { wait(5); },
+    'cue-way1': () => { stroll({ x: 12, z: 18 }); wait(1.5); }, // the east path's bend
+    'cue-way2': () => { stroll({ x: 14.6, z: 9.1 }); wait(1.5); }, // the pond's east bank
+    'cue-way3': () => { stroll({ x: 14.6, z: -1 }); wait(1.5); }, // by the moss garden
     'moss-calls': () => { // Moss in the moss garden: the blue picture over her head, her look at the far pond
       fixed = null;
       const m = mossP();
@@ -127,7 +137,9 @@
       cam([SR.BANK.x + 5.0, gy(SR.BANK.x, SR.BANK.z) + 2.3, SR.BANK.z - 0.6], [SR.BANK.x - 1.4, gy(SR.BANK.x, SR.BANK.z) + 0.8, SR.BANK.z + 0.4]);
       wait(0.5);
     },
+    'cue-2sit': () => { fixed = null; stroll({ x: SR.BANK.x + 3, z: SR.BANK.z + 3.5 }); wait(2.5); }, // step 2.sit: the mark on the bank, seen from a few steps off
     'sitting': () => { // she presses, and sits very still
+      stroll(SR.BANK); wait(0.5);
       press(); wait(2.5);
       cam([SR.BANK.x + 3.2, gy(SR.BANK.x, SR.BANK.z) + 1.5, SR.BANK.z + 2.4], [SR.FLOAT.x, 0.3, SR.FLOAT.z - 0.5]);
     },
@@ -140,6 +152,7 @@
       cam([-4.5, 2.2, 1.0], [-10, 0.8, -3.2]);
       wait(0.5);
     },
+    'cue-3leaf': () => { fixed = null; wait(12, () => running.now.beat >= 3); put({ x: -4, z: 9.1 }); toward({ x: SR.LEAF.x, z: SR.LEAF.z }); wait(2.5); }, // step 3.leaf: from the pond's west path
     'leaf': () => { // the fallen leaf by the grove path, glowing, with its picture
       fixed = null;
       catAt({ x: SR.LEAF.x + 3.6, z: SR.LEAF.z - 3.2 }, SR.LEAF, 0.6);
@@ -199,6 +212,6 @@
     renderer.render(scene, camera);
     return name;
   };
-  window.__stats = () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, beat: running.now.beat, moss: running.now.moss, state: running.now.state, prompt, line: lastLine.slice(0, 60) });
+  window.__stats = () => ({ open: cues.open, cueNow: running.now.cue?.()?.key ?? null, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, beat: running.now.beat, moss: running.now.moss, state: running.now.state, prompt, line: lastLine.slice(0, 60) });
   window.__ready = true;
 </script>

@@ -118,7 +118,8 @@ describe('Red Rock Desert: the life (slice 2)', () => {
     LM.stayPose(LP.LIZARD_SPOT, 0.9, 2, 10, { x: LP.LIZARD_SPOT.x + 2, z: LP.LIZARD_SPOT.z }, o); expect(Math.abs(o.head)).toBeGreaterThan(0.3);
   });
   it('places the animals the plan counts (the far bighorn, kit fox and horses wait for a later slice), nothing else', () => {
-    const life = build(new THREE.Scene()).life({}), names = life.group.children.map((c) => c.name);
+    const life = build(new THREE.Scene()).life({}), all = life.group.children.map((c) => c.name), names = all.filter((n) => n !== 'redrockdesert:plants');
+    expect(all.filter((n) => n === 'redrockdesert:plants')).toHaveLength(1); // the plants ride with the life (look round two), one object
     expect(names).toEqual(['mosey', 'skitter', 'jackrabbit1', 'jackrabbit2', 'jackrabbit3', 'raven-flats', 'raven-windows', 'lizard', 'wren'].map((n) => 'redrockdesert:' + n));
     expect(LP.LIFE_COUNTS.tortoises + LP.LIFE_COUNTS.roadrunners + LP.LIFE_COUNTS.jackrabbits + LP.LIFE_COUNTS.ravens + LP.LIFE_COUNTS.lizards + LP.LIFE_COUNTS.wrens).toBe(names.length);
     life.dispose();
@@ -226,7 +227,7 @@ describe('Red Rock Desert: the story (The First Water)', async () => {
     const card = JSON.parse(readFileSync(new URL('../features/worlds/redrockdesert.json', import.meta.url), 'utf8'));
     expect(card.row).toMatchObject({ flag: null, gate: null, map: null, storyPlace: true, storyRecord: 'redrockdesert', walksKey: 'redrockdesert', jobs: 'src/jobs/places/redrockdesert.js' });
     expect(card.edition.switches).toEqual(['?redrockdesert']);
-    expect(card.edition.default).toMatch(/^off; \?redrockdesert=1/);
+    expect(card.edition.default).toMatch(/^on for everyone.*\?redrockdesert=0 turns it off/);
     const src = ['index', 'beats', 'props', 'cue', 'spots', 'words', 'actors'].map((f) => readSource(`src/placestory/redrockdesert/${f}.js`)).join('\n');
     expect(src).not.toMatch(/host\.(advance|finish|part|rank|setFlags|keep|best|time|setSlot)\b|savePlaceStory|writePlaceStory/);
     expect(src).not.toMatch(/Math\.random\(|performance\.now\(|Date\.now\(/);
@@ -361,6 +362,27 @@ describe('Red Rock Desert: the story (The First Water)', async () => {
       expect(text).toMatch(/^(E — )?[A-Z]/);
     }
     for (const id of ids.filter((i) => i.includes('.story.'))) expect(phrase(id).length, id).toBeLessThanOrEqual(150);
+  });
+
+  it('says so, and marks the guide herself, while the guide waits for a cat that ran ahead (play-test 13)', () => {
+    const r = rig();
+    r.at({ x: SP.MOSEY_HOME.x - 1.5, z: SP.MOSEY_HOME.z }); r.frame(); r.press();
+    expect(r.story.beat).toBe(BEAT.TO_POOL);
+    r.at({ x: SP.POOL_SPOT.x, z: SP.POOL_SPOT.z }); r.frames(1); // she ran ahead to the pool: Mosey is far behind
+    expect(r.said.filter((l) => l === phrase('redrockdesert.story.waits.mosey')).length).toBe(1);
+    const mosey = r.story.state.mosey, cue = r.story.cue();
+    expect(cue.goal).toEqual({ x: mosey.x, z: mosey.z });
+    expect(cue.cueText).toBe('Mosey is waiting for you');
+    expect(r.story.targets()).toEqual([{ x: mosey.x, z: mosey.z }]);
+    r.at({ x: mosey.x + 1, z: mosey.z }); r.frame(); // back beside her: the pin goes to the pool again
+    expect(r.story.cue().goal).toEqual({ x: SP.POOL_SPOT.x, z: SP.POOL_SPOT.z });
+  });
+
+  it('names each guide in the waiting line and the cue, and never calls Rusk "her" (play-replay 13b)', () => {
+    for (const g of ['mosey', 'skitter', 'rusk']) expect(phrase(`redrockdesert.story.waits.${g}`)).toContain(g[0].toUpperCase() + g.slice(1));
+    expect(phrase('redrockdesert.story.waits.rusk')).not.toMatch(/\b(her|she|him|he)\b/i);
+    expect(redrockCue({ beat: BEAT.GAP, waiting: true, guide: 'skitter', goal: { x: 0, z: 0 }, caller: null, n: 0 })?.cueText).toBe('Skitter is waiting for you');
+    expect(redrockCue({ beat: BEAT.WREN, waiting: true, guide: 'rusk', goal: { x: 0, z: 0 }, caller: null, n: 0 })?.cueText).toBe('Rusk is waiting for you');
   });
 
   it('puts the weather and the pictures back as it found them when the walk ends', () => {
@@ -729,5 +751,34 @@ describe('Red Rock Desert: the wild animals (beauty pass)', () => {
     expect(src.replace(/\/\/.*$/gm, '')).not.toMatch(/coyote|fox|person|people|child|human|petroglyph|pictograph/i);
     expect(readSource('src/world/redrockdesertstageb.js') + readSource('src/world/redrockdesert.js')).not.toMatch(/natureanimals/);
     expect(readSource('src/world/redrockdesertstagec.js')).toMatch(/natureanimals\.js/);
+  });
+});
+
+import { mudPlates } from '../src/placestory/redrockdesert/mudplates.js';
+describe('Red Rock Desert: look round two (2026-12-23): pads, joints, tracks, taller fins, a cracked pool and a warm bounce', () => {
+  const ground = readSource('src/world/redrockdesertgroundkit.js');
+  it('paints pale slickrock pads with dark joints and a line of paw prints into the open flats', () => {
+    expect(ground).toMatch(/near: padGap[^\n]*colour: 0x/);
+    expect(ground).toMatch(/near: jointGap[^\n]*colour: 0x/);
+    expect(ground).toMatch(/near: trackGap[^\n]*colour: 0x/);
+    expect(ground).toMatch(/const PADS = \[/);
+  });
+  it('draws the fins taller than the plan but keeps the plan\'s colliders, and bounces warm light into the shade', () => {
+    expect(readSource('src/world/redrockdesertstageb.js')).toMatch(/F\.h \* 1\.3/);
+    const area = readSource('src/world/redrockdesert.js');
+    const m = area.match(/groundBounce: 0x([0-9a-f]{6})/);
+    expect(m).toBeTruthy();
+    const n = parseInt(/** @type {RegExpMatchArray} */ (m)[1], 16);
+    expect((n >> 16) - (n & 255), 'warm').toBeGreaterThan(60);
+    expect(area).toMatch(/mapGround: P\.LOOK\.sand/);
+  });
+  it('cracks the pool into flat plates that leave a hole for the last puddle, the same every time', () => {
+    const a = mudPlates(), b = mudPlates(), pos = a.getAttribute('position');
+    expect(pos.count).toBeGreaterThan(300);
+    expect(Array.from(/** @type {Float32Array} */ (pos.array))).toEqual(Array.from(/** @type {Float32Array} */ (b.getAttribute('position').array)));
+    for (let i = 0; i < pos.count; i++) {
+      expect(Math.abs(pos.getY(i))).toBeLessThan(0.01);
+      expect(Math.hypot(pos.getX(i) + 0.95, pos.getZ(i) - 0.35), 'the puddle stays open').toBeGreaterThan(0.75);
+    }
   });
 });

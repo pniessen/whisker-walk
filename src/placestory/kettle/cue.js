@@ -9,8 +9,8 @@ import { BEAT, IVY_AT, DECK_RANGER_AT, DECK_AT, HELLO_SPOTS } from './beats.js';
  */
 export function kettleCue(n) {
   if (n.beat === BEAT.HUT) return { key: '1.hut', goal: IVY_AT, caller: IVY_AT, cueText: 'Ranger Ivy, at the ranger hut' };
-  if (n.beat === BEAT.HELLOS) { const s = HELLO_SPOTS[n.next].plate; return { key: `2.plate.${n.next}`, goal: s, caller: IVY_AT, cueText: 'A paw plate on the boardwalk, beside a small vent' }; }
-  if (n.beat === BEAT.BIG && !n.geyserDone) return { key: '3.deck', goal: DECK_AT, caller: DECK_RANGER_AT, cueText: 'The viewing deck, facing the big geyser' };
-  if (n.beat === BEAT.BIG) return { key: '3.stamp', goal: DECK_RANGER_AT, caller: DECK_RANGER_AT, cueText: 'The ranger on the deck, with the map stamp' };
+  if (n.beat === BEAT.HELLOS) { const s = HELLO_SPOTS[n.next].plate; return { key: `2.plate.${n.next}`, goal: s, caller: IVY_AT, cueText: 'Stand on the paw plate (the ring) on the boardwalk, beside a small vent' }; }
+  if (n.beat === BEAT.BIG && !n.geyserDone) return { key: '3.deck', goal: DECK_AT, caller: DECK_RANGER_AT, cueText: 'Walk onto the viewing deck and wait: the big geyser will go' };
+  if (n.beat === BEAT.BIG) return { key: '3.stamp', goal: DECK_RANGER_AT, caller: DECK_RANGER_AT, cueText: 'The geyser has gone: go to the ranger on the deck and press E for the map stamp' };
   return null; // (the basin is told: she only watches, and the big one goes when she likes)
 }

@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { stubCanvasDocument } from './helpers/canvas.js';
 import { readSource } from './helpers/readsrc.js';
 import * as P from '../src/world/parisplan.js';
+import * as T from '../src/world/paristowerplan.js';
 import { validateGround } from '../src/ground.js';
 import { hash01 } from '../src/world/hashmath.js';
 
@@ -85,7 +86,7 @@ describe('The Zinc Quays (Paris): the plan', () => {
 // Slice 1 (the layout): the world builder USES the plan: the walk on the real ground (the quay 1.5 m up, the stairs, the footbridge's arch), the built place and its budget, the seams.
 // ---------------------------------------------------------------------------------------------------------------------------------------------------------------------
 const G = P.PARIS_GROUND;
-const allColliders = P.quaysColliders();
+const allColliders = [...P.quaysColliders(), ...T.lawnColliders()]; // the town's and the tower lawn's (paristowerplan.js)
 /** The cells a cat WALKING can stand on from the spawn, on the real ground: 0.25 m grid, eight neighbours, each step asked of the ground's own canStep and of the colliders. */
 function walk(spawn = P.PARIS_SPAWN, step = 0.25) {
   const nx = Math.round((B.maxX - B.minX) / step) + 1, nz = Math.round((B.maxZ - B.minZ) / step) + 1;
@@ -115,6 +116,8 @@ const walked = walk();
 describe('The Zinc Quays (Paris): the walk on the real ground', () => {
   it('has a ground the walk accepts (no strip steeper than 1 in 3), the quay 1.5 m up, and a footbridge that humps 1.6 m over the river and lands level with the quay', () => {
     expect(validateGround(P.parisGroundSpec())).toEqual([]);
+    // only the tower's cat-only beams (scramble) use the plan's higher cap; every other floor keeps 1 in 3
+    expect(validateGround({ ...P.parisGroundSpec(), maxGrade: undefined, strips: P.parisGroundSpec().strips.filter((s) => !('scramble' in s)) })).toEqual([]);
     expect(G.y(0, 31)).toBe(1.5);
     expect(G.y(-30, 4)).toBe(0);
     expect(G.y(-8, -25)).toBe(0);
@@ -185,7 +188,7 @@ describe('The Zinc Quays (Paris): the built place', () => {
   const area = build(scene);
   it('is the plan\'s place: name, bounds, spawn, colliders, the ground, no water to swim, no life, no strays', () => {
     expect(area.name).toBe('The Zinc Quays');
-    expect(area.bounds).toEqual(P.PARIS_BOUNDS);
+    expect(area.bounds).toEqual(T.PARIS_WALK_BOUNDS);
     expect(area.spawn).toEqual(P.PARIS_SPAWN);
     expect(area.colliders).toEqual(allColliders);
     expect(area.ground).toBe(G);
@@ -206,7 +209,7 @@ describe('The Zinc Quays (Paris): the built place', () => {
     const water = /** @type {THREE.Mesh} */ (scene.getObjectByName('paris:water'));
     expect(water.geometry.attributes.position.count / 3).toBeLessThanOrEqual(8); // two flat quads: one for the river, one for its paler run
   });
-  it('draws the far tower plain and unlit: a flat card, an unlit material with no map, no emissive and no alpha, no light anywhere in the scene, and it is out of bounds', () => {
+  it('draws the far tower plain and unlit: a flat card, an unlit material with no map, no emissive and no alpha, no light anywhere in the scene, and it stands as the real tower’s far form on its own lawn', () => {
     const tower = /** @type {THREE.Mesh} */ (scene.getObjectByName('parisb:tower'));
     const m = /** @type {THREE.MeshBasicMaterial} */ (tower.material);
     expect(m.isMeshBasicMaterial).toBe(true);
@@ -218,7 +221,7 @@ describe('The Zinc Quays (Paris): the built place', () => {
     expect(/** @type {any} */ (m).emissive).toBeUndefined();
     scene.traverse((o) => { expect(/** @type {any} */ (o).isLight, o.name).not.toBe(true); });
     const box = new THREE.Box3().setFromObject(tower);
-    expect(box.max.x).toBeLessThan(P.PARIS_BOUNDS.minX - 100); // far in the west
+    expect((box.min.x + box.max.x) / 2).toBeCloseTo(T.TOWER.x, 0); expect((box.min.z + box.max.z) / 2).toBeCloseTo(T.TOWER.z, 0); expect(box.max.z - box.min.z).toBeGreaterThan(2 * T.TOWER.half - 1); // on the tower's own spot, as broad as its foot (the lazy stage hides it, test below)
     expect(box.max.y - box.min.y).toBeCloseTo(P.HORIZON.tower.h, 0);
   });
   it('draws the round lamp globes in white, never gold, and the sky in the plan\'s golden hour', () => {
@@ -680,7 +683,7 @@ describe('The Zinc Quays: rock and bark (beauty pass)', async () => {
     const tris = sum(ms.map(trisOf));
     expect(tris, `rock and bark triangles ${tris}`).toBeLessThanOrEqual(2500);
     for (const m of ms) expect(/** @type {THREE.Mesh} */ (m).castShadow).toBe(false);
-    expect(a.colliders).toEqual(P.quaysColliders());
+    expect(a.colliders).toEqual(allColliders);
   });
   it('draws no tree skin at all (the trees belong to the big-plants pass)', () => {
     expect(RBK.chosenTrunks).toBeUndefined();
@@ -977,7 +980,7 @@ describe('The Zinc Quays: light and colour (beauty pass)', async () => {
     expect(total(s), `light triangles ${total(s)}`).toBeLessThanOrEqual(500);
     for (const m of ms) expect(/** @type {THREE.Mesh} */ (m).castShadow).toBe(false);
     expect(/** @type {any} */ (ms[0]).material.blending).toBe(THREE.MultiplyBlending);
-    expect(build(new THREE.Scene()).colliders).toEqual(P.quaysColliders());
+    expect(build(new THREE.Scene()).colliders).toEqual(allColliders);
   });
   it('keeps every shade at most a tenth darker at its centre and every disc round (12 sides or more)', () => {
     const { shade } = LT.lightBuffers(1);
@@ -1182,6 +1185,235 @@ describe('The Zinc Quays: the wild animals (beauty pass, the shared nature kit, 
   });
 });
 
+// ---------------------------------------------------------------------------------------------------------------------------------------------------------------------
+// The iron tower she can explore (paristowerplan.js, the owner 2026-12-22): the lawn, the stair, both platforms and back, on the real stacked ground.
+// ---------------------------------------------------------------------------------------------------------------------------------------------------------------------
+/** Every (cell, floor) a cat WALKING reaches from a start, over the whole walk: 0.5 m grid, eight neighbours, the ground focused on the floor she stands on. */
+function walk3d(start, startY = 0, step = 0.5) {
+  const W = T.PARIS_WALK_BOUNDS;
+  const nx = Math.round((W.maxX - W.minX) / step) + 1, nz = Math.round((W.maxZ - W.minZ) / step) + 1;
+  const free = new Int8Array(nx * nz); // 0 unknown, 1 free, -1 blocked
+  const at = (i, j) => [W.minX + i * step, W.minZ + j * step];
+  const ok = (i, j) => {
+    const k = i * nz + j;
+    if (!free[k]) { const [x, z] = at(i, j); free[k] = allColliders.every((c) => Math.hypot(x - c.x, z - c.z) >= c.r + CAT_R) && !P.inWater(x, z) ? 1 : -1; }
+    return free[k] > 0;
+  };
+  const seen = new Set(), out = [];
+  const key = (i, j, y) => i + ',' + j + ',' + Math.round(y * 4);
+  const s = [Math.round((start.x - W.minX) / step), Math.round((start.z - W.minZ) / step), startY];
+  const stack = [s];
+  seen.add(key(s[0], s[1], s[2]));
+  while (stack.length) {
+    const [i, j, y] = stack.pop();
+    const [x, z] = at(i, j);
+    out.push({ x, z, y });
+    for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+      const p = i + di, q = j + dj;
+      if (p < 0 || q < 0 || p >= nx || q >= nz || !ok(p, q)) continue;
+      const [x2, z2] = at(p, q);
+      G.focus(y, x, z);
+      if (!G.canStep(x, z, x2, z2)) continue;
+      const y2 = G.y(x2, z2);
+      const k = key(p, q, y2);
+      if (seen.has(k)) continue;
+      seen.add(k);
+      stack.push([p, q, y2]);
+    }
+  }
+  G.focus(Infinity, 0, 0);
+  return out;
+}
+
+describe('The Zinc Quays: the iron tower she can explore (paristowerplan.js)', () => {
+  const up = walk3d(P.PARIS_SPAWN, G.y(P.PARIS_SPAWN.x, P.PARIS_SPAWN.z));
+  const near = (cells, x, z, y, d = 0.8) => cells.some((c) => Math.hypot(c.x - x, c.z - z) <= d && Math.abs(c.y - y) < 0.3);
+  const t = (u, v) => T.towerXZ(u, v);
+  it('stands about 26 m across and 55 to 65 m tall, on a lawn west of the garden that the walk takes in; its foot is a 20 to 30 s walk from the bridge', () => {
+    const across = 2 * T.TOWER.foot + T.TOWER.footSize;
+    expect(across).toBeGreaterThanOrEqual(24);
+    expect(across).toBeLessThanOrEqual(28);
+    expect(T.TOWER.top).toBeGreaterThanOrEqual(55);
+    expect(T.TOWER.top).toBeLessThanOrEqual(65);
+    const W = T.PARIS_WALK_BOUNDS, L = T.LAWN;
+    for (const k of ['minX', 'maxX', 'minZ', 'maxZ']) expect(Math.abs(W[k])).toBeGreaterThanOrEqual(Math.abs(P.PARIS_BOUNDS[k])); // the old town stays inside
+    expect(L.minX).toBeGreaterThanOrEqual(W.minX);
+    expect(T.TOWER.x - T.TOWER.half).toBeGreaterThan(L.minX);
+    expect(T.TOWER.x + T.TOWER.half).toBeLessThan(L.maxX);
+    let len = Math.hypot(T.LAWN_WALK[0][0] - P.FOOTBRIDGE.x, T.LAWN_WALK[0][1] - P.FOOTBRIDGE.deck.minZ); // the bridge's north end to the lawn walk
+    for (const [x0, z0, x1, z1] of T.LAWN_WALK) len += Math.hypot(x1 - x0, z1 - z0);
+    const toFoot = len - (T.TOWER.x + T.TOWER.half - T.LAWN_WALK[2][2]); // the walk stops at the tower's floor
+    expect(toFoot / 3.2).toBeGreaterThan(20);
+    expect(toFoot / 3.2).toBeLessThan(30);
+  });
+  it('lets her walk from the spawn over the bridge, along the lawn, between the legs, up the stair to platform 1, round it, and up the girders to platform 2', () => {
+    expect(near(up, t(0, -15).x, t(0, -15).z, 0)).toBe(true); // the lawn by the lift
+    expect(near(up, t(0, 0).x, t(0, 0).z, 0)).toBe(true); // between the legs, under the arches
+    expect(near(up, t(-5.2, 8).x, t(-5.2, 8).z, 0)).toBe(true); // the stair's foot
+    for (const [u, v] of [[0, -9], [9, 0], [0, 11.4], [-9, 0], [-6.6, -6.6], [6.6, 6.6], [-6.6, 6.6], [6.6, -6.6]]) expect(near(up, t(u, v).x, t(u, v).z, T.TOWER.p1.y), "p1 " + u + "," + v).toBe(true);
+    for (const [u, v] of [[-9, -9], [9, 9], [-9, 9], [9, -9]]) expect(near(up, t(u, v).x, t(u, v).z, T.TOWER.p1.y), "leg at p1 " + u + "," + v).toBe(false); // the legs pass through the deck: she walks round them
+    for (const [u, v] of [[0, -4.4], [4.4, 0], [0, 4.4], [-4.4, 0]]) expect(near(up, t(u, v).x, t(u, v).z, T.TOWER.p2.y), 'p2 ' + u + ',' + v).toBe(true);
+    for (const s of T.TOWER_SPOTS) expect(near(up, s.x, s.z, s.y, 1.2), s.id).toBe(true);
+  });
+  it('lets her walk back down from platform 2 to the spawn, and keeps every walked cell inside the walk and every raised one on the tower', () => {
+    const look = T.TOWER_SPOTS.find((s) => s.id === 'look');
+    const down = walk3d(look, look.y);
+    expect(near(down, P.PARIS_SPAWN.x, P.PARIS_SPAWN.z, G.y(P.PARIS_SPAWN.x, P.PARIS_SPAWN.z))).toBe(true);
+    const W = T.PARIS_WALK_BOUNDS;
+    const out = up.filter((c) => !(c.x >= W.minX && c.x <= W.maxX && c.z >= W.minZ && c.z <= W.maxZ));
+    expect(out).toEqual([]);
+    const loose = up.filter((c) => c.y > 2 && Math.max(Math.abs(c.x - T.TOWER.x), Math.abs(c.z - T.TOWER.z)) > T.TOWER.p1.outer + 0.01);
+    expect(loose).toEqual([]);
+  });
+  it('never drops her: from every raised cell she reaches, a 0.6 m step any way is refused or lands within half a metre of where she stood', () => {
+    const bad = [];
+    for (const c of up) {
+      if (c.y < 1) continue;
+      for (let a = 0; a < 8; a++) {
+        const x2 = c.x + 0.6 * Math.cos((a * Math.PI) / 4), z2 = c.z + 0.6 * Math.sin((a * Math.PI) / 4);
+        G.focus(c.y, c.x, c.z);
+        if (G.canStep(c.x, c.z, x2, z2) && Math.abs(G.y(x2, z2) - c.y) > 0.5) bad.push([c.x, c.z, c.y, a]);
+      }
+    }
+    G.focus(Infinity, 0, 0);
+    expect(bad).toEqual([]);
+  });
+});
+
+describe('The Zinc Quays: the iron tower drawn and alive (paristower.js, paristowerlife.js)', async () => {
+  const TL = await import('../src/world/paristowerlife.js');
+  const { loadParisTower } = await import('../src/world/parisstages.js');
+  const { phrase } = await import('../src/clanphrases.js');
+  /** The whole place's life, a fake session and camera, and a way to run frames until the tower is up. */
+  async function make(ctx = {}) {
+    const sc = new THREE.Scene(), a = build(sc), heard = [];
+    const audio = new Proxy({}, { get: (_, k) => () => heard.push(k) });
+    const player = { perchY: 0, halt() {}, inputActive: false };
+    const life = a.life({ scene: sc, tier: null, audio, player, ...ctx });
+    const cat = new THREE.Vector3(P.PARIS_SPAWN.x, 0, P.PARIS_SPAWN.z), camera = new THREE.PerspectiveCamera();
+    const session = { cat: { position: cat }, ground: G, perched: null, perchHold: null, idleTime: 0 };
+    let t = 0;
+    const frames = (n, dt = 1 / 60) => { for (let i = 0; i < n; i++) life.update(dt, (t += dt), cat, camera, session); };
+    const ask = async () => { cat.set(T.TOWER_FETCH_X - 2, 0, -12); frames(1); await loadParisTower(); await Promise.resolve(); };
+    const draw = async () => { await ask(); for (let i = 0; i < 400 && !life.tower().drawn; i++) frames(1); };
+    return { sc, life, cat, camera, session, player, heard, frames, ask, draw };
+  }
+  const movers = (sc) => {
+    const out = {};
+    sc.getObjectByName('paristower').traverse((o) => { if (/^paristower:/.test(o.name)) out[o.name] = [...o.position.toArray(), o.rotation.x, o.rotation.y, o.rotation.z, ...o.scale.toArray()].map((v) => v.toFixed(3)).join() + o.visible; });
+    return out;
+  };
+  it('is not fetched until she walks into the garden; then it draws in short steps, and the far card goes in the same frame the real tower shows (never both)', async () => {
+    const m = await make();
+    m.frames(30);
+    expect(m.life.tower().drawn).toBe(false);
+    expect(m.sc.getObjectByName('paristower')).toBeUndefined();
+    const far = m.sc.getObjectByName('parisb:tower');
+    expect(far.visible).toBe(true);
+    await m.ask();
+    let both = 0, n = 0;
+    for (; n < 400 && !m.life.tower().drawn; n++) { m.frames(1); if (m.life.tower().drawn && far.visible) both++; }
+    expect(m.life.tower().drawn).toBe(true);
+    expect(n).toBeGreaterThan(3); // drawn over several frames, not one long one
+    expect(far.visible).toBe(false);
+    expect(both).toBe(0);
+    m.life.dispose();
+    expect(m.sc.getObjectByName('paristower')).toBeUndefined();
+  });
+  it('keeps to the iPad budget: at most 17 draws, 3 shadow casters and 31,000 triangles (low: 23,000), and the fine lattice hides far off', async () => {
+    const m = await make(), low = await make({ tier: { bare: true } });
+    await m.draw(); await low.draw();
+    const i = m.life.tower().info, l = low.life.tower().info;
+    expect(i.meshes).toBeLessThanOrEqual(17);
+    expect(i.casters).toBeLessThanOrEqual(3);
+    expect(i.triangles).toBeLessThanOrEqual(31000);
+    expect(l.triangles).toBeLessThanOrEqual(23000);
+    const fine = () => { const v = []; m.sc.getObjectByName('paristower').traverse((o) => { if (o.isMesh && /fine/.test(o.name)) v.push(o.visible); }); return v; };
+    expect(fine().length).toBeGreaterThan(0);
+    m.camera.position.set(40, 10, 20); m.frames(1);
+    expect(fine().every((v) => !v)).toBe(true);
+    m.life.dispose(); low.life.dispose();
+  });
+  it('stays unlit at night (spec section 4): no light, no glowing material, no emissive map, no sparkle in the tower or its life', async () => {
+    const m = await make();
+    await m.draw();
+    m.sc.getObjectByName('paristower').traverse((o) => {
+      expect(o.isLight, o.name).toBeFalsy();
+      for (const mat of [o.material].flat().filter(Boolean)) {
+        expect(mat.emissiveMap ?? null, o.name).toBeNull();
+        if (mat.emissive) expect(mat.emissive.getHex(), o.name).toBe(0);
+        expect(mat.blending ?? THREE.NormalBlending, o.name).not.toBe(THREE.AdditiveBlending);
+      }
+    });
+    for (const f of ['src/world/paristower.js', 'src/world/paristowerlife.js', 'src/world/paristowerplan.js']) expect(readSource(f), f).not.toMatch(/PointLight|SpotLight|RectAreaLight|emissive|AdditiveBlending|sparkle|glow|THREE\.Points|Math\.random\(|Date\.now\(/i);
+    m.life.dispose();
+  });
+  it('answers every E spot: each says what to press, answers with something seen and an existing sound, and the words name no real place', async () => {
+    const m = await make();
+    await m.draw();
+    for (const s of T.TOWER_SPOTS) {
+      const line = m.life.promptAt(new THREE.Vector3(s.x + s.reach * 0.7, s.y, s.z));
+      expect(line, s.id).toBe(TL.SPOT_PROMPTS[s.id]());
+      expect(line).toMatch(/^E — [a-z ]+$/);
+      expect(line).not.toMatch(/paris|france|french|eiffel|fall|danger/i);
+      m.cat.set(s.x, s.y, s.z); m.frames(1);
+      const before = movers(m.sc), cam = m.camera.position.clone(), heard = m.heard.length;
+      m.life.promptAt(m.cat);
+      expect(m.life.interact(), s.id).toBe(s.id);
+      m.frames(40);
+      const after = movers(m.sc);
+      const moved = Object.keys(before).filter((k) => before[k] !== after[k]).length + (m.camera.position.distanceTo(cam) > 0.05 ? 1 : 0);
+      expect(moved, `${s.id} answers with something seen`).toBeGreaterThan(0);
+      expect(m.heard.length, `${s.id} answers with a sound`).toBeGreaterThan(heard);
+      m.player.inputActive = true; m.frames(60 * 16); m.player.inputActive = false;
+    }
+    expect(m.life.promptAt(new THREE.Vector3(T.TOWER.x + 40, 0, T.TOWER.z))).toBeNull();
+    m.life.dispose();
+  });
+  it('rides the basket lawn, platform 1, platform 2, then all the way down, carrying her seated and leaving her on the stop’s own floor', async () => {
+    const m = await make();
+    await m.draw();
+    const S = T.LIFT.stops;
+    expect(S.map((s) => s.y)).toEqual([0, T.TOWER.p1.y, T.TOWER.p2.y]);
+    for (const [from, to] of [[0, 1], [1, 2], [2, 0]]) {
+      m.cat.set(S[from].x, S[from].y, S[from].z); m.frames(1);
+      const lift = m.life.lift(m.cat);
+      expect(lift.line, `stop ${from}`).toBe(phrase(to > from ? 'paris.prompt.towerLiftUp' : 'paris.prompt.towerLiftDown'));
+      lift.then();
+      let seated = true;
+      for (let i = 0; i < 60 * 30 && m.life.tower().basketAt !== to; i++) { m.frames(1); if (m.life.tower().riding && !m.session.perched) seated = false; }
+      expect(seated).toBe(true);
+      expect(m.life.tower().basketAt).toBe(to);
+      expect(Math.hypot(m.cat.x - S[to].x, m.cat.z - S[to].z)).toBeLessThan(0.05);
+      expect(m.cat.y).toBeCloseTo(S[to].y, 1);
+      expect(m.session.perched).toBeNull();
+      G.focus(m.cat.y, m.cat.x, m.cat.z);
+      expect(G.y(m.cat.x, m.cat.z)).toBeCloseTo(S[to].y, 1);
+      G.focus(Infinity, 0, 0);
+    }
+    expect(m.life.lift(new THREE.Vector3(S[0].x + 6, 0, S[0].z))).toBeNull();
+    m.life.dispose();
+  });
+  it('calls the basket to her when it waits at another stop, and the sit-and-look turns the camera slowly round her until she moves', async () => {
+    const m = await make();
+    await m.draw();
+    const S = T.LIFT.stops;
+    m.cat.set(S[1].x, S[1].y, S[1].z); m.frames(1);
+    m.life.lift(m.cat).then();
+    for (let i = 0; i < 60 * 30 && m.life.tower().basketAt !== 2; i++) m.frames(1);
+    expect(m.life.tower().basketAt).toBe(2);
+    const look = T.TOWER_SPOTS.find((s) => s.id === 'look');
+    m.cat.set(look.x, look.y, look.z); m.life.promptAt(m.cat); m.life.interact();
+    expect(m.life.tower().looking).toBe(true);
+    m.frames(60 * 3); const a = m.camera.position.clone(); m.frames(60 * 3);
+    expect(m.camera.position.distanceTo(a)).toBeGreaterThan(0.1);
+    expect(m.camera.position.distanceTo(a)).toBeLessThan(4);
+    m.player.inputActive = true; m.frames(1);
+    expect(m.life.tower().looking).toBe(false);
+    m.life.dispose();
+  });
+});
+
 describe('The Zinc Quays (Paris) beauty pass: Zinc is a real cat (zinccat.js)', () => {
   const SRC = () => readSource('src/placestory/paris/zinccat.js');
   const heightOf = (o) => new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3()).y;
@@ -1245,5 +1477,39 @@ describe('The Zinc Quays (Paris) beauty pass: Zinc is a real cat (zinccat.js)', 
     const { catBody, catHead } = await import('../src/world/parislife.js');
     for (const c of ['zinc', 'baker']) { expect(catBody(c).attributes.position.count).toBeGreaterThan(300); expect(catHead(c).attributes.position.count).toBeGreaterThan(100); }
     expect(catBody('zinc').attributes.position.count).toBeGreaterThan(catBody('baker').attributes.position.count); // (his neckerchief and card)
+  });
+});
+
+describe('The Zinc Quays play-test 14: Zinc waits, the stairs are on the way, the card camera', () => {
+  it('has Zinc stop, turn round and say so when she is far behind on the lamps beat', async () => {
+    const SRb = await import('../src/placestory/paris/beats.js');
+    const src = readSource('src/placestory/paris/index.js');
+    expect(SRb.ZINC_WAIT_FAR).toBeGreaterThanOrEqual(10);
+    expect(SRb.ZINC_WAIT_FAR).toBeLessThanOrEqual(14);
+    expect(src).toMatch(/waiting = beat === BEAT\.LAMPS/);
+    expect(src).toMatch(/!waiting\) walked = /); // (he does not walk on while she is far behind)
+    expect(src).toContain("phrase('paris.story.wait')");
+    expect(readSource('src/placestory/paris/words.js')).toMatch(/'paris\.story\.wait': '[^']*waits[^']*'/);
+  });
+  it('keeps a stair gap a cat fits through, and the way from Zinc to the loaf no longer than half as far again as straight', async () => {
+    const SRb = await import('../src/placestory/paris/beats.js');
+    expect(P.LEVELS.stairW - 0.24, 'clear width between the cheeks').toBeGreaterThanOrEqual(1.4);
+    const cols = P.quaysColliders(), st = 0.25;
+    const free = (x, z) => cols.every((c) => Math.hypot(x - c.x, z - c.z) >= c.r + CAT_R) && !P.inWater(x, z);
+    const key = (i, j) => `${i},${j}`;
+    const s0 = [Math.round(SRb.ZINC_AT.x / st), Math.round(SRb.ZINC_AT.z / st)], goal = key(Math.round(SRb.LOAF_AT.x / st), Math.round(SRb.LOAF_AT.z / st));
+    const dist = new Map([[key(...s0), 0]]); const q = [s0];
+    for (let h = 0; h < q.length && !dist.has(goal); h++) {
+      const [i, j] = q[h];
+      for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const n = [i + a, j + b]; if (Math.abs(n[0]) > 200 || Math.abs(n[1]) > 200 || dist.has(key(...n)) || !free(n[0] * st, n[1] * st)) continue; dist.set(key(...n), dist.get(key(i, j)) + 1); q.push(n); }
+    }
+    expect(dist.has(goal), 'the loaf is reachable from Zinc').toBe(true);
+    const straight = Math.hypot(SRb.ZINC_AT.x - SRb.LOAF_AT.x, SRb.ZINC_AT.z - SRb.LOAF_AT.z);
+    expect(dist.get(goal) * st).toBeLessThan(straight * 1.5);
+  });
+  it('checks the card beat camera spot for something solid over it, not only the line to the card', () => {
+    const src = readSource('src/placestory/cuestory.js');
+    expect(src).toMatch(/const covered = /);
+    expect(src).toMatch(/blocked: \(a, b\) => blocked\(a, b\) \|\| covered\(a\)/);
   });
 });

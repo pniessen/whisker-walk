@@ -70,7 +70,7 @@ export function plantedSave(item, place, cat, extra) {
   return save;
 }
 
-export async function openGame({ place, item = undefined, extra = undefined, dist = join(ROOT, 'dist'), cat = 'tabby' }) {
+export async function openGame({ place, item = undefined, extra = undefined, init = '', dist = join(ROOT, 'dist'), cat = 'tabby' }) {
   if (item) place = item.place;
   else if (!Object.hasOwn(PLACES, place)) throw new Error(`no such play-test place: ${place} (${Object.keys(PLACES).join(', ')})`);
   checkDist(dist);
@@ -90,7 +90,7 @@ export async function openGame({ place, item = undefined, extra = undefined, dis
     const settings = { ...seedSettings({}), showTips: true, perfReadout: false, quality: 'auto' };
     const seed = `if (!sessionStorage.getItem('pt')) { sessionStorage.setItem('pt', '1'); localStorage.setItem(${JSON.stringify(SAVE_KEY)}, ${JSON.stringify(JSON.stringify(save))}); localStorage.setItem(${JSON.stringify(SETTINGS_KEY)}, ${JSON.stringify(JSON.stringify(settings))}); }`;
     const only = item?.only ? `window.__ptOnly = ${JSON.stringify(item.only)};` : '';
-    await tab.send('Page.addScriptToEvaluateOnNewDocument', { source: `${seed}\n${only}\n${readFileSync(new URL('./clock.js', import.meta.url), 'utf8')}` });
+    await tab.send('Page.addScriptToEvaluateOnNewDocument', { source: `${seed}\n${only}\n${readFileSync(new URL('./clock.js', import.meta.url), 'utf8')}\n${init}` });
     await tab.send('Page.navigate', { url: `${server.localUrl}?${new URLSearchParams({ playtest: '1', sound: '1', rung: '3', ...(item?.query ?? {}) })}` });
 
     const run = (/** @type {string} */ js) => evalIn(tab, js);
@@ -181,6 +181,7 @@ export async function openGame({ place, item = undefined, extra = undefined, dis
       shot: async () => Buffer.from((await tab.send('Page.captureScreenshot', { format: 'jpeg', quality: 70, clip: { x: 0, y: 0, width: SIZE.w, height: SIZE.h, scale: 1 } })).data, 'base64'),
       route: (/** @type {number} */ x, /** @type {number} */ z) => run(`window.__ptGame.route(${Number(x)}, ${Number(z)})`),
       place: async (/** @type {number} */ x, /** @type {number} */ z) => { const ok = await run(`window.__ptGame.place(${Number(x)}, ${Number(z)})`); await advance(1500, 5); return ok; },
+      run,
       close,
     };
   } catch (e) {

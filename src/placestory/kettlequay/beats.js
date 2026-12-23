@@ -16,6 +16,11 @@ export const KITTEN_AT = pt(26.5, -4.7);
 export const SIT_REACH = 3.4; // metres from the kitten to take the press that sits her down beside it
 /** Where the two sit on the ferry's open deck: the strait side of the deck, clear of the deckhand (who stands by the gangway), the funnel and the rail cat. */
 export const DECK_AT = pt(FERRY_DECK.x - 1.5, FERRY_DECK.z + 1.5);
+/** Way-points from the route-finder's own walk (play-test 2026-12-23): walls and the garden rail lie off the straight line, so the pin leads round them. A plate with no entry is straight ahead. */
+export const PLATE_VIA = /** @type {Readonly<Record<string, { x: number, z: number }[]>>} */ (Object.freeze({ d2: [pt(-4, 26), pt(-6, 23)], d4: [pt(30, 27.5), pt(30, 21), pt(30, 12)], d5: [pt(-4, 26), pt(-6, 23), pt(-9, 20)] }));
+export const KITTEN_VIA = [pt(30, 27.5), pt(30, 21), pt(30, 12)]; // to the ramp foot, then straight up the ramp to the tea garden
+export const HOME_VIA = [pt(30, 12), pt(30, 21), pt(30, 27.5), pt(-4, 26), pt(-12, 33)]; // back along the north walk to the gangway's mouth
+export const GARDEN_OUT = [pt(30, 12), pt(30, 21), pt(30, 27.5)]; // from inside the tea garden to the quay: through the wall's gap and down the ramp, first
 export const DECK_REACH = 3.2; // metres from the deck spot to take the press that ends the story
 export const KITTEN_SPEED = 2.6; // metres a second the kitten trots along her trail
 export const KITTEN_GAP = 1.4; // metres the kitten keeps behind her

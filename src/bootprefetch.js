@@ -15,6 +15,7 @@ import { moonShortcut } from './moonflag.js';
 import { skyreachShortcut } from './skyreachflag.js';
 import { reefShortcut } from './reefflag.js';
 import { crystalShortcut } from './crystalflag.js';
+import { shopPrefetch } from './shophook.js';
 
 /**
  * @param {{ prefetch: (id: string) => void }} areas the area loader (game/areaload.js)
@@ -33,4 +34,5 @@ export function bootPrefetch(areas, state, catalog) {
   if (reefShortcut()) areas.prefetch('reef');
   if (crystalShortcut()) areas.prefetch('crystal');
   if (housePrefetch()) areas.prefetch('house');
+  shopPrefetch(state); // the bigger shop's kit, when it is on or she owns a piece of it (src/shophook.js)
 }

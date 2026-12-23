@@ -19,6 +19,7 @@ import { fairPromptText } from './fairplay.js';
 import { JOB_WORDS } from '../farmwords.js';
 import { postNear } from '../borderposts.js';
 import { postStatus, promptFor, hidePost } from '../bordercross.js';
+import { holdAtStart } from './startgate.js';
 import { gatewayNear } from '../gateways.js';
 import { gateStatus, gatePrompt } from '../gatecross.js';
 import { phrase } from '../clanphrases.js';
@@ -551,7 +552,8 @@ function ladderC(/** @type {PlaySession} */ s, /** @type {THREE.Vector3} */ catP
   // Its sign, or "Head to ...?", or the "Get it?" question for a place she
   // can open now; a room's guest reads the sign only (gatePrompt).
   prefetchNearGates(s, catP);
-  if (!s.prompt && !s.perched && !player.swimming && !s.fight && !s.clanFight?.uiShowing) {
+  const stayAtStart = !!s.story && holdAtStart(s, catP); // (a place story's first steps first)
+  if (!s.prompt && !stayAtStart && !s.perched && !player.swimming && !s.fight && !s.clanFight?.uiShowing) {
     const end = gatewayNear(s.areaId, catP.x, catP.z, CATALOG);
     if (end) {
       const status = gateStatus(end, progression.state, CATALOG);
@@ -563,13 +565,13 @@ function ladderC(/** @type {PlaySession} */ s, /** @type {THREE.Vector3} */ catP
   // The teleport gates (?gates=1, src/teleport.js, lazy): either edition, just after the map's gates and on the same terms;
   // a gate she can go through is a 'gate' prompt (its own card), a refusal a sign. Couch play is shut out of a gate
   // until both places' couch rows are ready; a room's host may take one (a guest reads the sign).
-  const tg = k.second ? null : tele.kit?.prompt(s, catP, progression.state, !!s.net, prefetchArea,
+  const tg = tele.kit?.prompt(s, catP, progression.state, !!s.net, prefetchArea,
     !s.prompt && !s.perched && !player.swimming && !s.fight && !s.clanFight?.uiShowing, !s.net || !!s.net.isHost?.());
   if (tg) { s.prompt = /** @type {PlaySession['prompt']} */ (/** @type {unknown} */ (tg.prompt)); setPrompt(tg.text); }
   // Border crossings: a waymark post. After the rest (so
   // anything a kid walked up to comes first) and before gift-leave and the
   // drop (so a held thing never hides a post). Never mid-fight.
-  if (!s.prompt && !s.perched && !player.swimming && !s.fight && !s.clanFight?.uiShowing) {
+  if (!s.prompt && !stayAtStart && !s.perched && !player.swimming && !s.fight && !s.clanFight?.uiShowing) {
     const post = postNear(s.areaId, catP.x, catP.z);
     const status = post && postStatus(post, progression.state, CATALOG, s.areaId);
     if (post && !hidePost(status, lesson)) { // (the guided first walk shows no locked post: it would name places she has not heard of)
@@ -667,7 +669,7 @@ export function createPromptScan(/** @type {PromptDeps} */ k) {
     if (own && s.areaLife?.weak && s.scent?.nearestMound?.(catP, 1.2)?.revealed) own = null; // a replay offer (the Reef's housewarming) never hides the dig at her paws
     s.stepNear = stepNear(/** @type {Parameters<typeof stepNear>[0]} */ (/** @type {unknown} */ (s)), catP, own); // (an open step's target in reach: it has the button to itself; game/stepnear.js)
     const hushed = s.stepNear || !!s.job?.hush?.(catP); // a place job at hand: no bystander offers (nose touch, feed, scratch, mark, nibble)
-    const lift = s.job?.lift?.(catP) ?? s.trial?.lift?.(catP) ?? s.areaLife?.lift?.(catP); // something to get up to: E does the climb
+    const lift = /** @type {{ kind?: string } | null} */ (s.prompt)?.kind === 'story' ? null : s.job?.lift?.(catP) ?? s.trial?.lift?.(catP) ?? s.areaLife?.lift?.(catP); // something to get up to: E does the climb
     if (lift) { s.prompt = { kind: 'lift', data: lift }; setPrompt(lift.line); }
     ladderA(s, catP, g, perchWorldY, k);
     ladderB(s, catP, g, lesson, k, hushed, own);

@@ -53,20 +53,23 @@ function sheep(/** @type {THREE.Material} */ mat, /** @type {number} */ s) {
   return { root, head };
 }
 
+/** While the heron job's own heron walks the shore, the still one here is not drawn. */
+export const jobHeron = { on: false };
+
 /** The grey heron facing +z, on two thin legs; its wings show only in the air. */
-function heron(/** @type {THREE.Material} */ mat) {
+export function drawHeron(/** @type {THREE.Material} */ mat) {
   const root = new THREE.Group();
   root.add(blobMesh([
     ball(0.28, 0, 0.82, -0.05, HERON_GREY, { sx: 0.7, sy: 0.75, sz: 1.4 }),
-    box(0.035, 0.66, 0.035, -0.08, 0.33, 0, 0x8a7a4a), box(0.035, 0.66, 0.035, 0.08, 0.33, 0, 0x8a7a4a),
     box(0.12, 0.06, 0.34, 0, 0.82, -0.52, 0x55626e, { pitch: -0.35 }),
   ], mat));
   const neck = pivot(root, 0, 0.92, 0.24, blobMesh([
     box(0.09, 0.5, 0.09, 0, 0.22, 0.05, 0xdfe2e4, { pitch: 0.22 }), ball(0.11, 0, 0.5, 0.13, 0xf2f2ee),
     box(0.1, 0.03, 0.18, 0, 0.56, 0.08, 0x2c3238), paint(place(new THREE.ConeGeometry(0.05, 0.36, 5), 0, 0.49, 0.39, { pitch: Math.PI / 2 }), 0xe0a83a, 0),
   ], mat));
+  const legs = pivot(root, 0, 0.68, -0.04, blobMesh([box(0.035, 0.68, 0.035, -0.08, -0.34, 0, 0x8a7a4a), box(0.035, 0.68, 0.035, 0.08, -0.34, 0, 0x8a7a4a)], mat));
   const wings = [-1, 1].map((side) => pivot(root, side * 0.14, 0.9, -0.05, blobMesh([box(0.85, 0.035, 0.34, side * 0.42, 0, 0, HERON_GREY), box(0.28, 0.03, 0.24, side * 0.95, 0, -0.03, 0x55626e)], mat)));
-  return { root, neck, wings };
+  return { root, neck, wings, legs };
 }
 
 /** A far deer's neck, head and low antlers, hinged at the shoulder (the bodies are part of the stage's ridge). */
@@ -124,7 +127,7 @@ function bothyFire(/** @type {THREE.Group} */ group, /** @type {THREE.Material} 
   lantern.position.set(H.minX - 0.36, 1.55, hook.z);
   const puffs = [0, 1, 2].map(() => blobMesh([ball(0.24, 0, 0, 0, 0xd8d8d4)], mat));
   group.add(flames, lantern, ...puffs);
-  return { flames, puffs, chimney: { x: H.maxX - 0.7, y: 3.9, z: (H.minZ + H.maxZ) / 2 } };
+  return { flames, puffs, hook: lantern, chimney: { x: H.maxX - 0.7, y: 3.9, z: (H.minZ + H.maxZ) / 2 } };
 }
 
 /** The pink heart over whoever she greeted. */
@@ -139,6 +142,9 @@ const PROMPTS = Object.freeze({
   deer: 'E — look at the deer', porch: 'E — warm your paws by the peat fire',
 });
 
+/** @typedef {{ x: number, z: number, yaw: number, walking: boolean }} Walker */
+/** @typedef {{ lamb?: Walker | null, ewe?: Walker | null, hook?: boolean, lift?: number }} Told */
+
 export function createScottishhighlandsLife(/** @type {LifeCtx} */ ctx) {
   const { scene, audio } = ctx, still = !!ctx.reducedMotion, bare = !!ctx.tier?.bare;
   const group = new THREE.Group();
@@ -146,7 +152,7 @@ export function createScottishhighlandsLife(/** @type {LifeCtx} */ ctx) {
   scene.add(group);
   const mat = litMaterial(0xffffff, { vertexColors: true, roughness: 0.9 });
 
-  const lamb = sheep(mat, 0.62), ewe = sheep(mat, 1.05), bird = heron(mat);
+  const lamb = sheep(mat, 0.62), ewe = sheep(mat, 1.05), bird = drawHeron(mat);
   lamb.root.name = 'scottishhighlands:lamb'; ewe.root.name = 'scottishhighlands:ewe'; bird.root.name = 'scottishhighlands:heron';
   ewe.root.position.set(Q.EWE.x, 0, Q.EWE.z);
   const deer = P.DEER_RIDGE.deer.map((d, i) => { const h = deerHead(mat, d); h.name = 'scottishhighlands:deerhead' + i; return h; });
@@ -162,6 +168,7 @@ export function createScottishhighlandsLife(/** @type {LifeCtx} */ ctx) {
   let T = 0, routeT = Q.STILL_T, away = 0, awayFor = 0, density = 0, frames = 0;
   let greeted = /** @type {string | null} */ (null), greetT = 0, target = /** @type {string | null} */ (null), disposed = false;
   const at = { x: 0, z: 0, yaw: 0, walking: false }, hp = { x: 0, y: 0, z: 0 };
+  let told = /** @type {Told} */ ({}); // (the place story's say: src/placestory/scottishhighlands)
   const beat = Q.SPOTS.map(() => -1);
 
   const spottable = [
@@ -182,14 +189,18 @@ export function createScottishhighlandsLife(/** @type {LifeCtx} */ ctx) {
   function moveSheep(/** @type {number} */ step, /** @type {{ x: number, z: number } | undefined} */ cat) {
     const lambNear = near(cat, lamb.root.position) < Q.NOTICE.lamb;
     if (!still && !lambNear && greeted !== 'lamb') routeT += step;
-    Q.lambAt(routeT, at);
+    const led = told.lamb, to = led ?? Q.lambAt(routeT, at); // (led: she walks where the story says, not her route)
     const hop = greeted === 'lamb' && !still ? Math.abs(Math.sin(greetT * 7)) * 0.28 : 0;
-    const bob = at.walking && !still && !lambNear ? Math.abs(Math.sin(T * 6)) * 0.04 : 0;
-    lamb.root.position.set(at.x, hop + bob, at.z);
-    lamb.root.rotation.y = at.yaw;
-    lamb.head.rotation.set(lambNear || at.walking || greeted === 'lamb' ? -0.1 : 0.7, lambNear && cat ? turnTo(lamb.root, cat) : 0, 0);
-    ewe.root.rotation.y = Q.EWE.yaw;
-    const eweNear = near(cat, Q.EWE) < Q.NOTICE.ewe, up = greeted === 'ewe' || eweNear ? 1 : Q.eweLiftAt(still ? Q.STILL_T : T);
+    const bob = to.walking && !still && (led || !lambNear) ? Math.abs(Math.sin(T * 6)) * 0.04 : 0;
+    lamb.root.position.set(to.x, hop + bob, to.z);
+    lamb.root.rotation.y = to.yaw;
+    lamb.head.rotation.set(lambNear || to.walking || greeted === 'lamb' ? -0.1 : 0.7, lambNear && !to.walking && cat ? turnTo(lamb.root, cat) : 0, 0);
+    const mum = told.ewe;
+    if (mum) ewe.root.position.set(mum.x, mum.walking && !still ? Math.abs(Math.sin(T * 5)) * 0.05 : 0, mum.z);
+    else ewe.root.position.set(Q.EWE.x, 0, Q.EWE.z);
+    ewe.root.rotation.y = mum ? mum.yaw : Q.EWE.yaw;
+    spottable[1].pos.set(ewe.root.position.x, 0.7, ewe.root.position.z);
+    const eweNear = near(cat, ewe.root.position) < Q.NOTICE.ewe, up = greeted === 'ewe' || eweNear ? 1 : Q.eweLiftAt(still ? Q.STILL_T : T);
     ewe.head.rotation.set((greeted === 'ewe' ? -0.45 : 0.95 * (1 - up)), eweNear && cat ? turnTo(ewe.root, cat) : 0, 0);
     spottable[0].pos.copy(lamb.root.position);
   }
@@ -202,18 +213,20 @@ export function createScottishhighlandsLife(/** @type {LifeCtx} */ ctx) {
     }
     Q.heronAt(away, hp);
     bird.root.position.set(hp.x, hp.y, hp.z);
+    bird.root.visible = !jobHeron.on;
     const flying = away > 0 && away < 1;
     const toAway = Math.atan2(Q.HERON_AWAY.x - P.HERON_SPOT.x, Q.HERON_AWAY.z - P.HERON_SPOT.z);
     bird.root.rotation.y = flying ? toAway + (awayFor > 0 ? 0 : Math.PI) : 0.6;
-    bird.wings.forEach((w, i) => { w.visible = flying; w.rotation.z = (i ? 1 : -1) * Math.sin(T * 8) * 0.5; });
+    bird.wings.forEach((w, i) => { w.visible = flying; w.rotation.z = (i ? 1 : -1) * Math.sin(T * 4.5) * 0.6; });
+    const tuck = Q.heronTuckAt(away); bird.legs.rotation.x = 1.45 * tuck;
     const looking = near(cat, bird.root.position) < Q.NOTICE.heron;
     bird.neck.rotation.set(greeted === 'heron' ? -0.3 : 0, looking && cat && !flying ? turnTo(bird.root, cat) : 0, 0);
-    bird.neck.scale.y = greeted === 'heron' ? 1.3 : 1;
+    bird.neck.scale.y = greeted === 'heron' ? 1.3 : 1 - 0.4 * tuck;
     spottable[2].pos.set(hp.x, hp.y + 0.9, hp.z);
   }
 
   function moveAir(/** @type {{ x: number, z: number } | undefined} */ camera) {
-    density = Q.mistAt(T, { reducedMotion: still });
+    density = Q.mistAt(T, { reducedMotion: still }) * (1 - 0.6 * (told.lift ?? 0));
     if (base && scene.fog instanceof THREE.Fog) { Q.fogFor(density, base, fogNow); scene.fog.near = fogNow.near; scene.fog.far = fogNow.far; }
     for (let i = 0; i < cards.length; i++) {
       const c = cards[i], home = MIST_CARDS[i][0];
@@ -259,7 +272,7 @@ export function createScottishhighlandsLife(/** @type {LifeCtx} */ ctx) {
       target = null;
       if (!cat) return null;
       const options = /** @type {[keyof typeof PROMPTS, number, number][]} */ ([
-        ['lamb', near(cat, lamb.root.position), Q.REACH.lamb], ['ewe', near(cat, Q.EWE), Q.REACH.ewe],
+        ['lamb', near(cat, lamb.root.position), Q.REACH.lamb], ['ewe', near(cat, ewe.root.position), Q.REACH.ewe],
         ['porch', near(cat, P.BOTHY.porch), Q.REACH.porch], ['heron', near(cat, bird.root.position), Q.REACH.heron], ['deer', deerDist(cat), Q.REACH.deer],
       ]);
       const hit = options.find(([, d, reach]) => d <= reach);
@@ -273,6 +286,8 @@ export function createScottishhighlandsLife(/** @type {LifeCtx} */ ctx) {
       if (target === 'porch') audio?.tick?.(1);
       return target;
     },
+    /** The story's say: where Bramble and her mum walk, whether the lantern is on its hook, how far the mist has lifted. */
+    tell(/** @type {Told | null} */ t) { told = t ?? {}; fire.hook.visible = told.hook !== false; },
     /** A lit lantern clears the mist round it (slice 3 carries one); null puts it out. */
     setLantern(/** @type {{ x: number, z: number } | null} */ p) { lantern = p; },
     update(/** @type {number} */ dt = 0, /** @type {number} */ _t = 0, /** @type {{ x: number, z: number } | undefined} */ cat = lastCat, /** @type {{ position: { x: number, z: number } } | undefined} */ camera = undefined) {

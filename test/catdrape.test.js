@@ -5,7 +5,7 @@ import { animateCat } from '../src/cat/animator.js';
 import { DRAPE } from '../src/cat/drape.js';
 import { SIT, NAP } from '../src/cat/torso.js';
 import { CATALOG } from '../src/progression.js';
-import { pieceLive } from '../src/foundwear/holidaywear.js'; // a held holiday piece (save format 9) is no shop item until its holiday is on
+import { pieceLive } from '../src/foundwear/holidaywear.js'; import { installShopKit } from '../src/cat/shopkit.js'; import { SHOP_WEAR } from '../src/shophook.js'; // a held holiday piece (save format 9) is no shop item until its holiday is on
 
 // Clothes over the haunch (2026-11-16, src/cat/drape.js). A cat dressed on its
 // body sits with haunches and naps as a loaf like any other cat, and its coat
@@ -13,7 +13,9 @@ import { pieceLive } from '../src/foundwear/holidaywear.js'; // a held holiday p
 // gets up, and put back exactly.
 
 const BARE = { collar: null, head: null, face: null, neck: null, body: null, back: null, feet: null };
-const GARMENTS = ['hoodie', 'raincoat', 'sweater', 'cape', 'confetticape', 'doormatcape', 'beachtowelcape', 'fishermansjumper', 'starlightcape', 'evergreensweater', 'snowflakesweater', 'snowparka'];
+const GARMENTS = ['hoodie', 'raincoat', 'sweater', 'cape', 'confetticape', 'doormatcape', 'beachtowelcape', 'fishermansjumper', 'starlightcape', 'evergreensweater', 'snowflakesweater', 'snowparka',
+  ...Object.keys(SHOP_WEAR).filter((id) => SHOP_WEAR[id].slot === 'body')]; // the bigger shop's coats and capes (src/cat/shopwear.js), drawn by its lazy kit
+installShopKit();
 const SHELLS = ['hoodie', 'raincoat', 'sweater'];
 const BREEDS = ['tabby', 'siamese', 'persian', 'mainecoon', 'robbie', 'digit'];
 const OTHER_STATES = ['follow', 'idle', 'stalk', 'stretch', 'groom', 'sniff', 'pounce', 'land', 'scared', 'roll', 'pinned', 'swim', 'wade', 'cross'];

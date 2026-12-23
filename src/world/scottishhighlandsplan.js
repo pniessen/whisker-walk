@@ -29,16 +29,28 @@ const freeze = Object.freeze;
 const round2 = (/** @type {number} */ v) => Math.round(v * 100) / 100;
 
 // ---- the water: the loch with its narrow neck, and the burn running south (ankle deep at the edge; no swimming play) --------------------------
-export const LOCH = freeze({ minX: -21, maxX: 19, minZ: -32, maxZ: -6 }); // the still loch, about 40 x 26 m
-export const NECK = freeze({ minX: 12, maxX: 16, minZ: -36, maxZ: -30 }); // the loch's narrow north neck, where the footbridge crosses
-export const BURN = freeze({ minX: -1, maxX: 2, minZ: -8, maxZ: 18 }); // the shallow burn, running out of the loch to the south
+// Each water is a rect with dry discs bitten out of its edges (`islands` that cross the rim): the discs round every corner and push headlands
+// into the loch, so its shore curves in small bays, and they bite the burn from alternate sides, so it winds. No two discs of one water touch.
+/** @typedef {{ minX: number, maxX: number, minZ: number, maxZ: number, islands: readonly { x: number, z: number, r: number }[] }} WaterRect */
+const D = (/** @type {number} */ x, /** @type {number} */ z, /** @type {number} */ r) => freeze({ x, z, r });
+export const LOCH = freeze({ minX: -25, maxX: 19, minZ: -32, maxZ: -6, islands: freeze([D(-25, -6, 5), D(-25, -32, 6), D(-28.5, -18.5, 5), D(-8, -3, 4.2), D(-6, -35.5, 5), D(19.5, -32.5, 3), D(19, -6, 4), D(21.5, -19, 4), D(9, -3, 4)]) }); // the long still loch, about 44 x 26 m, its shore curving round headlands
+export const NECK = freeze({ minX: 12, maxX: 16, minZ: -36, maxZ: -30, islands: freeze([D(11.6, -36.4, 1.3), D(16.4, -36.4, 1.3)]) }); // the loch's narrow north neck, where the footbridge crosses
+export const BURN = freeze({ minX: -1, maxX: 4, minZ: -7, maxZ: 18, islands: freeze([D(7, 15.5, 4.2), D(-2, 18.5, 2), D(-3.4, 10.5, 3.6), D(5.8, 6, 2.2), D(-3.4, 1, 3.4), D(6.4, -1.5, 3.4)]) }); // the shallow burn, winding out of the loch to the south
+/** Where two waters meet in an inside corner (the burn's mouth, the neck's): bank stones are heaped there. */
+export const WATER_CORNERS = freeze([[-1, -6], [4, -6], [12, -32], [16.6, -32]].map((c) => freeze(c)));
 export const STONE_DECKS = freeze(/** @type {{ minX: number, maxX: number, minZ: number, maxZ: number }[]} */ ([-3, -1.5, 0, 1.5, 3].map((cx) => freeze({ minX: cx - 0.8, maxX: cx + 0.8, minZ: 5.3, maxZ: 6.7 })))); // five broad flat stones, walk-over, each deck no wider than its visible stone
 export const BRIDGE_DECK = freeze({ minX: 10, maxX: 18, minZ: -34.4, maxZ: -32.8 }); // the short plank footbridge: 1.6 m wide over the neck
-export const WATERS = freeze(/** @type {{ id: string, kind: 'rect', minX: number, maxX: number, minZ: number, maxZ: number }[]} */ ([
-  freeze({ id: 'loch', kind: /** @type {const} */ ('rect'), minX: LOCH.minX, maxX: LOCH.maxX, minZ: LOCH.minZ, maxZ: LOCH.maxZ }),
-  freeze({ id: 'neck', kind: /** @type {const} */ ('rect'), minX: NECK.minX, maxX: NECK.maxX, minZ: NECK.minZ, maxZ: NECK.maxZ }),
-  freeze({ id: 'burn', kind: /** @type {const} */ ('rect'), minX: BURN.minX, maxX: BURN.maxX, minZ: BURN.minZ, maxZ: BURN.maxZ }),
-]));
+const rectWater = (/** @type {string} */ id, /** @type {WaterRect} */ w) => freeze({ id, kind: /** @type {const} */ ('rect'), minX: w.minX, maxX: w.maxX, minZ: w.minZ, maxZ: w.maxZ, islands: w.islands });
+export const WATERS = freeze([rectWater('loch', LOCH), rectWater('neck', NECK), rectWater('burn', BURN)]);
+/** How far (x, z) is outside one water (negative: inside it): its rect, less its bitten discs. */
+export const gapTo = (/** @type {WaterRect} */ w, /** @type {number} */ x, /** @type {number} */ z) => {
+  const dx = Math.max(w.minX - x, x - w.maxX), dz = Math.max(w.minZ - z, z - w.maxZ);
+  let gap = dx > 0 || dz > 0 ? Math.hypot(Math.max(dx, 0), Math.max(dz, 0)) : Math.max(dx, dz);
+  for (const i of w.islands) gap = Math.max(gap, i.r - Math.hypot(x - i.x, z - i.z));
+  return gap;
+};
+/** How far (x, z) is from the nearest water's edge (negative: in it). */
+export const waterGap = (/** @type {number} */ x, /** @type {number} */ z) => Math.min(gapTo(LOCH, x, z), gapTo(NECK, x, z), gapTo(BURN, x, z));
 /** The waters as the walk and the water drawing want them: each footprint carries the decks that stand over it (the stones over the burn, the footbridge over the neck). */
 export function scottishhighlandsWaters() {
   const over = (/** @type {{ minX: number, maxX: number, minZ: number, maxZ: number }} */ d, /** @type {{ minX: number, maxX: number, minZ: number, maxZ: number }} */ w) => d.maxX > w.minX && d.minX < w.maxX && d.maxZ > w.minZ && d.minZ < w.maxZ;
@@ -48,7 +60,7 @@ export function scottishhighlandsWaters() {
 export function inWater(/** @type {number} */ x, /** @type {number} */ z) {
   const onDeck = [...STONE_DECKS, BRIDGE_DECK].some((d) => x > d.minX && x < d.maxX && z > d.minZ && z < d.maxZ);
   if (onDeck) return false;
-  return WATERS.some((w) => x > w.minX && x < w.maxX && z > w.minZ && z < w.maxZ);
+  return waterGap(x, z) < 0;
 }
 
 // ---- the landmarks (positions only; the builders draw them) ------------------------------------------------------------------------------
@@ -56,9 +68,11 @@ export const BOTHY = freeze({ x: 26, z: -16, w: 5, d: 4, porch: freeze({ x: 23.8
 export const PEAT_STACK = freeze({ x: 27.4, z: -13.5, r: 0.5 }); // the stacked peat and the swept floor: the "leave it ready for the next walker" cue, no writing needed
 export const BENCH = freeze({ x: 24.5, z: -11.5, circles: freeze([freeze({ x: 24.5, z: -12, r: 0.4 }), freeze({ x: 24.5, z: -11, r: 0.4 })]) }); // a bench by the bothy, facing the loch
 export const GATE_WALL = freeze({ postR: 0.2, step: 1, line: freeze({ from: [1.9, 26], to: [1.9, 36] }) }); // the low dry-stone wall beside the south gate (a fence, not a rail: posts 1 m apart)
+export const FIELD_WALL = freeze({ z: 20, fromX: -33.4, toX: -4.4, step: 1, postR: 0.3, gaps: freeze([-24, -14]), stileX: -1.6 }); // the old field wall across the west lawn: two fallen gaps, and a squeeze stile where the trail runs through
 export const DEER_RIDGE = freeze({ rocks: freeze(/** @type {{ x: number, z: number, r: number }[]} */ ([22.5, 24, 25.5, 27, 28.5, 30, 31.5, 33, 34.5].map((x) => freeze({ x, z: -36, r: 1.1 })))), deer: freeze(/** @type {{ x: number, z: number }[]} */ ([
   { x: 26, z: -39.4 }, { x: 29, z: -39.6 }, { x: 32, z: -39.3 },
 ])) }); // the far deer: silhouettes on the ridge beyond the bounds, behind the rocks; they never come close and never give a job (slice-2 life)
+export const LAMB_SPOT = freeze({ x: -16, z: -5 }); // the lamb's spot at the west end of the shore path (here so the story needs only this file: scottishhighlandslifeplan.js re-exports it)
 export const HERON_SPOT = freeze({ x: -14, z: -4.5 }); // one still heron at the loch's west corner (slice-2 life; it simply leaves if she comes near)
 
 // ---- the zones ---------------------------------------------------------------------------------------------------------------
@@ -110,11 +124,12 @@ function room(/** @type {number} */ x, /** @type {number} */ z, /** @type {numbe
   const B = SCOTTISHHIGHLANDS_BOUNDS;
   if (x < B.minX + 1.5 + r || x > B.maxX - 1.5 - r || z < B.minZ + 1.5 + r || z > B.maxZ - 1.5 - r) return false;
   if (pathGap(x, z) < 1 + r) return false;
-  for (const w of WATERS) if (x > w.minX - 1.2 - r && x < w.maxX + 1.2 + r && z > w.minZ - 1.2 - r && z < w.maxZ + 1.2 + r) return false; // the water's banks
+  if (waterGap(x, z) < 1.2 + r) return false; // the water's banks
   for (const wl of BOTHY.walls) if (Math.hypot(x - wl.x, z - wl.z) < 2.5 + r) return false;
   if (Math.hypot(x - PEAT_STACK.x, z - PEAT_STACK.z) < 2 + r) return false;
   if (Math.hypot(x - BENCH.x, z - BENCH.z) < 1.5 + r) return false;
   if (x > GATE_WALL.line.from[0] - 1.2 - r && x < GATE_WALL.line.from[0] + 1.2 + r && z > GATE_WALL.line.from[1] - 1.2 - r && z < GATE_WALL.line.to[1] + 1.2 + r) return false; // the dry-stone wall
+  if (Math.abs(z - FIELD_WALL.z) < 1.2 + r && x < FIELD_WALL.stileX + 1.2 + r) return false; // the field wall and its stile
   if (z < -33.5 + r * 0) return false; // the ridge strip north of the rocks stays clear (the deer stand behind their rocks)
   if (Math.hypot(x - SCOTTISHHIGHLANDS_SPAWN.x, z - SCOTTISHHIGHLANDS_SPAWN.z) < 4) return false;
   return true;
@@ -138,6 +153,30 @@ function scatter(/** @type {number} */ seed, /** @type {number} */ want, /** @ty
 export function birches() { return scatter(0x7e11, 8, -34, 34, 1.0, 1.8); }
 /** The glen's scattered boulders: round stones on the floor and the slopes, clear of every path and the water. */
 export function boulders() { return scatter(0xb04d, 10, -34, 34, 0.45, 0.9); }
+const PINE_GROVES = freeze([[-29, 0, 4, 4], [31, 4, 3.5, 3], [-29.5, -27, 3, 3], [30.5, -29, 3, 2], [-30, 31, 3, 2]].map((g) => freeze(g))); // [x, z, r, how many]: Scots pines stand in clumps on the slopes' feet
+const ROWAN_GROVES = freeze([[10, 22, 2.5, 2], [-14, 6, 2.5, 2], [26.5, -6, 2, 1], [-20, 26, 2.5, 2], [27, 18, 2.5, 2]].map((g) => freeze(g))); // rowans in twos by the trail and the bothy
+function grove(/** @type {number} */ seed, /** @type {readonly (readonly number[])[]} */ groves, /** @type {number} */ sMin, /** @type {number} */ sMax, /** @type {{ x: number, z: number, s: number }[]} */ taken) {
+  const rnd = mulberry32(seed);
+  /** @type {{ x: number, z: number, s: number, yaw: number }[]} */ const out = [];
+  for (const [gx, gz, gr, n] of groves) for (let k = 0, tries = 0; k < n && tries < 60; tries++) {
+    const a = rnd() * Math.PI * 2, d = Math.sqrt(rnd()) * gr, s = sMin + rnd() * (sMax - sMin), x = gx + Math.cos(a) * d, z = gz + Math.sin(a) * d;
+    if (!room(x, z, 0.4 * s) || taken.some((t) => Math.hypot(x - t.x, z - t.z) < 1.6 + 0.4 * (s + t.s))) continue;
+    const t = freeze({ x: round2(x), z: round2(z), s: round2(s), yaw: round2(rnd() * Math.PI * 2) });
+    out.push(t); taken.push(t); k += 1;
+  }
+  return out;
+}
+/** The Scots pines, in clumps on the slopes' feet (trunk colliders), clear of the birches, the boulders and each other. */
+export function pines() { return grove(0x9e1e, PINE_GROVES, 1.15, 1.55, [...birches(), ...boulders()]); }
+/** The rowans, in twos by the trail and the bothy (trunk colliders), clear of the birches, the boulders, the pines and each other. */
+export function rowans() { return grove(0x60a1, ROWAN_GROVES, 0.85, 1.1, [...birches(), ...boulders(), ...pines()]); }
+/** The field wall's posts: 1 m apart west of the trail, with two open gaps; the trail runs through a stile of two tall slabs (the last post and one on the far side). */
+export function fieldWallPosts() {
+  const W = FIELD_WALL, out = [];
+  for (let x = W.fromX; x <= W.toX + 1e-6; x += W.step) if (!W.gaps.some((g) => Math.abs(x - g) < 1.3)) out.push(freeze({ x: round2(x), z: W.z, r: W.postR }));
+  out.push(freeze({ x: W.stileX, z: W.z, r: W.postR }));
+  return out;
+}
 
 // ---- everything solid -----------------------------------------------------------------------------------------------------------------
 /** The bothy's two wall rows, the peat stack, the dry-stone wall's posts (1 m apart), the ridge rocks that keep the deer far, the birch trunks and the boulders, as { x, z, r } circles (the walk's colliders). The stones and the bridge deck are ground at water level (decks, not colliders); the reeds are not solid. */
@@ -150,6 +189,8 @@ export function scottishhighlandsColliders() {
     ...DEER_RIDGE.rocks.map((k) => ({ x: k.x, z: k.z, r: k.r })),
     ...birches().map((t) => ({ x: t.x, z: t.z, r: round2(0.38 * t.s) })),
     ...boulders().map((t) => ({ x: t.x, z: t.z, r: round2(0.55 * t.s) })),
+    ...[...pines(), ...rowans()].map((t) => ({ x: t.x, z: t.z, r: round2(0.3 * t.s) })),
+    ...fieldWallPosts(),
   ];
 }
 /** The low dry-stone wall's posts beside the south gate, spaced 1 m apart so the cat cannot slip between them. */

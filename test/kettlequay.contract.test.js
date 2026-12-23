@@ -576,6 +576,18 @@ describe('Kettle Quay: the story (Last Boat Home, slice 3)', () => {
     expect(rig.story.cue()).toBeNull();
     rig.story.dispose(); rig.life.dispose();
   });
+  it('marks the plate, the kitten and the deck in the world and leads round the walls with way-points (no word changed)', async () => {
+    const { kettlequayCue } = await import('../src/placestory/kettlequay/cue.js');
+    const kit = { x: 1, z: 1 };
+    expect(kettlequayCue({ beat: SR.BEAT.KITTEN, plate: null, kitten: kit })).toMatchObject({ key: '3.kitten', via: SR.KITTEN_VIA });
+    expect(kettlequayCue({ beat: SR.BEAT.HOME, plate: null, kitten: kit })).toMatchObject({ key: '4.home', via: SR.HOME_VIA });
+    expect(kettlequayCue({ beat: SR.BEAT.PLATE, plate: { id: 'd4', x: 31, z: 8 }, kitten: kit })?.via).toEqual(SR.PLATE_VIA.d4);
+    expect(kettlequayCue({ beat: SR.BEAT.PLATE, plate: { id: 'd1', x: -12, z: 24 }, kitten: kit })?.via).toBeUndefined();
+    const rig = storyRig();
+    rig.frame(0.25);
+    expect(rig.sc.children.filter((c) => c.name === 'kettlequay-story:halo' && c.visible).length).toBe(1); // the plate, at the start
+    rig.story.dispose(); rig.life.dispose();
+  });
   it('keeps the kitten on her own path, never a step through a wall, and sets it down beside her after a jump', () => {
     const rig = storyRig();
     for (const id of ['d3', 'd1', 'd2', 'd5']) rig.eat(id);
@@ -991,5 +1003,44 @@ describe('Kettle Quay: rock and bark (beauty pass)', async () => {
     const lite = new THREE.Scene();
     createKettlequayLife({ scene: lite, tier: { bare: true } }).dispose();
     expect(lite.children.some((c) => c.name.startsWith('kettlequayrock'))).toBe(false);
+  });
+});
+
+describe('Kettle Quay: the story\'s way-points (play-test 10)', () => {
+  it('leads to the tea garden by the ramp\'s foot and then straight up its middle, never along the ramp\'s side wall', async () => {
+    const B = await import('../src/placestory/kettlequay/beats.js');
+    const onRamp = (/** @type {{ x: number, z: number }} */ p) => Math.abs(p.x - 30) <= 1;
+    for (const via of [B.PLATE_VIA.d4, B.KITTEN_VIA]) {
+      expect(via.length).toBeGreaterThanOrEqual(2);
+      expect(via[0].z).toBeGreaterThan(26); // the foot of the ramp (z 26), on the quay
+      expect(via.every(onRamp)).toBe(true);
+      expect(via[via.length - 1].z).toBeLessThan(14); // the last mark stands inside the garden, past the wall gap: reached only from the ramp
+    }
+    expect(B.HOME_VIA.slice(0, 2).every(onRamp)).toBe(true); // the way back leaves by the same ramp
+    expect(B.HOME_VIA[0].z).toBeLessThan(B.HOME_VIA[1].z);
+    expect(B.KITTEN_VIA.length).toBeGreaterThanOrEqual(3); // a mark every 6 m up the ramp, which is only 3 m wide
+  });
+});
+
+describe('Kettle Quay: the plate\'s reach (play-test 10)', () => {
+  it('offers a plate from about two metres (the glow is seen from far, a careful walker stops short), yet no plate is within reach of another', async () => {
+    const D = await import('../src/world/kettlequayfolkdata.js');
+    expect(D.REACH).toBeGreaterThanOrEqual(2.2);
+    for (const a of D.PLATES) for (const b of D.PLATES) if (a !== b) expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThan(2 * D.REACH);
+  });
+});
+
+describe('Kettle Quay: the cue leaves the tea garden by its gap (play-test 10)', () => {
+  it('sends a cat inside the garden out through the wall gap and down the ramp before any plate outside, and never for the garden plate', async () => {
+    const { kettlequayCue } = await import('../src/placestory/kettlequay/cue.js');
+    const B = await import('../src/placestory/kettlequay/beats.js');
+    const kitten = { x: 26.5, z: -4.7 };
+    const inside = { x: 20, z: 5 }, outside = { x: 0, z: 30 };
+    const via = (/** @type {string} */ id, /** @type {{ x: number, z: number }} */ cat) => /** @type {{ x: number, z: number }[]} */ (kettlequayCue({ beat: B.BEAT.ROUND, plate: { id, x: -7.5, z: 20 }, cat, kitten })?.via);
+    expect(via('d2', inside).slice(0, 3)).toEqual(B.GARDEN_OUT);
+    expect(via('d2', outside)).toEqual(B.PLATE_VIA.d2);
+    expect(via('d4', inside)).toEqual(B.PLATE_VIA.d4);
+    expect(kettlequayCue({ beat: B.BEAT.KITTEN, plate: null, cat: inside, kitten })?.via).toBeUndefined();
+    expect(kettlequayCue({ beat: B.BEAT.KITTEN, plate: null, cat: outside, kitten })?.via).toBe(B.KITTEN_VIA);
   });
 });

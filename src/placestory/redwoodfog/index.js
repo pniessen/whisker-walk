@@ -12,8 +12,9 @@ import * as THREE from 'three';
 import { storyAnswers } from '../../answers/index.js';
 import { phrase } from '../../clanphrases.js';
 import './words.js';
-import { BEAT, NUDGE_S, JAY_SPEED, JAY_FLY, JAY_WAIT_R, GOLD_S, REACH, JAY_ROUTE, SLUGS, LANTERN_AT, HOOK_AT, HOOK_STAND, JAY_PORCH, DOOR_AT, DOOR_FACE, JAY_DOOR, beatAfter } from './beats.js';
+import { BEAT, NUDGE_S, JAY_SPEED, JAY_FLY, JAY_WAIT_R, GLINT_S, SLUG_GLINT_R, JAY_FAR, JAY_BACK, GOLD_S, REACH, JAY_ROUTE, SLUGS, LANTERN_AT, HOOK_AT, HOOK_STAND, JAY_PORCH, DOOR_AT, DOOR_FACE, JAY_DOOR, beatAfter } from './beats.js';
 import { jay as makeJay, lantern as makeLantern, halo, doorway, bubble } from './props.js';
+import { coop } from '../../coopseam.js';
 import { redwoodfogCue } from './cue.js';
 
 /** @typedef {import('../../types/placestory.js').StoryHost} StoryHost */
@@ -60,6 +61,8 @@ export function start(host) {
   // ---- the story's state (in memory only) -------------------------------------------------------------------------------------------------------------------------------------------------------------
   let beat = /** @type {number} */ (BEAT.JAY);
   let wp = 1, jayDone = false, slugs = 0, taken = false, hungOn = false, opened = false, gone = false;
+  const sparkle = (/** @type {{ x: number, y: number, z: number }} */ q, color = 0xf3e27a, n = 8) => { /** @type {{ fx?: { burst(at: object, color: number, count?: number): void } }} */ (host.session).fx?.burst(q, color, n); };
+  let glintT = 0;
   let idle = 0, clock = 0, best = Infinity, goldT = -1, openT = -1;
   const jayAt = { x: JAY_ROUTE[0].x, z: JAY_ROUTE[0].z, y: 0.9, flying: false };
   const seen = { x: jayAt.x, y: jayAt.y, z: jayAt.z }; // where the jay is drawn: its spot, pushed out of the camera's way when the camera comes too close
@@ -70,8 +73,16 @@ export function start(host) {
   const nearer = (/** @type {Pt} */ p, /** @type {Pt} */ goal) => { const d = dist(p, goal); if (d < best - 3) { best = d; progress(); } };
 
   // ---- the jay: it leads (beat 1) or flies on to wait (a new place) ------------------------------------------------------------------------------------------------------------------------------------
-  function moveJay(/** @type {number} */ d, /** @type {Pt} */ p) {
+  function moveJay(/** @type {number} */ d, /** @type {Pt} */ cat1) {
     jayAt.flying = false;
+    const mate = coop.secondPos?.();
+    const p = mate && dist(mate, jayAt) < dist(cat1, jayAt) ? mate : cat1; // (the nearer of the two cats leads it: either player's cat counts)
+    if (!dest && beat === BEAT.JAY && !jayDone && dist(p, jayAt) > JAY_FAR) { // she has wandered off: the jay flies back to her, calls, and leads again
+      const gap = dist(p, jayAt);
+      dest = { x: p.x + ((jayAt.x - p.x) / gap) * JAY_BACK, z: p.z + ((jayAt.z - p.z) / gap) * JAY_BACK };
+      walk.audio?.trill?.(1);
+      host.say(phrase('redwoodfog.story.jaycall'));
+    }
     if (dest) {
       const gap = dist(jayAt, dest);
       if (reduced || gap <= JAY_FLY * d) { jayAt.x = dest.x; jayAt.z = dest.z; dest = null; }
@@ -86,7 +97,7 @@ export function start(host) {
     const eye = walk.camera?.position, ex = eye ? jayAt.x - eye.x : 0, ez = eye ? jayAt.z - eye.z : 0, near = Math.hypot(ex, ez), push = eye && near < CAM_CLEAR ? CAM_CLEAR / Math.max(near, 0.01) : 1;
     seen.x = eye ? eye.x + ex * push : jayAt.x; seen.z = eye ? eye.z + ez * push : jayAt.z; seen.y = jayAt.y; // (drawn clear of the camera, never filling the view; where it waits in the story is unchanged)
     jay.position.set(seen.x, seen.y, seen.z);
-    const face = dest ?? (beat === BEAT.JAY && !jayDone ? JAY_ROUTE[wp] : p);
+    const face = dest ?? (beat === BEAT.JAY && !jayDone && dist(p, jayAt) <= JAY_WAIT_R ? JAY_ROUTE[wp] : p); // (waiting: turned to her)
     jay.rotation.y = Math.atan2(face.x - seen.x, face.z - seen.z);
   }
 
@@ -180,6 +191,13 @@ export function start(host) {
       if (beat === BEAT.DOOR) { nearer(p, DOOR_AT); if (dist(p, DOOR_AT) <= REACH.door) opened = true; }
       if (openT >= 0 && openT < 1.5) openT += d;
       moveJay(d, p);
+      // the jay waits in sight (a glint on it, turned to her) until she is near, and a banana slug glints when she is near it
+      glintT += d;
+      if (!reduced && glintT >= GLINT_S) {
+        glintT = 0;
+        if (beat === BEAT.JAY && !jayDone && dist(p, jayAt) > JAY_WAIT_R) sparkle(at(jayAt, 0.6), 0xf3e27a, 6);
+        if (beat === BEAT.SLUGS && slugs < SLUGS.length && dist(p, SLUGS[slugs]) <= SLUG_GLINT_R) sparkle(at(SLUGS[slugs], 0.3), 0xf3e27a, 6);
+      }
       goldFog(d);
       if (idle >= NUDGE_S && beat !== BEAT.TOLD) nudge();
       const next = beatAfter(beat, { jayDone, slugs, taken, hung: hungOn, opened });

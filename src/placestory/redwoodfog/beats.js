@@ -14,6 +14,10 @@ export const NUDGE_S = 90; // seconds without a step forward, and the story take
 export const JAY_SPEED = 2.5; // metres per second leading her: slower than her walk
 export const JAY_FLY = 7; // metres per second when it flies on to wait somewhere new (she is not being led then)
 export const JAY_WAIT_R = 7; // the jay goes on only while she is this near
+export const GLINT_S = 2.5; // seconds between glints on a waiting jay, or on the next slug when she is near
+export const SLUG_GLINT_R = 12; // metres: a banana slug glints when she is this near
+export const JAY_FAR = 14; // farther than this from every cat and the jay flies back to her (nearer, it only waits)
+export const JAY_BACK = 3.5; // metres from her it lands when it comes back
 export const GOLD_S = 60; // seconds the fog stays golden after the lantern is hung
 export const REACH = Object.freeze({ slug: 2.2, hook: 3.4, door: 3.2 });
 

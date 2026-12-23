@@ -343,7 +343,8 @@ describe('Tumbleford: the look', () => {
 
   it('paints the ground through the nature kit\'s painted ground, with only the boards ribbon left over it', () => {
     const paint = readSource('src/world/tumblefordpaint.js'), ground = readSource('src/world/tumblefordground.js');
-    expect(paint).toMatch(/from '\.\/naturegroundmat\.js'/);
+    expect(paint).toMatch(/from '\.\/naturegroundmat\.js'/); // (the kit's own module, not its barrel: test/nature-barrels.test.js)
+    expect(paint).toMatch(/from '\.\/naturegrounddress\.js'/);
     expect(paintMod.TUMBLEFORD_GROUND_RECIPE.ground).toBe('sand');
     const box = paintMod.TUMBLEFORD_GROUND_RECIPE.box; // the painted floor covers the whole walk, edge to edge
     expect([box.minX <= B.minX, box.maxX >= B.maxX, box.minZ <= B.minZ, box.maxZ >= B.maxZ]).toEqual([true, true, true, true]);
@@ -391,5 +392,13 @@ describe('Tumbleford: the look', () => {
     expect(land).toMatch(/c\.kit\.put\('mesa', c\.M\.paint, p, \{ noCast: true \}\)/);
     expect(land).not.toMatch(/pear/i);
     expect(land).toMatch(/function ribbed\(/);
+  });
+});
+
+// ---- play-test 13: the hello comes before any parcel prompt ------------------------------------------------------------------------------------------
+describe('step 1 keeps the button (play-test 13)', () => {
+  it('a job lift never replaces the story offer, and the story offers its hello by Saffron on the first step', () => {
+    expect(readSource('src/game/interactprompts.js')).toMatch(/const lift = .*?\.kind === 'story' \? null : s\.job\?\.lift/);
+    expect(readSource('src/placestory/tumbleford/index.js')).toMatch(/beat === BEAT\.MEET && dist\(p, SAFFRON_AT\) <= MEET_R/);
   });
 });

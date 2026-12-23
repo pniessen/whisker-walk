@@ -8,7 +8,7 @@ import { phrase } from '../../clanphrases.js';
 import './words.js';
 import { FOLK } from '../../world/kettlequayfolkdata.js';
 import { BEAT, KITTEN_AT, SIT_REACH, DECK_AT, DECK_REACH, KITTEN_GAP, WAKE_S, beatAfter, followTrail, layTrail } from './beats.js';
-import { kitten } from './props.js';
+import { kitten, halo } from './props.js';
 import { kettlequayCue } from './cue.js';
 
 /** @typedef {import('../../types/placestory.js').StoryHost} StoryHost */
@@ -40,6 +40,10 @@ export function start(host) {
   const last = { x: 0, z: 0 };
   const seat = () => { pet.group.position.set(k.x, gy(k), k.z); pet.group.rotation.y = k.yaw; };
   seat();
+  // The marks: a glow on the plate she is sent to, on the kitten, and on the deck's end (the plate, the kitten and the gangway carried none; no word is added).
+  const glowPlate = halo(0.55), glowKitten = halo(0.7), glowDeck = halo(0.9);
+  host.add(glowPlate); host.add(glowKitten); host.add(glowDeck);
+  for (const g of [glowPlate, glowKitten, glowDeck]) g.visible = false;
 
   // ---- the story's state (in memory only) ---------------------------------------------------------------------------------------------------------------------------------------------------
   let beat = /** @type {number} */ (BEAT.PLATE);
@@ -52,8 +56,8 @@ export function start(host) {
     const f = folk();
     if (!f) return null;
     const out = new Set(f.state().taken);
-    let best = /** @type {Pt | null} */ (null), bd = Infinity;
-    for (const o of FOLK) { if (out.has(o.id)) continue; const q = f.plateAt(o.id); if (q && dist(p, q) < bd) { bd = dist(p, q); best = q; } }
+    let best = /** @type {(Pt & { id: string }) | null} */ (null), bd = Infinity;
+    for (const o of FOLK) { if (out.has(o.id)) continue; const q = f.plateAt(o.id); if (q && dist(p, q) < bd) { bd = dist(p, q); best = { id: o.id, x: q.x, z: q.z }; } }
     return best;
   }
 
@@ -117,11 +121,16 @@ export function start(host) {
       if (then !== beat) enter(then);
       seat();
       pet.pose(!sat, clock, k.go, reduced);
+      const pl = beat === BEAT.PLATE || beat === BEAT.ROUND ? nearestPlate(p) : null;
+      glowPlate.visible = !!pl; if (pl) glowPlate.position.set(pl.x, gy(pl) + 0.35, pl.z);
+      glowKitten.visible = (beat === BEAT.KITTEN && !sat) || beat === BEAT.HOME; glowKitten.position.set(k.x, gy(k) + 0.35, k.z);
+      glowDeck.visible = beat === BEAT.HOME && !home; glowDeck.position.set(DECK_AT.x, gy(DECK_AT) + 0.4, DECK_AT.z);
+      for (const g of [glowPlate, glowKitten, glowDeck]) if (g.visible) g.pulse(clock, reduced);
     },
     prompt: (/** @type {Pt} */ p) => { lastAct = act(p); return lastAct?.text ?? null; },
     interact() { lastAct?.run(); lastAct = null; },
     meow() { if (beat === BEAT.KITTEN && !sat) host.say(phrase('kettlequay.story.nearer')); }, // (a second ask: the help is also the cue marks')
-    cue: () => kettlequayCue({ beat, plate: nearestPlate(host.cat.position), kitten: k }),
+    cue: () => kettlequayCue({ beat, plate: nearestPlate(host.cat.position), cat: host.cat.position, kitten: k }),
     dispose() {
       gone = true;
       if (running.now === live) running.now = null;
