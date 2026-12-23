@@ -10,6 +10,8 @@ import { addParkBeauty } from './parkbeauty.js';
 import { addParkDapple } from './parkdapple.js';
 import { addParkGlint } from './parkglint.js'; import { addParkRockBark } from './parkrockbark.js'; import { addParkShade } from './parkshade.js'; import { paintParkGround, dressParkGround } from './parkground.js'; import { addParkStone } from './parkstone.js'; import { withLocalUuids } from './localuuids.js';
 import { picnicParts } from './parkpicnic.js';
+import { drawParkTrees, dress, levelOf } from './parktrees.js';
+import { oakLimbShape } from './parkoaklimb.js';
 import { createUndergrowthLife } from './parkundergrowthlife.js'; // the meadow drifts (lazy kit)
 import { createParkWater } from './parkwater.js';
 import { addParkWind } from './parkwind.js';
@@ -335,7 +337,8 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
   });
   scene.add(pond.mesh);
 
-  // big trees ring the lawns
+  // big trees ring the lawns; the kit's crowns stand where it draws them (parktrees.js), the old trunk and ball stay only where it draws none
+  const crowned = drawParkTrees(scene, levelOf(water.quality), !!water.reducedMotion);
   const treeSpots = [[-24, 30], [-30, 10], [-26, -14], [-16, -34], [8, -38], [22, -22],
     [28, 0], [24, 24], [12, 36], [-6, 34], [6, -8], [16, -6]];
   for (const [x, z] of treeSpots) {
@@ -351,7 +354,7 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
     // little more than an ordinary tree and still stay inside a few degrees at
     // the rain-gust peak — and `g.position.x/z` never moves, so the collider on
     // the next line and the Sure Claws fork on the one after are untouched.
-    scene.add(b.tree(x, z, scale, { wind }));
+    scene.add(dress(b.tree(x, z, scale, { wind }), crowned));
     addC(x, z, 0.7);
     clawPerches.push(sureClawsTreePerch(x, z, scale));
   }
@@ -363,8 +366,8 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
   // extra trees in the far lawn corners (with colliders) + leaves beneath three of them
   const scatterTrees = [[-40, -40], [40, 40], [-40, 40], [40, -40]];
   for (const [x, z] of scatterTrees) {
-    scene.add(b.tree(x, z, 1.1, { wind }));
-    addC(x, z, 0.6);
+    scene.add(dress(b.tree(x, z, 1.1, { wind }), crowned));
+    addC(x, z, 1.2); // the kit fir's skirt reaches the ground 1.25 m out (parktrees.js)
     clawPerches.push(sureClawsTreePerch(x, z, 1.1));
   }
   // Leaf litter stays still and stays flat, both by builder decision: 9cm discs
@@ -381,7 +384,7 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
   // feather-5 — is a record in `perches` at a fixed (x, z, y), and wind only
   // rotates the Group about its own trunk axis.
   // An oak by name and by crown (canopy kinds): never a birch under its limb.
-  const oak = b.tree(4.5, 27.3, 1.1, { wind, kind: 'oak' });
+  const oak = dress(b.tree(4.5, 27.3, 1.1, { wind, kind: 'oak' }), crowned);
   // The low limb golden mouse gm-park-2 sits out on (src/goldmice.js). The
   // mouse used to sit on the branch perch's own (x, z), the trunk's axis,
   // inside the trunk and the canopy and hidden from every side. The limb
@@ -390,16 +393,10 @@ export function build(scene, { water = {}, wind } = /** @type {any} */ ({})) {
   // the mouse, its top under the mouse's belly. A child of the oak, in its
   // scaled frame, so it sways with it (as the Woods' great oak's limb does).
   const s = 1.1;
-  const oakLimb = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.05 / s, 0.09 / s, 0.6 / s, 6),
-    litMaterial(0x7a5230, surfaceProps('bark')),
-  );
-  oakLimb.name = 'oakLimb';
-  // Along the bench-to-trunk bearing, from 0.2 m out to 0.8 m, its axis at
-  // y 1.2 (top 1.28 at the mouse, whose belly is at 1.28).
+  // One tapered branch out of the trunk's far side, rising a little, ending under the mouse's belly (1.28): parkoaklimb.js.
   const dir = new THREE.Vector3(4.5 - 3, 0, 27.3 - 26).normalize();
-  oakLimb.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir); // thin end out
-  oakLimb.position.set((dir.x * 0.5) / s, 1.2 / s, (dir.z * 0.5) / s);
+  const oakLimb = new THREE.Mesh(oakLimbShape(dir, s), litMaterial(0x7a5230, surfaceProps('bark')));
+  oakLimb.name = 'oakLimb';
   oak.add(oakLimb);
   scene.add(oak);
   addNest(scene, 5, 3.1, 27.6); // the squirrels' drey in the oak's crown, with a glint: a squirrel race's want (src/trials/courses/park.js)
