@@ -155,12 +155,13 @@ describe('Scottish Highlands: the story (the lantern at the bothy)', async () =>
   function rig({ reducedMotion = false } = {}) {
     const writes = [], said = [], told = [], cat = new THREE.Object3D();
     let held = null, busy = false, item = null;
+    const lantern = { id: 'story-scottishhighlands-lantern', onGround: false };
     const never = (name) => (...a) => { writes.push([name, ...a]); return false; };
     const host = {
       place: 'scottishhighlands', reducedMotion, cat, ground: { y: () => 0 }, walk: { audio: { chime() {}, findChime() {}, bleat() {} } },
       session: { fx: { burst() {} }, areaLife: { state: () => ({ lamb: BT.LAMB_AT }), tell: (t) => told.push(t), setLantern() {} },
-        carry: { mouth: { held: null }, items: { placeAt: (id, x, z) => item.position.set(x, 0, z) } } },
-      add: (o) => o, say: (t) => said.push(t), jobBusy: () => busy, holding: () => held, hold: (id) => { held = id; return true; }, removeItem: () => { held = null; },
+        carry: { mouth: { held: null }, items: { list: [lantern], placeAt: (id, x, z) => { lantern.onGround = true; item.position.set(x, 0, z); } } } },
+      add: (o) => o, say: (t) => said.push(t), jobBusy: () => busy, holding: () => held, hold: (id) => { held = id; lantern.onGround = false; return true; }, removeItem: () => { held = null; lantern.onGround = false; },
       addItem: ({ mesh, x, z }) => { item = mesh; mesh.position.set(x, 0, z); return true; },
       advance: never('advance'), finish: never('finish'), part: never('part'), rank: never('rank'), setFlags: never('setFlags'), keep: never('keep'), best: never('best'), time: never('time'), setSlot: never('setSlot'),
     };
@@ -179,7 +180,7 @@ describe('Scottish Highlands: the story (the lantern at the bothy)', async () =>
       }
       frames(1);
     };
-    return { story, cat, writes, said, told, at, frames, press, go, busy: (b) => { busy = b; } };
+    return { story, cat, writes, said, told, at, frames, press, go, busy: (b) => { busy = b; }, otherCat: () => { held = null; lantern.onGround = false; } };
   }
 
   it('is registered lazily on the place story host, with its story record already reserved', () => {
@@ -217,6 +218,15 @@ describe('Scottish Highlands: the story (the lantern at the bothy)', async () =>
     expect(r.story.state.down).toBe(true);
     r.busy(false); expect(r.press()).toBe(phrase('highlands.prompt.pickup'));
     expect(r.story.state.carried).toBe(true);
+    r.story.dispose();
+  });
+
+  it('never offers the lantern to the cat who has not got it while the other cat carries it (couch: cat two pressed in vain)', () => {
+    const r = rig();
+    r.at(BT.HOOK); r.press(); expect(r.story.state.carried).toBe(true);
+    r.otherCat(); r.at(BT.HOOK);
+    expect(r.story.state.down).toBe(false);
+    expect(r.story.prompt(r.cat.position)).not.toBe(phrase('highlands.prompt.pickup'));
     r.story.dispose();
   });
 

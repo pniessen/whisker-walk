@@ -270,7 +270,7 @@ export function createScottishhighlandsLife(/** @type {LifeCtx} */ ctx) {
     /** The nearest thing within reach says what to press, else nothing. */
     promptAt(/** @type {{ x: number, z: number } | null | undefined} */ cat) {
       target = null;
-      if (!cat) return null;
+      if (!cat || told.hook === false) return null; // (the lantern is off its hook: the story's prompt is the only one, nothing lures the cat away)
       const options = /** @type {[keyof typeof PROMPTS, number, number][]} */ ([
         ['lamb', near(cat, lamb.root.position), Q.REACH.lamb], ['ewe', near(cat, ewe.root.position), Q.REACH.ewe],
         ['porch', near(cat, P.BOTHY.porch), Q.REACH.porch], ['heron', near(cat, bird.root.position), Q.REACH.heron], ['deer', deerDist(cat), Q.REACH.deer],

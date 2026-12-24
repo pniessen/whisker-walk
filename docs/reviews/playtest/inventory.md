@@ -1,8 +1,8 @@
 # Play-test inventory: every story, job and errand
 
-Written by `node scripts/playtest/inventory.mjs` from `scripts/playtest/items.mjs`, which reads the game's own tables where it has them. 277 items: 273 released, 4 behind a flag. Released ones run first.
+Written by `node scripts/playtest/inventory.mjs` from `scripts/playtest/items.mjs`, which reads the game's own tables where it has them. 280 items: 273 released, 7 behind a flag. Released ones run first.
 
-By kind: story 67, errand of the day 38, finds 12, neighbour quest 4, daily tallies 1, errand 125, job 30.
+By kind: story 68, errand of the day 38, finds 12, neighbour quest 4, daily tallies 1, errand 125, job 32.
 
 ## reef
 
@@ -545,6 +545,14 @@ By kind: story 67, errand of the day 38, finds 12, neighbour quest 4, daily tall
 | Item | Kind | What it is | Released | The judge watches |
 |---|---|---|---|---|
 | `himalayantrail-story` | story | the story, from arrival | yes | each step the story names (its own cue) and its end |
+
+## scottishhighlands
+
+| Item | Kind | What it is | Released | The judge watches |
+|---|---|---|---|---|
+| `scottishhighlands-story` | story | the story, from arrival | no (`?scottishhighlands`) | each step the story names (its own cue) and its end |
+| `scottishhighlands-peat` | job | job: peat | no (`?scottishhighlands`) | every step of the job (the game's own step counter) |
+| `scottishhighlands-heron` | job | job: heron | no (`?scottishhighlands`) | every step of the job (the game's own step counter) |
 
 ## Not judged
 

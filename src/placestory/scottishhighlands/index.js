@@ -34,7 +34,7 @@ export function start(host) {
   const at = (/** @type {Pt} */ p, up = 0) => ({ x: p.x, y: gy(p) + up, z: p.z });
   const sparkle = (/** @type {{ x: number, y: number, z: number }} */ p, color = 0xffe0a0, n = 12) => { /** @type {{ fx?: { burst(at: object, color: number, count?: number): void } }} */ (host.session).fx?.burst(p, color, n); };
   const life = () => /** @type {{ areaLife?: Life }} */ (/** @type {unknown} */ (host.session)).areaLife;
-  const carry = /** @type {{ carry?: { mouth: { held: unknown }, items: { placeAt(id: string, x: number, z: number): unknown } } }} */ (/** @type {unknown} */ (host.session));
+  const carry = /** @type {{ carry?: { mouth: { held: unknown }, items: { list?: { id: string, onGround: boolean }[], placeAt(id: string, x: number, z: number): unknown } } }} */ (/** @type {unknown} */ (host.session));
 
   // ---- the story's things -----------------------------------------------------------------------------------------------------------------------------------------------------------------------
   const lamp = lantern(); // (the one she carries)
@@ -65,7 +65,7 @@ export function start(host) {
   let was = null;
   const progress = () => { idle = 0; };
   const carried = () => host.holding() === 'lantern';
-  const down = () => taken && beat < BEAT.TOLD && !carried();
+  const down = () => taken && beat < BEAT.TOLD && !carried() && carry.carry?.items.list?.find((i) => i.id === ITEM)?.onGround !== false; // (lying on the ground: in the other cat's mouth it is not hers to pick up)
   /** Where Bramble is now: her own walk once found, else the life's lamb (or the far shore, before the life is here). */
   const lambNow = () => lamb ?? life()?.state?.().lamb ?? LAMB_AT;
 

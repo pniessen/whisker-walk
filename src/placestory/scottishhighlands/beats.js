@@ -32,7 +32,7 @@ export const EWE_SPEED = 1.7;
 
 /** The next place to walk to on the way out to Bramble: over the stepping stones, never through the water. */
 export function outward(/** @type {Pt} */ cat) {
-  if (cat.x > 8 && cat.z < -2) return pt(22, -1); // up the east shore
+  if (cat.x > 8 && cat.z < -2) return cat.z < -18 ? pt(22, -14) : pt(22, -1); // up the east shore (from past the bothy: first back to the path beside it, play-test)
   if (cat.x > 6) return pt(4.6, 6); // to the stones
   if (cat.x > -3.8) return pt(-4.6, 6); // over them
   return null; // she is on the west shore: the goal is Bramble herself
