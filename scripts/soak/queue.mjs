@@ -59,14 +59,15 @@ const sample = (rng, pairs, n) => {
 const shuffled = (rng, list) => { const a = list.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
 // One job for a lane. Everything random comes from `rng`, so the list is a pure function of the night.
-function makeJob({ lane, def, cls, minutes, n, rng, builds, places, limits = null }) {
+function makeJob({ lane, def, cls, minutes, n, rng, builds, places, limits = null, fixedPlace = null }) {
   const recipe = RECIPES[lane.lane] ?? RECIPES.R;
   const profile = pickWeighted(rng, recipe.profiles);
   const heavy = cls === 'S' ? !!(recipe.onlyHeavy || (recipe.sFromHeavy && rng() < 0.85)) : cls === 'L' && (recipe.heavyOnly ?? []).includes('L');
   const pool = places ?? ALL_PLACES;
   const heavyPool = ['reef', 'moon'].filter((p) => pool.includes(p));
   let list;
-  if (cls === 'X') list = LEAK_SET.filter((p) => pool.includes(p));
+  if (fixedPlace) list = [fixedPlace];
+  else if (cls === 'X') list = LEAK_SET.filter((p) => pool.includes(p));
   else if (cls === 'M') list = shuffled(rng, pool);
   else if (cls === 'L') {
     const first = heavy && heavyPool.length ? heavyPool : sample(rng, placeWeights(pool), 1);
@@ -105,12 +106,18 @@ function makeJob({ lane, def, cls, minutes, n, rng, builds, places, limits = nul
 }
 
 // A lane's jobs for `budget` minutes. Classes in order M, X, L (within the caps and what is left), then S.
-export function laneJobs({ lane, budget, rng, builds, places, perRunS = CLASS_MINUTES.S, start = 0, limits = null }) {
+// first: places this lane soaks before anything else, one S run each (never-soaked worlds), as far as the budget goes.
+export function laneJobs({ lane, budget, rng, builds, places, perRunS = CLASS_MINUTES.S, start = 0, limits = null, first = [] }) {
   const recipe = RECIPES[lane.lane] ?? RECIPES.R;
   const jobs = [];
   let left = budget;
   let n = start;
   const caps = { ...(recipe.caps ?? {}) };
+  for (const fixedPlace of first) {
+    if (left < perRunS) break;
+    jobs.push(makeJob({ lane, cls: 'S', minutes: perRunS, n: ++n, rng, builds, places, limits, fixedPlace }));
+    left -= perRunS;
+  }
   for (const cls of ['M', 'X', 'L']) {
     let count = 0;
     while (count < (caps[cls] ?? 0) && left >= CLASS_MINUTES[cls] && !(cls === 'M' && left < CLASS_MINUTES.M + 60)) {
@@ -126,9 +133,28 @@ export function laneJobs({ lane, budget, rng, builds, places, perRunS = CLASS_MI
   return jobs;
 }
 
+// Deals the never-soaked places to the lanes that walk on their own (not the mirror lane), in turn, each as far as its
+// share of the night allows; a box with one lane gives that lane all of them. Pure.
+export function dealFirst(firstPlaces, lanes, totalMin, perRunS) {
+  const own = lanes.filter((l) => !(l.lane === 'C' || RECIPES[l.lane]?.mirror));
+  const shareSum = lanes.reduce((n, l) => n + l.share, 0) || 1;
+  const room = Object.fromEntries(own.map((l) => [l.lane, Math.floor((totalMin * l.share) / shareSum / perRunS)]));
+  const out = Object.fromEntries(own.map((l) => [l.lane, []]));
+  let i = 0;
+  for (const p of firstPlaces) {
+    for (let k = 0; k < own.length; k++) {
+      const l = own[(i + k) % own.length].lane;
+      if (out[l].length < room[l]) { out[l].push(p); i = (i + k + 1) % own.length; break; }
+    }
+  }
+  return out;
+}
+
 // The whole night for one box. lanes: from adaptLanes. hours: the night's length; selfTestMinutes comes off the front.
-export function buildNight({ box, lanes, key, hours = 10, builds = { web: 'dist' }, places = null, perRunS = CLASS_MINUTES.S, selfTestMinutes = 0, limits = null }) {
+// firstPlaces: never-soaked worlds, each soaked once (S class, perRunS minutes) before the night's other runs.
+export function buildNight({ box, lanes, key, hours = 10, builds = { web: 'dist' }, places = null, perRunS = CLASS_MINUTES.S, selfTestMinutes = 0, limits = null, firstPlaces = [] }) {
   const totalMin = Math.max(0, hours * 60 - selfTestMinutes);
+  const mine = dealFirst(firstPlaces, lanes, totalMin, perRunS);
   const shareSum = lanes.reduce((n, l) => n + l.share, 0) || 1;
   const byLane = {};
   let seq = 0;
@@ -139,7 +165,7 @@ export function buildNight({ box, lanes, key, hours = 10, builds = { web: 'dist'
     const budget = (totalMin * lane.share) / shareSum;
     if (lane.lane === 'C' || (RECIPES[lane.lane]?.mirror)) {
       byLane[lane.lane] = mirrorJobs({ lane, budget, rng, builds, places, perRunS, limits, sources: [...(byLane.A ?? []), ...(byLane.I ?? [])] });
-    } else byLane[lane.lane] = laneJobs({ lane, budget, rng, builds, places, perRunS, limits });
+    } else byLane[lane.lane] = laneJobs({ lane, budget, rng, builds, places, perRunS, limits, first: mine[lane.lane] ?? [] });
     seq += byLane[lane.lane].length;
   }
   void seq;

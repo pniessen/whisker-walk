@@ -14,6 +14,7 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { USAGE as SOAK_USAGE } from './soak/args.mjs';
 import { checkThisHost, adaptLanes, loadBoxes, boxLimits, clampThrottle } from './soak/box.mjs';
+import { NEW_WORLDS } from './soak/places.mjs';
 import { CLASS_MINUTES, buildNight, degradeLane, laneMinutes, newQueue, nextJob, recordResult, reuseQueue, runMinutes } from './soak/queue.mjs';
 import { cleanChromeTmp, dropEndPngs, enforceCap, freeBytes, MIN_FREE_BYTES, nightKey, rotateLog, writeHeartbeat } from './soak/hygiene.mjs';
 import { evalPlant, RETRY_PLANTS, selfTestPlan, selfTestVerdict } from './soak/selftest.mjs';
@@ -24,10 +25,10 @@ import { displayState } from './soak/display.mjs';
 
 const HERE = fileURLToPath(new URL('.', import.meta.url));
 const REPO = resolve(HERE, '..');
-const USAGE = 'usage: soak-night.mjs --hours H [--minutes-per-run 4] [--out soak-out] [--places reef,moon] [--fresh] [--chrome path] [--size WxH] [--quality low|auto] [--eval-timeout S] [--no-safari] [--plan [--box NAME]]';
+const USAGE = 'usage: soak-night.mjs --hours H [--minutes-per-run 4] [--out soak-out] [--places reef,moon] [--fresh] [--chrome path] [--size WxH] [--quality low|auto] [--eval-timeout S] [--no-safari] [--no-new-first] [--plan [--box NAME]]';
 
 export function parseNightArgs(argv) {
-  const o = { hours: 8, perRun: CLASS_MINUTES.S, out: 'soak-out', places: null, fresh: false, chrome: null, size: null, quality: null, evalTimeout: null, noSafari: false, plan: false, box: null };
+  const o = { hours: 8, perRun: CLASS_MINUTES.S, out: 'soak-out', places: null, fresh: false, chrome: null, size: null, quality: null, evalTimeout: null, noSafari: false, plan: false, box: null, newFirst: true };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     const v = () => { if (argv[i + 1] === undefined) throw new Error(`${a} needs a value\n${USAGE}`); return argv[++i]; };
@@ -41,6 +42,7 @@ export function parseNightArgs(argv) {
     else if (a === '--quality') o.quality = v();
     else if (a === '--eval-timeout') o.evalTimeout = v();
     else if (a === '--no-safari') o.noSafari = true;
+    else if (a === '--no-new-first') o.newFirst = false; // once the never-soaked worlds have had their night
     else if (a === '--plan') o.plan = true;
     else if (a === '--box') o.box = v();
     else throw new Error(`unexpected argument: ${a}\n${USAGE}`);
@@ -178,7 +180,7 @@ async function main() {
   const build = (readText(join(out, 'build.txt')) ?? '').trim() || 'unknown';
   if (!builds.web && !o.plan) { log('soak-night: no build to play (dist missing); run scripts/soak/ops/soak-update.sh'); process.exit(2); }
   const st = selfTestPlan({ box, lanes });
-  const jobs = buildNight({ box: box.name, lanes, key, hours: o.hours, builds: builds.web ? builds : { web: 'dist' }, places: o.places, perRunS: o.perRun, selfTestMinutes: st.minutes, limits: o.limits });
+  const jobs = buildNight({ box: box.name, lanes, key, hours: o.hours, builds: builds.web ? builds : { web: 'dist' }, places: o.places, perRunS: o.perRun, selfTestMinutes: st.minutes, limits: o.limits, firstPlaces: o.places || !o.newFirst ? [] : NEW_WORLDS });
   const hasSoftware = lanes.some((l) => l.gpu === 'software');
 
   if (o.plan) {
