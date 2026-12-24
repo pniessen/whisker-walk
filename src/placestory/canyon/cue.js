@@ -12,7 +12,7 @@ export function stonesWords(/** @type {{ got: number, showing?: boolean, near?: 
   if (n.showing) return (n.glow ?? -1) >= 0 ? `Now the ${STONE_NAME[n.glow ?? 0]} glows: remember the order, then touch them the same way` : 'Watch which stone glows first, then touch them back in the same order';
   if (n.got > 0) return `Touch the next stone of the tune, the ${STONE_NAME[n.next ?? 0]}: stone ${n.got + 1} of 3`;
   if (n.near) return 'Wait here by the stones: in a moment they glow the tune again, one by one, then touch them in that order';
-  return 'Go to the three humming stones on the terrace, watch them glow, then touch them in that order';
+  return 'Go to the three humming stones at the top of the carved stair, watch them glow, then touch them in that order';
 }
 
 /**
@@ -27,7 +27,7 @@ export function canyonCue(n) {
     if (woken < GLINTS) { const take = GLINT_SPOTS.filter((_, i) => !n.woken[i]); return { key: `1.glints.${woken}`, goal: take[0], caller, take, n: woken, cueText: 'Follow the water channel to the next glint of water, under the tall light' }; }
     return { key: '1.rim', goal: RIM, via: stairFoot, caller, cueText: 'Climb the carved stair to the cistern and touch its rim stone' };
   }
-  if (n.beat === BEAT.ECHO) return { key: `2.stones.${n.got}`, goal: STONE_SPOTS[n.next], caller, n: n.got, cueText: stonesWords(n) };
+  if (n.beat === BEAT.ECHO) return { key: `2.stones.${n.got}`, goal: STONE_SPOTS[n.next], via: n.near || n.got > 0 ? undefined : stairFoot, caller, n: n.got, cueText: stonesWords(n) };
   if (n.beat === BEAT.JAR) {
     if (n.holding === 'jar') return { key: '3.terrace', goal: JAR_DOWN, via: stairFoot, caller, cueText: 'Carry the jar up the carved stair: set it down at the top, where the stair meets the terrace' };
     return { key: '3.jar', goal: n.jarOut ? JAR_SPOT : SHELF, caller, take: n.jarOut ? [{ x: JAR_SPOT.x, z: JAR_SPOT.z, id: 'jar' }] : null, cueText: 'Pick up the clay jar from the wooden shelf of jars at the foot of the cliff, under the tall light' };
