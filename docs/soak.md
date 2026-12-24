@@ -228,6 +228,21 @@ different builds). Perf baselines live in `soak-out/baselines.json`, key `box|la
 updated after green nights only; a changed renderer string starts a new baseline instead of judging against an old
 GPU.
 
+## The place list and never-soaked worlds
+
+`scripts/soak/places.mjs` builds `ALL_PLACES` from the game's own region tables (`src/regions.js`, read with the
+browser's flag defaults), so a world that is on for everyone is in the soak without anyone adding it. Left out, with
+the reason in `NOT_WALKABLE`: `skyreach` (dev switch `?skyreach=1`); a world whose flag is off (the Scottish Highlands)
+drops out by itself and returns when it is on. `NEW_WORLDS` is every place that is not in `SOAKED_BEFORE` (the first 28).
+`test/soakplaces.test.js` pins the list against the region tables.
+
+The night plan puts `NEW_WORLDS` first, one S run (about 4 minutes) each, dealt over the non-mirror lanes, so a box
+with one lane does them all in one night. `--no-new-first` turns that off; `--places a,b` is unchanged.
+
+Proof that the seeded save opens each place: `node scripts/soak/placecheck.mjs [--places a,b] [--jobs 4] [--minutes 2] [--seed 11] [--chrome PATH]`
+runs a short run per place and prints a table (stands in the place, moves, no error, no crash). Software GL boots in
+about 33 s, so use 2 minutes and at most 5 jobs at once.
+
 ## One run by hand
 
 ```
