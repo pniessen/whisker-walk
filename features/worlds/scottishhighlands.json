@@ -1,6 +1,6 @@
 {
   "row": {"budget":"staged","flag":null,"gate":null,"id":"scottishhighlands","jobs":"src/jobs/places/scottishhighlands.js","map":null,"modules":["src/world/scottishhighlands.js"],"nameKey":null,"region":null,"storyPlace":true,"storyRecord":"scottishhighlands","walksKey":"scottishhighlands"},
-  "edition": {"id":"world-scottishhighlands","kind":"feature","desc":"Scottish Highlands (slices 1 to 3: the place, its life, and its story of a lost lamb and a lantern with two jobs; walk-scoped, nothing saved)","switches":["?scottishhighlands"],"default":"off; ?scottishhighlands=1 starts a solo walk there (a dev switch, not in the menu)","status":{"web":"flag","ios":"flag","android":"flag","board":"flag","family":"flag","swift":"missing"},"note":"swift: not built"},
+  "edition": {"id":"world-scottishhighlands","kind":"feature","desc":"Scottish Highlands (on the maps; slices 1 to 3: the place, its life, and its story of a lost lamb and a lantern with two jobs; walk-scoped, nothing saved)","switches":["?scottishhighlands"],"default":"on for everyone (on the maps); ?scottishhighlands=0 turns it off; ?scottishhighlands=1 still starts a solo walk there","status":{"web":"on","ios":"on","android":"on","board":"on","family":"on","swift":"missing"},"note":"swift: not built"},
   "gaps": {"catalog":"mapstep","region":"mapstep","map":"mapstep","layout":"mapstep","land":"mapstep","icon":"mapstep"},
   "coop": true,
   "life": true,
