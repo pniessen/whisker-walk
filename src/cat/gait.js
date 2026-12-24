@@ -108,14 +108,14 @@ export function strideFor(catOrSpeed, speedOrIsElder) {
 
 // A leg at stride phase c: out[0] the sine of its angle from the hip (-1 behind .. 1 ahead), out[1] the phase
 // the stride bend reads (cos > 0 while the leg travels forward). In the air the leg eases forward, centred on c = 0;
-// on the ground its paw runs back evenly, centred on c = pi.
+// on the ground its paw runs back evenly, centred on c = pi. out[2]: 1 while the leg is on the ground (cat/planted.js holds its paw there).
 /** @param {number} c @param {number} duty @param {number[]} out */
 function legPose(c, duty, out) {
   const h = Math.PI * (1 - duty), full = 2 * Math.PI;
   c = ((((c + h) % full) + full) % full) - h;
-  if (c <= h) { const u = (c + h) / (2 * h); out[0] = -Math.cos(Math.PI * u); out[1] = Math.PI * (u - 0.5); } else { const w = (c - h) / (full - 2 * h); out[0] = 1 - 2 * w; out[1] = Math.PI * (w + 0.5); }
+  if (c <= h) { const u = (c + h) / (2 * h); out[0] = -Math.cos(Math.PI * u); out[1] = Math.PI * (u - 0.5); out[2] = 0; } else { const w = (c - h) / (full - 2 * h); out[0] = 1 - 2 * w; out[1] = Math.PI * (w + 0.5); out[2] = 1; }
 }
-const _pose = [0, 0];
+const _pose = [0, 0, 0];
 
 // The back's height over its standing height at stride phase `ph` (radians, FL's).
 // Optional cat parameter for kitten bob boost, or isElder boolean for elder cats (no bob).
@@ -156,6 +156,7 @@ export function walkTrot(cat, t, speed, trot) {
     legPose(g.ph + WALK_PHASE[i] + (i > 1 ? lag : 0), duty, _pose);
     ud.gaitAmp = amp;
     ud.gait = _pose[1];
+    ud.stance = _pose[2];
     leg.rotation.x = g.last[i] = Math.asin(_pose[0] * Math.sin(amp));
     leg.rotation.z = (ud.hipX < 0 ? 1 : -1) * track[i];
     if (isElder) ud.bendK = i < 2 ? OLD.bendForeLeg : OLD.bendHindLeg;
