@@ -812,4 +812,15 @@ describe('Rock Canyon: the story (The Canyon Lamp)', () => {
     rig.pick('jar');
     expect(rig.story.state.idle).toBeLessThan(1);
   });
+  it('puts the jar shelf by the carved stair\'s foot, where the stones send her down, and the jar card names it; a lit stone stands taller than the cat (story-findable 3)', async () => {
+    const foot = { x: R.STAIR.x, z: R.STAIR.fromZ };
+    expect(Math.hypot(SS.SHELF.x - foot.x, SS.SHELF.z - foot.z)).toBeLessThan(6);
+    expect(Math.hypot(SS.JAR_SPOT.x - foot.x, SS.JAR_SPOT.z - foot.z)).toBeLessThan(6);
+    const { canyonCue } = await import('../src/placestory/canyon/cue.js');
+    const { BEAT } = await import('../src/placestory/canyon/rules.js');
+    expect(canyonCue({ beat: BEAT.JAR, kit: SS.SHELF, holding: null, woken: [], got: 0, next: 0, jarOut: true, showing: false, glow: -1, near: false })?.cueText).toMatch(/foot of the carved stair/);
+    const { stoneGlow } = await import('../src/placestory/canyon/props.js');
+    const s = stoneGlow(); s.show(1); s.group.updateMatrixWorld(true);
+    expect(new THREE.Box3().setFromObject(s.group).max.y).toBeGreaterThan(2);
+  });
 });

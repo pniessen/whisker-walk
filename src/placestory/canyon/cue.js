@@ -30,7 +30,7 @@ export function canyonCue(n) {
   if (n.beat === BEAT.ECHO) return { key: `2.stones.${n.got}`, goal: STONE_SPOTS[n.next], via: n.near || n.got > 0 ? undefined : stairFoot, caller, n: n.got, cueText: stonesWords(n) };
   if (n.beat === BEAT.JAR) {
     if (n.holding === 'jar') return { key: '3.terrace', goal: JAR_DOWN, via: stairFoot, caller, cueText: 'Carry the jar up the carved stair: set it down at the top, where the stair meets the terrace' };
-    return { key: '3.jar', goal: n.jarOut ? JAR_SPOT : SHELF, caller, take: n.jarOut ? [{ x: JAR_SPOT.x, z: JAR_SPOT.z, id: 'jar' }] : null, cueText: 'Pick up the clay jar from the wooden shelf of jars at the foot of the cliff, under the tall light' };
+    return { key: '3.jar', goal: n.jarOut ? JAR_SPOT : SHELF, caller, take: n.jarOut ? [{ x: JAR_SPOT.x, z: JAR_SPOT.z, id: 'jar' }] : null, cueText: 'Pick up the clay jar from the wooden shelf of jars beside the foot of the carved stair, under the tall light' };
   }
   if (n.beat === BEAT.LAMP) return { key: '4.lamp', goal: LAMP, caller, cueText: 'Go to the lamp on the hall wall and light it' };
   return null; // (the lamp is lit: she only watches)

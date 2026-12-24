@@ -33,12 +33,13 @@ export function glint() {
 export function stoneGlow() {
   const g = new THREE.Group();
   g.name = 'canyon-story:stone';
-  const halo = mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.04, 16), glow(0xffe27a, 0.8), 0, 0.14, 0, g);
-  const core = mesh(new THREE.SphereGeometry(0.26, 10, 8), glow(0xffcf4a), 0, 0.55, 0, g);
+  const halo = mesh(new THREE.CylinderGeometry(0.7, 0.7, 0.04, 16), glow(0xffe27a, 0.8), 0, 0.14, 0, g);
+  const core = mesh(new THREE.SphereGeometry(0.4, 12, 8), glow(0xffcf4a), 0, 0.85, 0, g);
+  const beam = mesh(new THREE.CylinderGeometry(0.22, 0.55, 2.4, 12, 1, true), glow(0xffe8a0, 0.35), 0, 1.3, 0, g); // (story-findable 3: a soft column, so the lit stone shows over the cat)
   g.visible = false;
   return {
     group: g,
-    show(/** @type {number} */ level) { g.visible = level > 0; halo.scale.setScalar(0.6 + 0.5 * level); core.scale.setScalar(0.6 + 0.6 * level); },
+    show(/** @type {number} */ level) { g.visible = level > 0; halo.scale.setScalar(0.6 + 0.5 * level); core.scale.setScalar(0.6 + 0.6 * level); beam.scale.set(0.7 + 0.3 * level, 0.6 + 0.4 * level, 0.7 + 0.3 * level); },
   };
 }
 
