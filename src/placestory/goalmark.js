@@ -27,8 +27,8 @@ export function beaconLook(scene) {
   const light = sky ? lum(sky) > 0.45 : false;
   const thick = (scene?.fog?.far ?? 400) < 120;
   const color = light ? 0xfff7e6 : 0xffe4a8;
-  const opacity = Math.min(BEACON_MAX_OPACITY, (light ? 0.62 : 0.55) + (thick ? 0.06 : 0));
-  return { color, opacity, rim: light ? RIM_DARK : RIM_GLOW, rimK: light ? 0.5 : 0.3 };
+  const opacity = Math.min(BEACON_MAX_OPACITY, (light ? 0.7 : 0.58) + (thick ? 0.06 : 0));
+  return { color, opacity, rim: light ? RIM_DARK : RIM_GLOW, rimK: light ? 0.8 : 0.35 };
 }
 
 const VERT = `varying vec3 vN; varying vec3 vV; varying float vH;
@@ -39,8 +39,8 @@ const FRAG = `uniform vec3 uCore; uniform vec3 uRim; uniform float uA; uniform f
 varying vec3 vN; varying vec3 vV; varying float vH;
 void main() {
   float f = abs(dot(normalize(vN), normalize(vV)));
-  float core = smoothstep(0.45, 1.0, f); core *= core;
-  float rim = smoothstep(0.08, 0.5, f) * (1.0 - smoothstep(0.55, 0.9, f));
+  float core = smoothstep(0.2, 0.95, f);
+  float rim = smoothstep(0.04, 0.3, f) * (1.0 - smoothstep(0.35, 0.7, f));
   float up = (1.0 - smoothstep(0.15, 1.0, vH)) * smoothstep(0.0, 0.03, vH);
   float w = core + uRimK * rim;
   gl_FragColor = vec4(mix(uRim, uCore, core / max(w, 0.0001)), clamp(uA * up * w, 0.0, 1.0));
