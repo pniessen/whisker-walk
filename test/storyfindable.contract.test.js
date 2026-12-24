@@ -7,7 +7,7 @@ import { readdirSync, existsSync } from 'node:fs';
 import { Scene, Fog, Color, PerspectiveCamera } from 'three';
 import { readSource } from './helpers/readsrc.js';
 import { createStoryCues } from '../src/placestory/cuestory.js';
-import { BEACON_HEIGHT, beaconLook } from '../src/placestory/goalmark.js';
+import { BEACON_HEIGHT, BEACON_MAX_OPACITY, BEACON_FRAG, beaconLook } from '../src/placestory/goalmark.js';
 import { setCuesForced } from '../src/cues.js';
 import { edgePointer } from '../src/edgepointer.js';
 import { viewTurn, stepTurns, yawToward, TURN_S, TURN_HOLD } from '../src/placestory/viewease.js';
@@ -91,6 +91,21 @@ describe('every story step with a place has a mark in the world', () => {
     const a = beaconLook(dim), m = beaconLook(mist);
     expect(m.opacity).toBeGreaterThan(a.opacity);
     expect(m.color).not.toBe(a.color);
+  });
+
+  it('looks like light, not a bar (HQ 2026-12-23): see-through pale gold, soft at both sides and the top, a darker rim on a bright scene', () => {
+    const sat = (/** @type {number} */ hex) => { const c = [hex >> 16, (hex >> 8) & 255, hex & 255]; const mx = Math.max(...c), mn = Math.min(...c); return mx ? (mx - mn) / mx : 0; }; // (as written, sRGB)
+    const bright = new Scene(); bright.fog = new Fog(0xf2c38a, 40, 300); // (a sunlit orange canyon)
+    const dark = new Scene(); dark.background = new Color(0x0b1020);
+    for (const s of [bright, dark, new Scene()]) {
+      const l = beaconLook(s);
+      expect(l.opacity).toBeLessThanOrEqual(BEACON_MAX_OPACITY);
+      expect(BEACON_MAX_OPACITY).toBeLessThan(0.8);
+      expect(sat(l.color), 'a pale core, never a loud flat colour').toBeLessThan(0.4);
+    }
+    expect(new Color(beaconLook(bright).rim).getHSL({ h: 0, s: 0, l: 0 }).l).toBeLessThan(0.4); // (stands out on orange by a darker rim)
+    expect(BEACON_FRAG).toMatch(/smoothstep\([^)]*\bf\)/); // (fades across: no hard side)
+    expect(BEACON_FRAG).toMatch(/1\.0 - smoothstep\([^)]*vH\)/); // (fades to nothing at the top)
   });
 
   it('the edge pointer shows only while the goal is off screen, and a goal behind her points to the middle of a side', () => {
