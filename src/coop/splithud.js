@@ -17,6 +17,7 @@
 import { coop } from '../coopseam.js';
 import { objectiveDistance } from '../questscent.js';
 import { LAYOUT_CSS, storyStep } from './splitlayout.js';
+import { edgePointer } from '../edgepointer.js';
 const chipHook = { set fn(f) { coop.chipHook = f; }, get fn() { return coop.chipHook ?? null; } }; // the coop HUD (hud.js) calls this when it shows a finder chip
 
 export const CSS = `
@@ -68,6 +69,7 @@ const norm = (/** @type {unknown} */ s) => String(s ?? '').toLowerCase().replace
  */
 export function createSplitHud(/** @type {{ doc?: Document, deps?: import('../types/coop.js').MinimapKit | null, now?: () => number }} */ { doc = document, deps = null, now = () => Date.now() } = {}) {
   const root = doc.documentElement;
+  /** @type {(ReturnType<typeof edgePointer> | null)[]} */ const ptrs = [null, null]; // each half's own edge pointer to the open story step (edgepointer.js)
   let style = /** @type {HTMLStyleElement | null} */ (null);
   let boxes = /** @type {{ el: HTMLElement, map: HTMLElement, area: HTMLElement, obj: HTMLElement, job: HTMLElement, goals: HTMLElement, badges: HTMLElement, toasts: HTMLElement, low: HTMLElement, mini: { dispose?: () => void, update: (v: unknown, f: unknown) => void } | null, frame?: { race: unknown, quest: unknown, scenics: unknown[], visitedScenics: unknown, cuePin?: unknown, remotes: { x: number, z: number, color: unknown }[], camp: unknown, posts: unknown, ladder: boolean } }[]} */ (/** @type {unknown} */ (null)); // [{ el, map, area, obj, goals, badges, toasts, low, mini, frame }]
   let t = 0;
@@ -125,6 +127,7 @@ export function createSplitHud(/** @type {{ doc?: Document, deps?: import('../ty
       for (const toast of kids(b.toasts, 'toast')) { delete toast.dataset.sp; home?.appendChild(toast); }
       b.el.remove();
     }
+    for (let i = 0; i < 2; i++) { ptrs[i]?.dispose(); ptrs[i] = null; }
     for (const toast of kids(doc.getElementById('hud-toasts'), 'toast')) delete toast.dataset.sp;
     boxes = /** @type {typeof boxes} */ (/** @type {unknown} */ (null)); minis = null; layer = null; layerFor = null;
     root.classList.remove('coop-split', 'coop-split-slide', 'coop-split-full');
@@ -219,6 +222,8 @@ export function createSplitHud(/** @type {{ doc?: Document, deps?: import('../ty
       const f = /** @type {NonNullable<typeof b.frame>} */ (b.frame);
       f.race = s.race; f.quest = s.quest; f.scenics = s.areaData.scenics ?? []; f.visitedScenics = s.scenicsVisited ?? f.visitedScenics;
       f.camp = s.campMarker; f.posts = s.postMarkers; f.ladder = s.areaId === 'reef'; f.cuePin = (i === 1 && s.cuePin ? s.cueRoute?.pinFor(/** @type {import('../types/coop.js').XYZ} */ (p[1]), s.cuePin) : null) ?? s.cuePin ?? null; // (the open step's gold pin, on both maps; the second cat's on her own way round, cueroute.js)
+      const sp = /** @type {{ story?: boolean } | null} */ (s.cuePin), aim = sp?.story ? /** @type {{ x: number, z: number } | null} */ (f.cuePin) : null;
+      (ptrs[i] ??= edgePointer(b.el)).update(/** @type {never} */ (cams[i]), p[i], aim); // (only while the goal is off this half's screen)
       const o = p[1 - i];
       f.remotes[0].x = o?.x ?? 0; f.remotes[0].z = o?.z ?? 0;
       b.mini.update(v, f);

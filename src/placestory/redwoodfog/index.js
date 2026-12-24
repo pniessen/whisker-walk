@@ -206,7 +206,7 @@ export function start(host) {
       if (next !== beat) enter(next);
       draw();
       const g = live.targets()[0] ?? null; // (play-fix 17: a tall light over the next place, seen through the fog)
-      placeColumn(column, g, g ? gy(g) : 0, p);
+      placeColumn(column, host.marks ? null : g, g ? gy(g) : 0, p); // (with the cue marks here, their light stands on the thing: goalmark.js)
     },
     prompt(/** @type {Pt} */ p) { lastAct = act(p); return lastAct?.text ?? null; },
     interact() { lastAct?.run(); lastAct = null; },

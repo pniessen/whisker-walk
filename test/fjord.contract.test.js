@@ -409,6 +409,12 @@ describe('Fjord Harbour: the story (The Drying Day, slice 3)', () => {
     expect(rig.story.state.echoed).toBe(true);
     expect(FB.FLOAT_REACH).toBeGreaterThanOrEqual(3.2);
   });
+  it('lays the floats on the village lane, the first a short walk from the racks, each a short walk from the last (story-findable 3)', async () => {
+    const { onPath } = await import('../src/world/fjordharbourplan.js');
+    expect(Math.min(...FB.RACK_STAND.map((r) => Math.hypot(r.x - FB.FLOAT_SPOTS[0].x, r.z - FB.FLOAT_SPOTS[0].z)))).toBeLessThan(12);
+    for (const p of FB.FLOAT_SPOTS) expect(onPath(p.x, p.z)).toBe(true);
+    FB.FLOAT_SPOTS.forEach((p, i) => { expect(p.z).toBeGreaterThan(40); if (i) expect(Math.hypot(p.x - FB.FLOAT_SPOTS[i - 1].x, p.z - FB.FLOAT_SPOTS[i - 1].z)).toBeLessThan(10); });
+  });
   it('stands a tall light over the next place, seen from where the last step ended, gone when she is there (play-fix 17)', () => {
     const rig = storyRig();
     const col = rig.sc.getObjectByName('fjord-story:light-column');

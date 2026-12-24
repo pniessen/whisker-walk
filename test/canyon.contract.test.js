@@ -787,4 +787,45 @@ describe('Rock Canyon: the story (The Canyon Lamp)', () => {
     expect(one?.cueText).toMatch(/stone 2 of 3/);
     expect([far?.key, near?.key, show?.key]).toEqual(['2.stones.0', '2.stones.0', '2.stones.0']);
   });
+  it('cues: while the tune shows the card names the lit stone, and then the next one, as she sees them; each stone glows long enough to see (story-findable 3)', async () => {
+    const { canyonCue } = await import('../src/placestory/canyon/cue.js');
+    const { BEAT, SHOW_STEP_S, SHOW_AGAIN_S } = await import('../src/placestory/canyon/rules.js');
+    const base = { kit: { x: 0, z: 0 }, holding: null, woken: [true, true, true, true, true, true, true, true], got: 0, next: 0, jarOut: false, beat: BEAT.ECHO };
+    expect(canyonCue({ ...base, showing: true, glow: 1 })?.cueText).toMatch(/middle stone glows/);
+    expect(canyonCue({ ...base, showing: true, glow: 2 })?.cueText).toMatch(/nearest the stair glows/);
+    expect(canyonCue({ ...base, got: 1, next: 0 })?.cueText).toMatch(/far stone: stone 2 of 3/);
+    expect(SHOW_STEP_S * 0.7).toBeGreaterThanOrEqual(1);
+    expect(SHOW_AGAIN_S).toBeLessThanOrEqual(6);
+  });
+  it('plays the tune only up on the terrace, where she sees the stones; coming back up to the stones and picking up the jar count as steps for the nudge (story-findable 3)', () => {
+    const rig = storyRig();
+    SS.GLINT_SPOTS.forEach((p) => rig.at(p));
+    rig.at(SS.RIM); rig.press(); rig.frames(SR.BRIM_S + 0.5);
+    rig.at({ x: R.STAIR.x, z: R.STAIR.fromZ }); rig.frames(SR.SHOW_AGAIN_S + 2);
+    expect(rig.story.state.showing).toBe(false);
+    expect(rig.story.cue()?.cueText).toMatch(/^Go to the three humming stones/);
+    expect(rig.story.cue()?.via).toEqual({ x: R.STAIR.x, z: R.STAIR.fromZ });
+    expect(rig.story.state.idle).toBeGreaterThan(SR.SHOW_AGAIN_S);
+    rig.at(SS.STONE_SPOTS[1]); rig.frames(0.5);
+    expect(rig.story.state.idle).toBeLessThan(1); // (coming back up to the stones is a step for the nudge)
+    for (let i = 0; i < 200 && !rig.story.state.showing; i++) rig.frames(0.1);
+    for (let i = 0; i < 200 && rig.story.state.showing; i++) rig.frames(0.1);
+    for (const i of rig.story.order) { rig.at(SS.STONE_SPOTS[i]); rig.press(); }
+    rig.frames(20);
+    expect(rig.story.state.idle).toBeGreaterThan(10);
+    rig.pick('jar');
+    expect(rig.story.state.idle).toBeLessThan(1);
+  });
+  it('puts the jar at the carved stair\'s foot, on the path she comes down, and its shelf beside, and the jar card names it; a lit stone stands taller than the cat (story-findable 3)', async () => {
+    const foot = { x: R.STAIR.x, z: R.STAIR.fromZ };
+    expect(Math.hypot(SS.SHELF.x - foot.x, SS.SHELF.z - foot.z)).toBeLessThan(6);
+    expect(Math.hypot(SS.JAR_SPOT.x - foot.x, SS.JAR_SPOT.z - foot.z)).toBeLessThan(2.5); // (the jar lies on the path where the stair comes down)
+    expect(P.pathGap(SS.JAR_SPOT.x, SS.JAR_SPOT.z)).toBeLessThan(0.5);
+    const { canyonCue } = await import('../src/placestory/canyon/cue.js');
+    const { BEAT } = await import('../src/placestory/canyon/rules.js');
+    expect(canyonCue({ beat: BEAT.JAR, kit: SS.SHELF, holding: null, woken: [], got: 0, next: 0, jarOut: true, showing: false, glow: -1, near: false })?.cueText).toMatch(/foot of the carved stair/);
+    const { stoneGlow } = await import('../src/placestory/canyon/props.js');
+    const s = stoneGlow(); s.show(1); s.group.updateMatrixWorld(true);
+    expect(new THREE.Box3().setFromObject(s.group).max.y).toBeGreaterThan(2);
+  });
 });
