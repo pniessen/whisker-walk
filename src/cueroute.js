@@ -15,6 +15,7 @@ import { isWadeableAt, CAT_RADIUS } from './player.js';
 const MAX_CELLS = 240; // cells along the longer side at most
 const MIN_CELL = 0.7, MAX_CELL = 2.5; // metres
 const NEAR_WALK = 8; // metres of walking to the goal under which the goal itself is shown
+const OPEN_NEAR = 12, OPEN_STOP = 1.5; // within this walk, where the straight line is open ground up to this far short of the goal (round no wall), the goal itself
 const REPLAN = 3; // metres a goal may move before its field is made again
 const SEED_R = 3, SEED_FAR = 6; // metres round the goal whose open cells root the field (a goal often stands in a collider: a character, a post)
 const STALE = 12; // metres a goal may stand from the field's root and still be led by it while the new one is made (a guide walking on)
@@ -273,7 +274,9 @@ export function createCueRoute({ area, ground = null, now = clock }) {
     me.at = t; me.f = f; me.x = cat.x; me.z = cat.z;
     const k = startCell(f, cat);
     if (k < 0) { me.turn = null; return goal; } // (no way known from here: the straight line, as before)
-    if (f.dist[k] + Math.hypot(goal.x - f.gx, goal.z - f.gz) <= NEAR_WALK) { me.turn = null; return goal; }
+    const walk = f.dist[k] + Math.hypot(goal.x - f.gx, goal.z - f.gz);
+    const st = Math.hypot(goal.x - cat.x, goal.z - cat.z), u = Math.max(0, st - OPEN_STOP) / (st || 1); // (the line up to just short of the goal: a goal often stands in a collider)
+    if (walk <= NEAR_WALK || (walk <= OPEN_NEAR && clear(cat.x, cat.z, cat.x + (goal.x - cat.x) * u, cat.z + (goal.z - cat.z) * u))) { me.turn = null; return goal; } // (the last metres of open ground: the pin on the goal itself)
     if (clear(cat.x, cat.z, goal.x, goal.z)) { me.turn = null; return goal; }
     // along the way from her cell: the cells she can see before the first two she cannot (the grid only, cheap); then, from the farthest back,
     // the first whose straight walk has no rim she cannot step (the ground asked a few times at most)

@@ -257,6 +257,7 @@ export function start(/** @type {import('../types/coop.js').CoopContext} */ ctx)
   // After cat one's player.update: cat two's step, the leash, the picture of both.
   coop.secondPos = () => (state.joined && w.mover ? w.mover.body.position : null); // where cat two stands (the split HUD's second corner map)
   coop.second = () => (state.joined && w.mover ? w.mover.cam : null); // cat two's own follow camera (the split view draws through it)
+  coop.secondPlayer = () => (state.joined && w.mover ? w.mover.player : null); // cat two's look (the story step's turn in a split screen)
   coop.fightHalf = () => (ctx.split?.() ? fights.fighter : -1); // the dance's icon goes in this half of the split picture (-1: one picture)
   coop.frame = (dt) => {
     const s = w.cur;

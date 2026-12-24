@@ -112,6 +112,8 @@ export interface CoopSeam {
   late: ((dt: number) => void) | null;
   second?: () => Mover['cam'] | null;
   secondPos?: () => THREE.Vector3 | null;
+  /** Cat two's own player (its look), for the story step's gentle turn in a split screen (placestory/viewease.js). */
+  secondPlayer?: () => Mover['player'] | null;
   fightHalf?: () => number;
   splitInfo?: SplitInfo;
   splitRes?: SplitResult | null;

@@ -60,8 +60,8 @@ export function start(host) {
   // ---- the story's state (in memory only) ------------------------------------------------------------------------------------------------------------------------------------------------------
   const order = orderFrom(() => host.rng());
   let beat = /** @type {number} */ (BEAT.WATER);
-  let idle = 0, clock = 0, brimT = -1, litT = -1, rimmed = false, door = false, jarred = false, lit = false, jarOut = false, got = 0, told = -1;
-  let showT = -1, wait = SHOW_AGAIN_S, lastShown = -1, tuneSaid = false, atStones = false; // (atStones: the cat is where the tune shows, so the card says it waits)
+  let idle = 0, clock = 0, brimT = -1, litT = -1, rimmed = false, door = false, jarred = false, lit = false, jarOut = false, got = 0, told = -1, heldJar = false;
+  let showT = -1, wait = SHOW_AGAIN_S, lastShown = -1, tuneSaid = false, atStones = false, wasAt = false; // (atStones: the cat is where the tune shows, so the card says it waits)
   const woken = glints.map(() => false);
   const progress = () => { idle = 0; };
 
@@ -128,7 +128,7 @@ export function start(host) {
       const on = shownAt(order, showT);
       if (on !== lastShown) { lastShown = on; if (on >= 0) walk.audio?.trill?.(PITCH[on]); }
       if (showT >= showLength(order) + 0.4) { showT = -1; wait = 0; lastShown = -1; }
-    } else if ((atStones = dist(p, STONE_SPOTS[1]) <= SHOW_R)) {
+    } else if ((atStones = dist(p, STONE_SPOTS[1]) <= SHOW_R && p.z <= TERRACE.maxZ)) { // (story-findable 3: only up on the terrace; from the stair foot she could not see them)
       wait += d;
       if (wait >= SHOW_AGAIN_S) { showT = 0; if (!tuneSaid) { tuneSaid = true; host.say(phrase('canyon.story.tune')); } }
     }
@@ -173,6 +173,7 @@ export function start(host) {
       tune(d, p);
       if (litT >= 0 && !lit) { litT += d; lamp.grow(reduced ? 1 : Math.min(1, litT / LIGHT_S)); if (litT >= LIGHT_S) { lit = true; lamp.grow(1); host.say(phrase('canyon.story.lamp')); } }
       if (told >= 0) { told += d; if (told >= 4 && told - d < 4) host.say(phrase('canyon.story.lookfor')); }
+      if ((holdingJar() !== heldJar && (heldJar = !heldJar)) || (atStones !== wasAt && (wasAt = atStones))) idle = 0; // (story-findable 3: picking up the jar, and coming back up to the stones, are steps; the search's idle time fired the nudge)
       if (idle >= NUDGE_S && beat !== BEAT.TOLD) nudge();
       const next = beatAfter(beat, { rimmed, door, jarred, lit });
       if (next !== beat) enter(next);
@@ -181,12 +182,12 @@ export function start(host) {
       bub.show(icon);
       bub.group.position.set(k.x, gy(k) + 1.0 + (reduced ? 0 : 0.06 * Math.sin(clock * 2.2)), k.z);
       const near = goals().reduce((/** @type {Pt | null} */ a, g) => (!a || dist(p, g) < dist(p, a) ? g : a), null); // (play-fix 17: the light over the nearest place wanted)
-      placeColumn(column, near, near ? gy(near) : 0, p, beat === BEAT.ECHO ? 7 : 5);
+      placeColumn(column, host.marks ? null : near, near ? gy(near) : 0, p, beat === BEAT.ECHO ? 7 : 5); // (with the cue marks here, their light stands on the thing: goalmark.js)
     },
     prompt: (/** @type {Pt} */ p) => { lastAct = act(p); return lastAct?.text ?? null; },
     interact() { lastAct?.run(); lastAct = null; },
     meow() {}, // (calling: the help is the cue marks'; the kit only points)
-    cue: () => canyonCue({ beat, kit: kitAt(), holding: host.holding(), woken, got, next: order[Math.min(got, order.length - 1)], jarOut, showing: showing(), near: atStones }),
+    cue: () => canyonCue({ beat, kit: kitAt(), holding: host.holding(), woken, got, next: order[Math.min(got, order.length - 1)], jarOut, showing: showing(), glow: showing() ? shownAt(order, showT) : -1, near: atStones }),
     dispose() {
       gone = true;
       if (running.now === live) running.now = null;

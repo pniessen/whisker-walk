@@ -32,7 +32,7 @@ export function openStep(/** @type {{ kind: 'errand' | 'job' | 'story', target: 
   let idle = 0, best = Infinity, headDone = false, pillarOn = false, asks = 0, sinceAsk = Infinity, closed = false;
   const ses = o.session;
   const wantsPin = o.kind !== 'errand';
-  const pin = wantsPin ? { x: target.x, z: target.z, place: o.place ?? null, still: stillMotion(o.session?.reducedMotion) } : null;
+  const pin = wantsPin ? { x: target.x, z: target.z, place: o.place ?? null, still: stillMotion(o.session?.reducedMotion), story: o.kind === 'story' } : null; // (story: each split half points to it, coop/splithud.js)
   const showPin = () => { if (ses && pin) { pin.x = target.x; pin.z = target.z; ses.cuePin = pin; } };
   const reset = () => { idle = 0; headDone = false; asks = 0; if (pillarOn) { pillarOn = false; hooks.pillar(false); } };
   const h = {
