@@ -21,7 +21,7 @@ export const RACK_AT = Object.freeze(Array.from({ length: RACKS.count }, (_, i) 
 export const RACK_STAND = Object.freeze(RACK_AT.map((r) => pt(r.x, r.z + 1.9)));
 export const RACK_REACH = 3; // (play-fix 17: from any side of the rack, not only its meadow side)
 export const HOOK_Y = 1.7; // the hooks' bottom; a hung fish dangles below the bar
-export const FLOAT_SPOTS = Object.freeze([pt(-18, 38), pt(-18, 31), pt(-17.8, 26.5)]); // glass floats washed up on the west bank, beside the shelf path's foot
+export const FLOAT_SPOTS = Object.freeze([pt(7.5, 52.6), pt(-1.5, 52.4), pt(-10.5, 52.6)]); // glass floats on the village lane, west from the racks, each in sight of the last and the first of the racks (story-findable 3: across the water at z 26..38 a newcomer lost them)
 export const FLOAT_REACH = 3.2; // (play-test 15: at 1.9 m a newcomer took about 30 tries a float; play-fix 17: still about 30 at 2.6, so wider again)
 export const FISH_REACH = 3; // E picks up the nearest lying fish from this near (play-test 15: the carry's own reach is only right beside one)
 export const RAIL = Object.freeze([pt(-17.6, 50.2), pt(-17.6, 50.9), pt(-17.6, 51.6)]); // the boathouse rail, by the door's side

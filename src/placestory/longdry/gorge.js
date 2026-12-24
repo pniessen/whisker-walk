@@ -267,9 +267,9 @@ function build(host, due) {
     // what the open step wants of her, for the cue marks (?cues=1)
     cue() {
       const gp = guide.group.position;
-      if (stage === 'meet') return { key: 'meet', goal: gp, caller: gp, n: said };
-      if (stage === 'climb') return { key: 'climb', goal: up(host.cat.position) ? elder.group.position : gp, caller: gp };
-      return stage === 'view' ? { key: 'view', goal: EDGE } : null;
+      if (stage === 'meet') return { key: 'meet', goal: gp, caller: gp, n: said, turn: false }; // (turn: false: this chapter turns the view itself, at the foot of the climb)
+      if (stage === 'climb') return { key: 'climb', goal: up(host.cat.position) ? elder.group.position : gp, caller: gp, turn: false };
+      return stage === 'view' ? { key: 'view', goal: EDGE, turn: false } : null;
     },
     soFar() {
       if (stage === 'meet') return said ? [words.nowListen()] : null;

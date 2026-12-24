@@ -166,7 +166,7 @@ export function start(host) {
       const spot = beat === BEAT.FISH ? (holdingFish() ? at(RACK_AT[Math.max(rackFull.findIndex((f) => !f), 0)], 2.9) : at(FISH_SPOTS[0], 1.6)) : beat === BEAT.FLOATS ? at(FLOAT_SPOTS[Math.max(found.findIndex((f) => !f), 0)], 1.4) : beat === BEAT.LEDGE ? at(LEDGE_AT, 3.2) : at(tangle(), 1.9);
       bubbleApi.show(ICON[/** @type {keyof typeof ICON} */ (beat)]);
       bub.position.set(spot.x, spot.y + (reduced ? 0 : 0.06 * Math.sin(clock * 2.2)), spot.z);
-      placeColumn(column, beat !== BEAT.HELLO && beat !== BEAT.TOLD ? spot : null, gy(spot), p);
+      placeColumn(column, !host.marks && beat !== BEAT.HELLO && beat !== BEAT.TOLD ? spot : null, gy(spot), p); // (with the cue marks here, their light stands on the thing: goalmark.js)
     },
     prompt: (/** @type {Pt} */ p) => { lastAct = act(p); return lastAct?.text ?? null; },
     interact() { lastAct?.run(); lastAct = null; },
