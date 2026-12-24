@@ -1,5 +1,5 @@
 // Scottish Highlands on the maps and its way in (the map step): its own slot of its land, road, icon, land, catalog row, region, Sunreed's signpost and its own way back,
-// the 3-D map's stop, landmark and way (stick, pad and tap). All exist only with ?scottishhighlands=1 in the address (the tables spread them in at load),
+// the 3-D map's stop, landmark and way (stick, pad and tap). All exist unless ?scottishhighlands=0 is in the address (the tables spread them in at load),
 // so each test imports fresh modules under its own address. Copied from the pattern of test/piratecovemap.test.js.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { alone } from './helpers/alone.js';
@@ -58,12 +58,12 @@ describe('Scottish Highlands on the maps: switch off (nothing changes)', () => {
     expect(model.walkMapModel(save(CATALOG, 9), CATALOG).stops.map((s) => s.id)).not.toContain('scottishhighlands');
   });
 
-  it('is off with no address bar and with no value, and on only with ?scottishhighlands=1 (a forced value wins)', async () => {
+  it('is on in a browser address (no value, =1), off only with ?scottishhighlands=0, a forced value wins, off with no address bar', async () => {
     const { scottishhighlandsOn, setScottishhighlands } = await import('../src/scottishhighlandsflag.js');
     const at = (/** @type {string} */ q) => { vi.stubGlobal('location', { search: q }); return scottishhighlandsOn(); };
     try {
-      expect(at('')).toBe(false);
-      expect(at('?other=1')).toBe(false);
+      expect(at('')).toBe(true);
+      expect(at('?other=1')).toBe(true);
       expect(at('?scottishhighlands=0')).toBe(false);
       expect(at('?scottishhighlands=1')).toBe(true);
       setScottishhighlands(false); expect(at('?scottishhighlands=1')).toBe(false);

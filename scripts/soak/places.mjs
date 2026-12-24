@@ -4,8 +4,8 @@
 //
 // Left out, on purpose:
 //  - skyreach: behind the dev switch ?skyreach=1, not a place a child walks into (test/soakargs.test.js).
-//  - scottishhighlands: its flag is off (needs ?scottishhighlands=1); it drops out of REGIONS by itself and
-//    comes in on the day its flag is on.
+//  - (scottishhighlands is on for everyone since 2026-12-24: ?scottishhighlands=0 takes it out of REGIONS by itself, and
+//    the soak walks it like any other place.)
 
 // The 28 places the soak knew first; they keep their order (the rotation and old seeds depend on it).
 export const SOAKED_BEFORE = Object.freeze([

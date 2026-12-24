@@ -21,9 +21,9 @@ describe('soak place list', () => {
     for (const p of Object.keys(CATALOG.areas)) if (!(p in NOT_WALKABLE)) expect(ALL_PLACES, p).toContain(p);
     expect(new Set(ALL_PLACES).size).toBe(ALL_PLACES.length);
   });
-  it('leaves out Skyreach (dev switch) and the Scottish Highlands (flag off)', () => {
+  it('leaves out Skyreach (dev switch) and walks the Scottish Highlands (on for everyone)', () => {
     expect(ALL_PLACES).not.toContain('skyreach');
-    expect(ALL_PLACES).not.toContain('scottishhighlands');
+    expect(ALL_PLACES).toContain('scottishhighlands');
     expect(Object.keys(NOT_WALKABLE)).toEqual(['skyreach']);
   });
   it('keeps the first 28 in their old order and names the never-soaked rest', () => {
