@@ -61,7 +61,7 @@ export function start(host) {
   const order = orderFrom(() => host.rng());
   let beat = /** @type {number} */ (BEAT.WATER);
   let idle = 0, clock = 0, brimT = -1, litT = -1, rimmed = false, door = false, jarred = false, lit = false, jarOut = false, got = 0, told = -1, heldJar = false;
-  let showT = -1, wait = SHOW_AGAIN_S, lastShown = -1, tuneSaid = false, atStones = false; // (atStones: the cat is where the tune shows, so the card says it waits)
+  let showT = -1, wait = SHOW_AGAIN_S, lastShown = -1, tuneSaid = false, atStones = false, wasAt = false; // (atStones: the cat is where the tune shows, so the card says it waits)
   const woken = glints.map(() => false);
   const progress = () => { idle = 0; };
 
@@ -173,7 +173,7 @@ export function start(host) {
       tune(d, p);
       if (litT >= 0 && !lit) { litT += d; lamp.grow(reduced ? 1 : Math.min(1, litT / LIGHT_S)); if (litT >= LIGHT_S) { lit = true; lamp.grow(1); host.say(phrase('canyon.story.lamp')); } }
       if (told >= 0) { told += d; if (told >= 4 && told - d < 4) host.say(phrase('canyon.story.lookfor')); }
-      if (holdingJar() !== heldJar && (heldJar = !heldJar)) idle = 0; // (story-findable 3: picking up the jar is a step; the shelf search's idle time fired the nudge on the way back)
+      if ((holdingJar() !== heldJar && (heldJar = !heldJar)) || (atStones !== wasAt && (wasAt = atStones))) idle = 0; // (story-findable 3: picking up the jar, and coming back up to the stones, are steps; the search's idle time fired the nudge)
       if (idle >= NUDGE_S && beat !== BEAT.TOLD) nudge();
       const next = beatAfter(beat, { rimmed, door, jarred, lit });
       if (next !== beat) enter(next);

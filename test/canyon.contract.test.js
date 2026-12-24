@@ -797,7 +797,7 @@ describe('Rock Canyon: the story (The Canyon Lamp)', () => {
     expect(SHOW_STEP_S * 0.7).toBeGreaterThanOrEqual(1);
     expect(SHOW_AGAIN_S).toBeLessThanOrEqual(6);
   });
-  it('plays the tune only up on the terrace, where she sees the stones; picking up the jar counts as a step for the nudge (story-findable 3)', () => {
+  it('plays the tune only up on the terrace, where she sees the stones; coming back up to the stones and picking up the jar count as steps for the nudge (story-findable 3)', () => {
     const rig = storyRig();
     SS.GLINT_SPOTS.forEach((p) => rig.at(p));
     rig.at(SS.RIM); rig.press(); rig.frames(SR.BRIM_S + 0.5);
@@ -805,7 +805,11 @@ describe('Rock Canyon: the story (The Canyon Lamp)', () => {
     expect(rig.story.state.showing).toBe(false);
     expect(rig.story.cue()?.cueText).toMatch(/^Go to the three humming stones/);
     expect(rig.story.cue()?.via).toEqual({ x: R.STAIR.x, z: R.STAIR.fromZ });
-    rig.at(SS.STONE_SPOTS[1]); rig.frames(SR.showLength(rig.story.order) + 1);
+    expect(rig.story.state.idle).toBeGreaterThan(SR.SHOW_AGAIN_S);
+    rig.at(SS.STONE_SPOTS[1]); rig.frames(0.5);
+    expect(rig.story.state.idle).toBeLessThan(1); // (coming back up to the stones is a step for the nudge)
+    for (let i = 0; i < 200 && !rig.story.state.showing; i++) rig.frames(0.1);
+    for (let i = 0; i < 200 && rig.story.state.showing; i++) rig.frames(0.1);
     for (const i of rig.story.order) { rig.at(SS.STONE_SPOTS[i]); rig.press(); }
     rig.frames(20);
     expect(rig.story.state.idle).toBeGreaterThan(10);
