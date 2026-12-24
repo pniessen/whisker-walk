@@ -787,4 +787,14 @@ describe('Rock Canyon: the story (The Canyon Lamp)', () => {
     expect(one?.cueText).toMatch(/stone 2 of 3/);
     expect([far?.key, near?.key, show?.key]).toEqual(['2.stones.0', '2.stones.0', '2.stones.0']);
   });
+  it('cues: while the tune shows the card names the lit stone, and then the next one, as she sees them; each stone glows long enough to see (story-findable 3)', async () => {
+    const { canyonCue } = await import('../src/placestory/canyon/cue.js');
+    const { BEAT, SHOW_STEP_S, SHOW_AGAIN_S } = await import('../src/placestory/canyon/rules.js');
+    const base = { kit: { x: 0, z: 0 }, holding: null, woken: [true, true, true, true, true, true, true, true], got: 0, next: 0, jarOut: false, beat: BEAT.ECHO };
+    expect(canyonCue({ ...base, showing: true, glow: 1 })?.cueText).toMatch(/middle stone glows/);
+    expect(canyonCue({ ...base, showing: true, glow: 2 })?.cueText).toMatch(/nearest the stair glows/);
+    expect(canyonCue({ ...base, got: 1, next: 0 })?.cueText).toMatch(/far stone: stone 2 of 3/);
+    expect(SHOW_STEP_S * 0.7).toBeGreaterThanOrEqual(1);
+    expect(SHOW_AGAIN_S).toBeLessThanOrEqual(6);
+  });
 });

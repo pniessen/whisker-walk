@@ -23,8 +23,8 @@ export function fjordCue(n) {
   if (n.beat === BEAT.FLOATS) {
     const found = n.floats.filter(Boolean).length;
     const next = FLOAT_SPOTS[n.floats.findIndex((f) => !f)] ?? FLOAT_SPOTS[0];
-    return { key: `3.float.${found}`, goal: next, caller, take: [{ x: next.x, z: next.z }], cueText: `Pick up glass float ${found + 1} of 3, on the shore beside the path up the cliff, under the tall light` };
+    return { key: `3.float.${found}`, goal: next, caller, take: [{ x: next.x, z: next.z }], cueText: `Pick up green glass float ${found + 1} of 3: they lie by the village lane, on the way west to the boathouse` };
   }
-  if (n.beat === BEAT.LEDGE) return { key: '4.ledge', goal: LEDGE_AT, caller, via: SHELF_WAY, cueText: 'Climb the stone path up the cliff to the ledge behind the waterfall, under the tall light' };
+  if (n.beat === BEAT.LEDGE) return { key: '4.ledge', goal: LEDGE_AT, caller, via: SHELF_WAY, cueText: 'Climb the stone path from the boathouse, south along the water and up the cliff, to the ledge behind the wide waterfall' };
   return null; // (the day is done: she only listens)
 }

@@ -186,7 +186,7 @@ export function start(host) {
     prompt: (/** @type {Pt} */ p) => { lastAct = act(p); return lastAct?.text ?? null; },
     interact() { lastAct?.run(); lastAct = null; },
     meow() {}, // (calling: the help is the cue marks'; the kit only points)
-    cue: () => canyonCue({ beat, kit: kitAt(), holding: host.holding(), woken, got, next: order[Math.min(got, order.length - 1)], jarOut, showing: showing(), near: atStones }),
+    cue: () => canyonCue({ beat, kit: kitAt(), holding: host.holding(), woken, got, next: order[Math.min(got, order.length - 1)], jarOut, showing: showing(), glow: showing() ? shownAt(order, showT) : -1, near: atStones }),
     dispose() {
       gone = true;
       if (running.now === live) running.now = null;
