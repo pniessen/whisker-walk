@@ -35,7 +35,7 @@ const TAP_MS = 500;
 const NATIVE_WAIT_MS = 400; // how long after a Board finger lands to wait for the browser's own touch event (a busy start-up is slow)
 
 /**
- * @param {{ settings?: import('./menu.js').SettingsLike, applySettings?: () => void, onVolumeHeard?: () => void, walk?: () => import('./touchplay.js').Walk | null, zoomBy?: (dir: number) => void, ping?: () => void, home?: () => void, photo?: () => void, hold?: (on: boolean) => void }} [game]  main.js's settings and their applier, and the walk (src/board/touchplay.js)
+ * @param {{ settings?: import('./menu.js').SettingsLike, applySettings?: () => void, onVolumeHeard?: () => void, getSession?: () => unknown, player?: import('./touchplay.js').WalkPlayer & { engaged: boolean }, camera?: import('three').Camera, act?: (name: string) => void, zoomBy?: (dir: number) => void, ping?: () => void, home?: () => void, photo?: () => void, hold?: (on: boolean) => void }} [game]  main.js's settings and their applier, and what the walk is made of (boardWalk)
  */
 export function startBoard(game = {}) {
   if (!Board.isOnDevice) {
@@ -254,15 +254,29 @@ function pauseMenu(saves, stuck, game, play, pause) {
   }
 }
 
+/**
+ * The walk the glass steers, or null when there is none to steer (home, or the pause card is up). The camera is the game's own: a walk's
+ * session has none, and without it no finger can lead (2026-12-27: every touch threw and the cat sat still, in every place).
+ * @param {NonNullable<Parameters<typeof startBoard>[0]>} game
+ */
+export function boardWalk({ getSession, player, camera, act }) {
+  if (!getSession || !player || !camera || !act) return null;
+  return () => {
+    const session = /** @type {import('./touchplay.js').WalkSession | null | undefined} */ (getSession());
+    return session && player.engaged ? { player, session, camera, act } : null;
+  };
+}
+
 // Finger leads, tap to walk, two fingers for the camera (src/board/touchplay.js). Null when the walk's HUD is not there.
 /** @param {NonNullable<Parameters<typeof startBoard>[0]>} game */
 function touchPlay(game) {
   const root = document.getElementById('hud');
   const wrap = root?.querySelector('.touch-ui');
-  if (!root || !wrap || !game.walk || !game.zoomBy) { log('touch play: off (no HUD)'); return null; }
+  const getWalk = boardWalk(game);
+  if (!root || !wrap || !getWalk || !game.zoomBy) { log('touch play: off (no HUD)'); return null; }
   // ?spotter=1: a second finger is a helper, not the camera (src/board/spotter.js)
-  const spotter = spotterOn(location.search) ? createSpotter({ getWalk: game.walk, size: () => ({ w: window.innerWidth, h: window.innerHeight }), draw: (m) => drawSpots(root, m), drawTrail: (d) => drawTrail(root, d), sound: () => game.ping?.() }) : undefined;
-  const play = createTouchPlay({ root, wrap: /** @type {HTMLElement} */ (wrap), getWalk: game.walk, onZoom: game.zoomBy, spotter, ring: (x, y, kind) => ring(root, x, y, kind), sound: () => game.ping?.(), toyMark: (t) => toyMark(root, t) });
+  const spotter = spotterOn(location.search) ? createSpotter({ getWalk, size: () => ({ w: window.innerWidth, h: window.innerHeight }), draw: (m) => drawSpots(root, m), drawTrail: (d) => drawTrail(root, d), sound: () => game.ping?.() }) : undefined;
+  const play = createTouchPlay({ root, wrap: /** @type {HTMLElement} */ (wrap), getWalk, onZoom: game.zoomBy, spotter, ring: (x, y, kind) => ring(root, x, y, kind), sound: () => game.ping?.(), toyMark: (t) => toyMark(root, t) });
   log('touch play: finger leads, tap to walk');
   return play;
 }

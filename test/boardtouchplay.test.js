@@ -4,6 +4,8 @@ import { fingerLead, screenToGround, worldToScreen, stickFor, worldDirection, NE
 import { planRoute, createFollower } from '../src/board/route.js';
 import { createTouchPlay, BOARD_TAP_PX, TAP_MS, IDLE_STOP_MS, PING_MS, REPLAN_S } from '../src/board/touchplay.js';
 import { pickables, pickAt } from '../src/board/pick.js';
+import { boardWalk } from '../src/board/boot.js';
+import { createPlayer } from '../src/player.js';
 import { createPieceTracker, CONFIRM_MS, DROP_MS } from '../src/board/pieces.js';
 import { classifyTouch, isStalkMag } from '../src/touchinput.js';
 
@@ -131,7 +133,7 @@ function rig({ sess = session(), mode, sound = () => {} } = {}) {
   const zoom = [];
   const acts = [];
   const rings = [];
-  const player = { setTouchMove: (v) => stick.push(v), addOrbit: (dx, dy) => orbit.push([dx, dy]), yaw: 0, inputYaw: null, perchY: 0 };
+  const player = { setTouchMove: (v) => stick.push(v), addOrbit: (dx, dy) => orbit.push([dx, dy]), stickYaw: 0, perchY: 0 };
   const camera = cam();
   const session0 = Object.assign(sess, { cat: { position: new THREE.Vector3(0, 0, 0) } });
   let t = 0;
@@ -490,5 +492,64 @@ describe('Board touch: pieces as a cat toy', () => {
     r.tp.tick();
     expect(r.tp.routing).toBe(false);
     expect(r.tp.leading).toBe(true);
+  });
+});
+
+// 2026-12-27, from a Board: every finger on the glass threw, because the walk was handed the session's camera and a session has none. The
+// stand-in player and walk above hid it, so here the walk is the build's own (boardWalk) round the game's real player.
+describe('Board touch: the walk the game really hands over', () => {
+  function real() {
+    const camera = cam();
+    const player = createPlayer(camera, null, { headless: true });
+    const cat = new THREE.Group();
+    cat.userData = {};
+    player.setAvatar(cat, 4);
+    player.enable();
+    const sess = Object.assign(session({ wall: false }), { cat });
+    let now = 0;
+    const listeners = {};
+    const getWalk = boardWalk({ getSession: () => sess, player, camera, act: () => {} });
+    const tp = createTouchPlay({
+      root: { addEventListener: (t, fn) => { (listeners[t] ||= []).push(fn); } }, wrap: { contains: () => true, classList: { contains: () => false } },
+      getWalk, onZoom: () => {}, size: () => ({ w: W, h: H }), flipped: () => false, now: () => now, raf: () => 1, caf: () => {}, joystickZone: () => false,
+    });
+    const fire = (type, x, y) => { for (const fn of listeners[type] || []) fn({ type, changedTouches: [{ identifier: 1, clientX: x, clientY: y, target: { closest: () => null } }], preventDefault() {}, stopPropagation() {} }); };
+    const frames = (n) => { for (let i = 0; i < n; i++) { now += 33; tp.tick(); player.update(0.033, [], sess.areaData.bounds, []); } };
+    return { player, cat, getWalk, fire, frames, camera };
+  }
+
+  it('there is no walk to steer until the walk is under way', () => {
+    const r = real();
+    expect(r.getWalk()).toBeNull();
+    r.player.setTouchEngaged(true);
+    expect(r.getWalk()?.camera).toBe(r.camera);
+    expect(boardWalk({})).toBeNull();
+  });
+
+  it('a held finger walks the real cat toward it', () => {
+    const r = real();
+    r.player.setTouchEngaged(true);
+    r.player.update(0.033, [], null, []);
+    const from = r.cat.position.clone();
+    r.fire('touchstart', 960, 80);
+    r.frames(40);
+    r.fire('touchend', 960, 80);
+    expect(r.cat.position.distanceTo(from)).toBeGreaterThan(1);
+  });
+
+  it('a tap walks the real cat to the spot, whichever way the camera looks', () => {
+    for (const yaw of [0, 1.6, -2.4]) {
+      const r = real();
+      r.player.setTouchEngaged(true);
+      r.player.setViewYaw(yaw);
+      r.player.update(0.033, [], null, []);
+      r.camera.updateMatrixWorld(true);
+      const spot = screenToGround(1200, 700, W, H, r.camera);
+      r.fire('touchstart', 1200, 700);
+      r.fire('touchend', 1200, 700);
+      let near = Infinity;
+      for (let i = 0; i < 90; i++) { r.frames(1); near = Math.min(near, Math.hypot(r.cat.position.x - spot.x, r.cat.position.z - spot.z)); }
+      expect(near, `camera turned ${yaw}`).toBeLessThan(0.6);
+    }
   });
 });

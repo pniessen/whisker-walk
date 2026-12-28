@@ -29,7 +29,7 @@ function rig({ spotterOn: on = true } = {}) {
     areaData: { bounds: { minX: -20, maxX: 20, minZ: -20, maxZ: 20 }, colliders: [], waters: [] },
     ground: null, cat: { position: new THREE.Vector3(0, 0, 0) }, critters: { list: [squirrel] }, lookAt: null,
   };
-  const player = { setTouchMove: (v) => stick.push(v), addOrbit: (dx, dy) => orbit.push([dx, dy]), yaw: 0, inputYaw: null, perchY: 0 };
+  const player = { setTouchMove: (v) => stick.push(v), addOrbit: (dx, dy) => orbit.push([dx, dy]), stickYaw: 0, perchY: 0 };
   let t = 0;
   const walk = { player, session: sess, camera: cam(), act: () => {} };
   const spotter = on ? createSpotter({ getWalk: () => walk, size: () => ({ w: W, h: H }), now: () => t, raf: () => 1, draw: (m) => draws.push(m), drawTrail: (d) => trails.push(d) }) : undefined;
