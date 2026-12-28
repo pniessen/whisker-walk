@@ -53,11 +53,11 @@
     "@vitest/coverage-v8": "^4.1.12",
     "acorn": "^8.19.2",
     "eslint": "^10.17.0",
-    "globals": "^17.15.0",
+    "globals": "^17.15.1",
     "prettier": "^3.10.3",
     "three-mesh-bvh": "^0.10.1",
     "typescript": "^7.1.2",
-    "vite": "^8.4.4",
+    "vite": "^8.4.6",
     "vitest": "^4.1.12"
   },
   "allowScripts": {
