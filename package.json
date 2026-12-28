@@ -44,12 +44,12 @@
   "dependencies": {
     "@board.fun/web-sdk": "^1.0.0-beta.6.1",
     "@supabase/supabase-js": "^2.121.0",
-    "three": "^0.187.0"
+    "three": "^0.188.0"
   },
   "devDependencies": {
     "@board.fun/web-pack": "^1.0.0-beta.3",
     "@electric-sql/pglite": "^0.6.4",
-    "@types/three": "^0.187.0",
+    "@types/three": "^0.188.0",
     "@vitest/coverage-v8": "^4.1.12",
     "acorn": "^8.19.2",
     "eslint": "^10.17.0",
