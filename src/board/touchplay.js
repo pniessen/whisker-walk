@@ -36,7 +36,7 @@ export const STUCK_MS = 1600; // a route that has not got any nearer for this lo
 const BUTTONS = '.tui-btn, .tui-pause, .tui-zoom-btn, .hud-prompt, .board-tray-btn';
 
 /**
- * @typedef {{ setTouchMove: (v: { x: number, z: number, mag: number } | null) => void, addOrbit: (dx: number, dy: number) => void, yaw: number, inputYaw: number | null, perchY: number }} WalkPlayer
+ * @typedef {{ setTouchMove: (v: { x: number, z: number, mag: number } | null) => void, addOrbit: (dx: number, dy: number) => void, stickYaw: number, perchY: number }} WalkPlayer
  * @typedef {{ cat: { position: { x: number, y: number, z: number } }, areaData: { bounds?: { minX: number, maxX: number, minZ: number, maxZ: number } }, ground?: { flat?: boolean, y: (x: number, z: number) => number, canStep?: (ax: number, az: number, bx: number, bz: number) => boolean }, cameraMode?: boolean, freezeTime?: number, walkingOn?: unknown, perched?: unknown, prompt?: { kind?: string, data?: unknown } | null } & Parameters<typeof pickables>[0]} WalkSession
  * @typedef {{ player: WalkPlayer, session: WalkSession, camera: import('three').Camera, act: (name: string) => void }} Walk
  * @typedef {{ id: number, x0: number, y0: number, t0: number, x: number, y: number, moveT: number, moved: boolean, dead?: boolean }} Finger
@@ -102,7 +102,7 @@ export function createTouchPlay(deps) {
     const { w, h } = size();
     return worldToScreen({ x: p.x, y: p.y + 0.3, z: p.z }, walk.camera, w, h);
   };
-  /** @param {WalkPlayer} player */ const yawOf = (player) => (Number.isFinite(player.inputYaw) ? player.inputYaw : player.yaw) ?? 0;
+  /** @param {WalkPlayer} player */ const yawOf = (player) => player.stickYaw;
 
   /** Can the walk take an automatic walk now? Not mid-climb, perched, frozen, in photo mode or off the ground. */
   /** @param {Walk} walk */ const free = (walk) => {

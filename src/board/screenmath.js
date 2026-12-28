@@ -72,7 +72,7 @@ export function screenToGround(sx, sy, w, h, camera, groundY = () => 0, startY =
  * The stick vector that walks the cat along a world direction: the inverse of the turn the walk puts on the stick
  * (src/player.js touchDirection rotates it by the camera's yaw).
  * @param {number} dx  @param {number} dz  the way to go on the ground
- * @param {number} yaw  player.inputYaw ?? player.yaw
+ * @param {number} yaw  player.stickYaw
  * @param {number} mag  0 to 1
  */
 export function stickFor(dx, dz, yaw, mag) {

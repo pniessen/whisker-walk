@@ -658,7 +658,7 @@ export function createPlayer(/** @type {THREE.Camera} */ camera, /** @type {HTML
     // and put back when the walk is picked up again (after setAvatar).
     viewYaw() {
       return yaw;
-    },
+    }, get stickYaw() { return inputYaw ?? yaw; }, // (stickYaw: what the stick is turned by, for the Board's tap to walk)
     setViewYaw(/** @type {number} */ v) {
       if (Number.isFinite(v)) yaw = v;
     },
