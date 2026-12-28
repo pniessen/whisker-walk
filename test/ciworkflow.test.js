@@ -81,21 +81,27 @@ describe('ci.yml (checks on pull requests)', () => {
 // would leave files that no machine runs while every check stays green.
 const SHARDED = ['ci.yml', 'deploy.yml', 'nightly-full.yml'];
 
-/** @param {Record<string, string>} files workflow name to text. Returns what is wrong; empty means the whole suite runs. */
+/** @param {Record<string, string>} files workflow name to text. Returns what is wrong; empty means the whole suite runs.
+ * Each job that splits the suite is checked on its own: nightly-full.yml splits it twice (full grid, coverage). */
 const shardProblems = (files) => {
   const problems = [];
   const totals = [];
   for (const [name, text] of Object.entries(files)) {
     const yml = text.replace(/^\s*#.*$/gm, ''); // comments may say anything
-    const lists = [...yml.matchAll(/^\s*shard:\s*\[([^\]]*)\]/gm)].map((m) => m[1].split(',').map((s) => Number(s.trim())));
-    const commands = yml.match(/--shard\b.*$/gm) ?? [];
-    const total = Number(commands[0]?.match(/^--shard=\$\{\{ matrix\.shard \}\}\/(\d+)\s*$/)?.[1]);
-    if (lists.length !== 1) problems.push(`${name}: expected one inline shard list, found ${lists.length}`);
-    else if (commands.length !== 1 || !total) problems.push(`${name}: expected one --shard=\${{ matrix.shard }}/N command`);
-    else {
-      const want = Array.from({ length: total }, (_, i) => i + 1);
-      if (lists[0].join() !== want.join()) problems.push(`${name}: shard list [${lists[0]}] is not 1..${total}`);
-      totals.push(total);
+    const jobs = yml.split(/^(?= {2}[a-z][\w-]*:$)/m).filter((job) => /^\s*shard:|--shard\b/m.test(job));
+    if (!jobs.length) problems.push(`${name}: no job splits the suite`);
+    for (const job of jobs) {
+      const id = job.trim().split(':')[0];
+      const lists = [...job.matchAll(/^\s*shard:\s*\[([^\]]*)\]/gm)].map((m) => m[1].split(',').map((s) => Number(s.trim())));
+      const commands = job.match(/--shard\b.*$/gm) ?? [];
+      const total = Number(commands[0]?.match(/^--shard=\$\{\{ matrix\.shard \}\}\/(\d+)\s*$/)?.[1]);
+      if (lists.length !== 1) problems.push(`${name}: expected one inline shard list, found ${lists.length} (job ${id})`);
+      else if (commands.length !== 1 || !total) problems.push(`${name}: expected one --shard=\${{ matrix.shard }}/N command (job ${id})`);
+      else {
+        const want = Array.from({ length: total }, (_, i) => i + 1);
+        if (lists[0].join() !== want.join()) problems.push(`${name}: shard list [${lists[0]}] is not 1..${total} (job ${id})`);
+        totals.push(total);
+      }
     }
   }
   if (new Set(totals).size > 1) problems.push(`the workflows disagree on N: ${totals.join(', ')}`);
@@ -125,6 +131,14 @@ describe('the test shards in ci.yml, deploy.yml and nightly-full.yml', () => {
     expect(shardProblems(edited(name, slash, '}}/4')).join()).toContain(`${name}: shard list`);
     const fixed = edited(name, '--shard=${{ matrix.shard }}', '--shard=1');
     expect(shardProblems(fixed).join()).toContain(`${name}: expected one --shard`);
+  });
+
+  it('checks the second split in nightly-full.yml (coverage) as well as the first', () => {
+    const name = 'nightly-full.yml';
+    const at = real[name].indexOf('  coverage-part:');
+    expect(at).toBeGreaterThan(0);
+    const broken = real[name].slice(0, at) + real[name].slice(at).replace(list, `shard: [${numbers.slice(1).join(', ')}]`);
+    expect(shardProblems({ ...real, [name]: broken })).toEqual([expect.stringContaining('(job coverage-part)')]);
   });
 
   it.each(SHARDED)('notices %s disagreeing on N when its own list and command match', (name) => {

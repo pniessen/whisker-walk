@@ -43,7 +43,8 @@ Exactly (b) above, as patterns (it names no file list). A diet PR does not edit 
   lost its test.
 - `grid(items, { keep, sample, seed })` in `test/helpers/grid.js`: a table test runs the `keep` items plus a seeded
   sample (default 12) on pull requests, and every item when `WW_TEST_GRID=full`. The nightly workflow
-  (`.github/workflows/nightly-full.yml`) runs the full grid and the coverage check; it is not a required check.
+  (`.github/workflows/nightly-full.yml`) runs the full grid and the coverage check; it is not a required check. The coverage
+  check runs in eight parts (`testdiet.mjs --shard=I/8`), put together by `--merge=coverage-blobs` before the comparison.
 - Coverage is off unless `--coverage` is passed; reports land in `coverage/` (gitignored).
 
 ## The steps
