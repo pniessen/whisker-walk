@@ -114,6 +114,7 @@ whisker-walk-backups/
 !verify-river-clumps.html
 tools/verify/music-demo/
 coverage/
+coverage-blobs/
 coverage-dup/
 playtest-out/
 !verify-savanna.html
