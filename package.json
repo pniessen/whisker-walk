@@ -42,7 +42,7 @@
     "perfcensus": "npx vite-node scripts/perfcensus.mjs"
   },
   "dependencies": {
-    "@board.fun/web-sdk": "^1.0.0-beta.6",
+    "@board.fun/web-sdk": "^1.0.0-beta.6.1",
     "@supabase/supabase-js": "^2.121.0",
     "three": "^0.187.0"
   },
