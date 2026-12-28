@@ -1,7 +1,7 @@
 // The Board build's touch steering in the real game: a stand-in Board bridge (window.BoardSDK), a 1920x1080 touch glass, a walk by the
 // tour balloon to Canal Lock and one from home, and a finger held beside the cat. Prints how far she walked and any page error; exits 1 when
 // she did not move. Runs its own Vite server (mode board) and headless Chrome and closes both.
-//   node tools/verify/board-steer-check.mjs
+//   node tools/verify/board-steer-check.mjs [balloon|home]
 import { spawn } from 'node:child_process';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -38,7 +38,7 @@ try {
     throw new Error(`timed out waiting for ${what}`);
   };
   const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
-  for (const how of ['balloon', 'home']) {
+  for (const how of process.argv[2] ? [process.argv[2]] : ['balloon', 'home']) {
     await cdp.send('Page.navigate', { url: base });
     await sleep(1500);
     await until('!!window.__ww && !!document.querySelector(\'[data-dr-sheet="places"]\')', 'the home screen');

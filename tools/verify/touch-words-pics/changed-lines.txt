@@ -354,6 +354,8 @@ E — rest in the bamboo grove
   -> Rest in the bamboo grove
 E — set the tea tray down by the old cat
   -> Set the tea tray down by the old cat
+Meow (or press E) to call Tufty across
+  -> Meow (or tap the yellow button) to call Tufty across
 E — pick up the flask of tea
   -> Pick up the flask of tea
 E — say hello to Tufty
@@ -759,7 +761,7 @@ Walk up to a pot or a bin. Press E.
 Walk up to a cat. Press E.
   -> Walk up to a cat. Tap the yellow button.
 Press C. Point at an animal. Click.
-  -> Tap 📷. Point at an animal. Tap.
+  -> Tap 📷. Point at an animal. Tap the screen.
 Find a person. Press E.
   -> Find a person. Tap the yellow button.
 Hold Shift to creep close. Then press Space.
