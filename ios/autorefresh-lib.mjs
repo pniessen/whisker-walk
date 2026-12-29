@@ -139,6 +139,16 @@ export function notifyScript({ title, message, urgent }) {
 const xml = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 /**
+ * Where the nightly job looks for programs. launchd gives it almost nothing, so
+ * this names the folders: node, the system, and the two where `gh` is installed.
+ * Without `gh` the refresh cannot see that CI passed and runs every test itself,
+ * which times out on a busy Mac.
+ */
+export function jobPath(nodeBin) {
+  return [nodeBin, '/usr/bin', '/bin', '/usr/sbin', '/sbin', '/opt/homebrew/bin', '/usr/local/bin'].join(':');
+}
+
+/**
  * The launchd agent that runs the nightly refresh: under caffeinate, so the
  * Mac stays awake through the retries, and through /bin/sh, so a refresh that
  * crashes (or a checkout whose refresh has no nightly mode) still raises an

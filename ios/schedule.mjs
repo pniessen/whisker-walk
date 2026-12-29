@@ -12,7 +12,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
-import { launchAgentPlist, notifyScript, stableNode } from './autorefresh-lib.mjs';
+import { jobPath, launchAgentPlist, notifyScript, stableNode } from './autorefresh-lib.mjs';
 
 const LABEL = 'com.pniessen.whiskerwalk.refresh';
 const PLIST = join(homedir(), 'Library/LaunchAgents', `${LABEL}.plist`);
@@ -42,7 +42,7 @@ function install() {
     node,
     repo,
     log: LOG,
-    path: [nodeBin, '/usr/bin', '/bin', '/usr/sbin', '/sbin'].join(':'),
+    path: jobPath(nodeBin),
     hour: 19,
     minute: 0,
   });

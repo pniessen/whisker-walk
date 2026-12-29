@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { planNight, isGameRunning, nightNotice, notifyScript, launchAgentPlist, latestResults, stillPending, stableNode, takeLock, dropLock } from '../ios/autorefresh-lib.mjs';
+import { jobPath, planNight, isGameRunning, nightNotice, notifyScript, launchAgentPlist, latestResults, stillPending, stableNode, takeLock, dropLock } from '../ios/autorefresh-lib.mjs';
 
 // The nightly refresh (ios/refresh.mjs --auto, run by launchd at 7 pm, retrying
 // until 11 pm) renews a device only on its last 3 nights, waits while the game
@@ -292,6 +292,13 @@ describe('launchAgentPlist: the 7 pm job', () => {
   it('fires daily at 19:00 and only in the logged-in session', () => {
     expect(xml).toMatch(/<key>StartCalendarInterval<\/key>\s*<dict>\s*<key>Hour<\/key>\s*<integer>19<\/integer>\s*<key>Minute<\/key>\s*<integer>0<\/integer>/);
     expect(xml).toMatch(/<key>LimitLoadToSessionType<\/key>\s*<string>Aqua<\/string>/);
+  });
+
+  it('looks where gh is installed, so CI is asked instead of running every test here', () => {
+    const path = jobPath('/Users/p/node/bin').split(':');
+    expect(path[0]).toBe('/Users/p/node/bin');
+    expect(path).toContain('/opt/homebrew/bin');
+    expect(path).toContain('/usr/local/bin');
   });
 
   it('logs to one file and passes a PATH that finds node', () => {
