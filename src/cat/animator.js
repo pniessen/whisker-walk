@@ -1,6 +1,6 @@
 /** @import { Underside, RigNode, ClothFit } from '../types/catmodel.js' */ import * as THREE from 'three';
 import { TORSO, HEAD, PAW_HALF, SIT, SIT_TAIL, NAP_TAIL, LEGS, REF_RIG, NAP, NECK, SEAM, CHEST_BLEND, blendIntoTorso, weldedNormals, seamNormals } from './torso.js';
-import { fitScars } from './scarmesh.js'; import { turnCat, turnLegs } from './turn.js'; import { startStopCat } from './startstop.js'; // how a cat turns, starts and stops (look only)
+import { fitScars } from './scarmesh.js'; import { turnCat } from './turn.js'; import { startStopPlant as startStopCat, turnLegsPlant as turnLegs } from './planted.js'; // how a cat turns, starts and stops (look only)
 import { HOOD, slideHoodTo } from './backitems.js';
 import { layCapeTie } from './cape.js';
 import { layNeck } from './neck.js';
