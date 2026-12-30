@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Cat on slopes: before and after</title>
+  <style>
+    body { margin: 0; background: #1b1b1f; font-family: system-ui, sans-serif; color: #eee; }
+    #head { padding: 8px 12px; font-size: 15px; }
+    #wrap { position: relative; width: 1920px; }
+    canvas { display: block; }
+    .row { position: absolute; left: 4px; width: 112px; font-size: 13px; line-height: 1.2; color: #fff; text-shadow: 0 0 3px #000, 0 0 3px #000; pointer-events: none; }
+    .row b { color: #ffd54a; }
+  </style>
+</head>
+<body>
+  <div id="head"></div>
+  <div id="wrap"><canvas id="c" width="1920" height="1040"></canvas></div>
+  <script type="module">
+    // Before / after sheets for walking on slopes (src/cat/slope.js). The same cat, driven by the real animateCat in the game's
+    // order (pose, THEN lean and height from the ground, eased at TILT_RATE as src/game/avatar.js does); the "before" cat has
+    // slope.js switched off (userData.slopeOff). 8 frames of one motion: rows are before / after from the side, before / after
+    // from the walk camera. A thin red line marks the ground under each tile's cat is the checkered mesh itself.
+    // ?motion=up|down|across|bump|stand  &kit=1 for a kitten  &deg=15
+    import * as THREE from 'three';
+    import { buildCat } from '../../src/cat/model.js';
+    import { animateCat } from '../../src/cat/animator.js';
+    import { kittenProportions } from '../../src/kitten.js';
+    import { groundTilt, easeTilt } from '../../src/ground.js';
+
+    const q = new URLSearchParams(location.search);
+    const motion = q.get('motion') || 'up';
+    const kit = q.get('kit') === '1';
+    const DEG = (+q.get('deg') || 15) * Math.PI / 180, TAN = Math.tan(DEG);
+    const W = 1920, H = 1040, COLS = 8, GUT = 120, TW = (W - GUT) / COLS, TH = H / 4;
+    const FRAME = 1 / 60;
+    // the ground: y(x, z); the cat's nose is -z at yaw 0, so "up" rises toward -z
+    const BUMP = { x: 0, z: -3.2, s: 0.28, h: 0.11 };
+    const HEIGHT = {
+      up: (x, z) => -TAN * z,
+      down: (x, z) => TAN * z,
+      across: (x, z) => -TAN * z, // walked along x: the slope is under her side
+      bump: (x, z) => BUMP.h * Math.exp(-((x - BUMP.x) ** 2 + (z - BUMP.z) ** 2) / (2 * BUMP.s ** 2)),
+      stand: (x, z) => -TAN * z,
+    }[motion];
+    const yaw = motion === 'across' ? -Math.PI / 2 : 0; // nose at world (-sin yaw, -cos yaw): across she walks toward +x
+    const speed = motion === 'stand' ? 0 : 1.4;
+    const from = motion === 'stand' ? 90 : motion === 'bump' ? 108 : 100, gap = motion === 'stand' ? 6 : 4;
+    const TITLES = { up: `walk uphill, ${q.get('deg') || 15} degrees`, down: `walk downhill, ${q.get('deg') || 15} degrees`, across: `walk across a ${q.get('deg') || 15} degree slope`, bump: 'walk over a 11 cm bump', stand: `stand on a ${q.get('deg') || 15} degree slope` };
+    document.getElementById('head').textContent = `${kit ? 'kitten' : 'short-haired cat'}: ${TITLES[motion]}. ${COLS} frames, ${gap}/60 s apart. Rows: before / after from the side, before / after from the walk camera.`;
+
+    const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true });
+    renderer.setPixelRatio(1);
+    renderer.setSize(W, H);
+    renderer.setScissorTest(true);
+    renderer.setClearColor(0x1b1b1f);
+
+    const checker = (() => {
+      const c = document.createElement('canvas');
+      c.width = c.height = 64;
+      const g = c.getContext('2d');
+      g.fillStyle = '#7d8a6d'; g.fillRect(0, 0, 64, 64);
+      g.fillStyle = '#6a7858'; g.fillRect(0, 0, 32, 32); g.fillRect(32, 32, 32, 32);
+      const t = new THREE.CanvasTexture(c);
+      t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(40, 40); t.anisotropy = 4;
+      t.colorSpace = THREE.SRGBColorSpace;
+      return t;
+    })();
+
+    const ground = { flat: false, y: HEIGHT, gradient: (x, z, out) => { const e = 1e-3; out.x = (HEIGHT(x + e, z) - HEIGHT(x - e, z)) / (2 * e); out.z = (HEIGHT(x, z + e) - HEIGHT(x, z - e)) / (2 * e); return out; } };
+
+    function makeWorld(off) {
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0xbfd6e6);
+      scene.add(new THREE.HemisphereLight(0xffffff, 0x6f7c60, 1.1));
+      const sun = new THREE.DirectionalLight(0xfff2d6, 1.6);
+      sun.position.set(3, 6, 4);
+      scene.add(sun);
+      const geo = new THREE.PlaneGeometry(40, 40, 160, 160);
+      geo.rotateX(-Math.PI / 2);
+      const p = geo.attributes.position;
+      for (let i = 0; i < p.count; i++) p.setY(i, HEIGHT(p.getX(i), p.getZ(i)));
+      geo.computeVertexNormals();
+      scene.add(new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: checker })));
+      const cat = kit ? kittenProportions(buildCat('calico', undefined, { kitten: true })) : buildCat('tabby');
+      if (off) cat.userData.slopeOff = true;
+      cat.userData.slopeGround = ground;
+      cat.rotation.order = 'YXZ';
+      scene.add(cat);
+      return { scene, cat, tilt: null, target: { pitch: 0, roll: 0 } };
+    }
+    const worlds = [makeWorld(true), makeWorld(false)]; // before, after
+    const v = new THREE.Vector3();
+    const cams = [new THREE.PerspectiveCamera(32, TW / TH, 0.05, 80), new THREE.PerspectiveCamera(38, TW / TH, 0.05, 80)];
+
+    function aim(world, kind) {
+      const cat = world.cat, s = cat.scale.x, y = cat.rotation.y, c = cams[kind];
+      const sy = Math.sin(y), cy = Math.cos(y);
+      // the cat's local x is her right, +z her back; world = R(y) * local (the height is the cat's own, level)
+      const at = (lx, ly, lz) => v.set(cat.position.x + lx * cy + lz * sy, cat.position.y + ly, cat.position.z - lx * sy + lz * cy);
+      if (kind === 0) { at(3.1 * s, 0.8 * s, 0); c.position.copy(v); at(0, 0.3 * s, -0.05 * s); c.lookAt(v); } else { at(0, 1.0 * s, 1.7 * s); c.position.copy(v); at(0, 0.2 * s, -0.5 * s); c.lookAt(v); }
+      c.updateMatrixWorld(true);
+    }
+
+    function tile(world, row, col_, kind) {
+      aim(world, kind);
+      const x = GUT + col_ * TW, y = H - (row + 1) * TH;
+      renderer.setViewport(x, y, TW - 2, TH - 2);
+      renderer.setScissor(x, y, TW - 2, TH - 2);
+      renderer.render(world.scene, cams[kind]);
+    }
+
+    const frames = from + (COLS - 1) * gap + 1;
+    for (const w of worlds) {
+      w.cat.rotation.y = yaw;
+      w.cat.position.set(0, HEIGHT(0, 0), 0);
+      if (motion === 'bump') w.cat.position.z = 0;
+      animateCat(w.cat, 'follow', 99.5, 0, false);
+      groundTilt(ground, 0, 0, yaw, w.target); w.tilt = { pitch: w.target.pitch, roll: w.target.roll };
+    }
+    let shown = 0;
+    for (let k = 0; k <= frames; k++) {
+      const t = k * FRAME;
+      worlds.forEach((w) => {
+        const cat = w.cat;
+        cat.position.x -= Math.sin(yaw) * speed * FRAME;
+        cat.position.z -= Math.cos(yaw) * speed * FRAME;
+        animateCat(cat, 'follow', 100 + t, speed, false);
+        groundTilt(ground, cat.position.x, cat.position.z, yaw, w.target);
+        easeTilt(w.tilt, w.target, FRAME);
+        cat.rotation.x = w.tilt.pitch; cat.rotation.z = w.tilt.roll;
+        cat.position.y = ground.y(cat.position.x, cat.position.z);
+        cat.updateMatrixWorld(true);
+      });
+      if (k >= from && (k - from) % gap === 0 && shown < COLS) {
+        worlds.forEach((w, wi) => { tile(w, wi, shown, 0); tile(w, 2 + wi, shown, 1); });
+        shown++;
+      }
+    }
+    const wrap = document.getElementById('wrap');
+    ['<b>before</b><br>side view', '<b>after</b><br>side view', '<b>before</b><br>walk camera', '<b>after</b><br>walk camera'].forEach((html, i) => {
+      const d = document.createElement('div');
+      d.className = 'row'; d.style.top = `${i * TH + 8}px`; d.innerHTML = html;
+      wrap.appendChild(d);
+    });
+    document.title = 'done';
+  </script>
+</body>
+</html>

@@ -545,7 +545,7 @@ export function createAvatarUpdater({
     markRest(cat, s, pose); cat.userData.napIn = pose === 'requestPet' && !(s.boxTime > 1) ? napAt - s.idleTime : -1; const drawn = waterPose(pose, floating ? FLOAT_STATE : ws, { hagrid: cat.userData.breed === 'hagrid', reducedMotion }); cat.userData.walkOf = (s.ofWalk ??= () => s); cat.userData.sunny = (/** @type {WS} */ (/** @type {unknown} */ (s)).weather?.condition === 'clear' && !(/** @type {WS} */ (/** @type {unknown} */ (s)).duskActive) && !isIndoor(s.areaId)); // her own cat glances about (cat/headlife.js); at water or food the sniff wears its own look (cat/restlook.js); napIn: s to an idle sit's nap (cat/sleepnod.js)
     // Hagrid draws a fight's states as his hen ones (cat/henfight.js); the wire
     // pose above is untouched, so every other build sees the usual fight states.
-    animateCat(cat, s.fight && cat.userData.breed === 'hagrid' ? henFightState(drawn) : drawn, t, speed, reducedMotion, amount, jumpProgress(cat, s, drawn, dt, player));
+    cat.userData.slopeGround = s.ground; animateCat(cat, s.fight && cat.userData.breed === 'hagrid' ? henFightState(drawn) : drawn, t, speed, reducedMotion, amount, jumpProgress(cat, s, drawn, dt, player));
     // Her head turned to look (the Market's coo sets s.lookAt): opt-in, nothing without a target (cat/headaim.js).
     aimHead(cat, s.lookAt, dt, drawn, speed);
     // A job's cue makes her notice (s.notice = { at, until, kind }, until on the walk clock): head, then ears.

@@ -38,6 +38,14 @@ with `tools/verify/cat-gait.html`): the walk's bob is 0.8 cm, not 2.8 cm; the pl
 Still true: the roll runs once per two strides at +-0.03 rad (item 8), the head does not bob (item 6), the tail sways on its own clock (item 9).
 The strides' sound is untouched: `avatar.js:493` `stepPhase` is still separate from the stride's clock.
 
+**Planted paws, round 3 (2026-12-21, look only): built.** `src/cat/planted.js` holds each paw that is on the ground at the spot the
+ground gave it (an anchor in the cat's frame; the hip angles are solved to put the paw back on it), steps a paw ahead when a stride
+outruns the leg's reach, and puts the last paws down at home when she stops or turns on the spot. Measured by
+`test/helpers/pawdrift.js` (numbers pinned in `test/pawdrift.test.js`): the worst drift of a planted paw fell from 6.6 cm (start),
+13.9 cm (stop) and 29.5 cm (turn on the spot) to 1 cm or less on the ground (the stop's whole-stance figure is 3.8 cm: a paw
+lifting off), and the steady walk from 1.0 cm to under 0.1 cm. Pictures:
+`node tools/verify/cat-planted-paws-shot.mjs`. A walk the group's position does not follow, and crowd cats, keep the old gait.
+
 **Decisions the owner must make for what waits:**
 
 - **Items 3 and 8** (the roll toward the planted side, spine yaw, shoulders, and the roll on the stride's clock): they move the body's matrix

@@ -163,7 +163,7 @@ function createMeet(/** @type {THREE.Scene} */ scene, /** @type {(() => void) | 
         const moveZ = group.position.z - prevZ;
         const moveDist = Math.hypot(moveX, moveZ);
         const speed = dt > 0 ? moveDist / dt : 0;
-        animateCat(group, 'follow', t, speed, reducedMotion);
+        group.userData.slopeGround = ground; animateCat(group, 'follow', t, speed, reducedMotion);
         prevX = group.position.x;
         prevZ = group.position.z;
       } else {
@@ -221,7 +221,7 @@ function createHome(/** @type {THREE.Scene} */ scene, /** @type {{ x: number, z:
       const moveZ = group.position.z - prevZ;
       const moveDist = Math.hypot(moveX, moveZ);
       const speed = dt > 0 ? moveDist / dt : 0;
-      animateCat(group, 'follow', t, speed, reducedMotion);
+      group.userData.slopeGround = ground; animateCat(group, 'follow', t, speed, reducedMotion);
       prevX = group.position.x;
       prevZ = group.position.z;
     },
